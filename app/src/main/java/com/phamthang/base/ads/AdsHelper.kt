@@ -219,6 +219,7 @@ public object AdsHelper {
         adsKey: String,
         remoteKey: String,
         isReloadAfterShow: Boolean,
+        onNotEarned: () -> Unit = {},
         onNextAction: () -> Unit
     ) {
         var earnedReward = false
@@ -232,6 +233,8 @@ public object AdsHelper {
                 super.onNextAction()
                 if (earnedReward) {
                     onNextAction.invoke()
+                } else {
+                    onNotEarned.invoke()
                 }
             }
         }, isReloadAfterShow)
@@ -242,6 +245,7 @@ public object AdsHelper {
         adsKey: String,
         remoteKey: String,
         isReloadAfterShow: Boolean = true,
+        onNotEarned: () -> Unit = {},
         onNextAction: () -> Unit
     ) {
         var earnedReward = false
@@ -255,9 +259,11 @@ public object AdsHelper {
                 override fun onNextAction() {
                     super.onNextAction()
                     if (earnedReward) {
-                        showReward(activity, adsKey, remoteKey, isReloadAfterShow) {
+                        showReward(activity, adsKey, remoteKey, isReloadAfterShow, onNotEarned) {
                             onNextAction.invoke()
                         }
+                    } else {
+                        onNotEarned.invoke()
                     }
                 }
             },

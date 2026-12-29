@@ -1,19 +1,36 @@
 package com.phamthang.base.ui.feature.game
 
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.phamthang.base.R
+import com.phamthang.base.ads.AdsHelper
 import com.phamthang.base.base.BaseActivity
 import com.phamthang.base.databinding.ActivityGameBinding
+import com.phamthang.base.dialog.DialogReward
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.tap
+import com.phamthang.base.extention.toast
 import com.phamthang.base.extention.visibleOrGone
 import com.phamthang.base.domain.game.GameEngine
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
+import com.phamthang.base.ui.feature.game.scene.SlotController
+import com.phamthang.base.ui.feature.game.scene.SlotListener
+import com.phamthang.base.ui.feature.game.scene.SlotState
+import com.phamthang.base.utils.Constants
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), AndroidFragmentApplication.Callbacks {
+
+    private val slots: SlotController by lazy {
+        (supportFragmentManager.findFragmentById(R.id.fcvGame) as GameFragment).slots
+    }
+
+    /** Ô bến đang chờ mở bằng quảng cáo. */
+    private var pendingSlot: Int? = null
+    private var isWaitingForAd = false
 
     override fun createViewModel(): Class<GameViewModel> = GameViewModel::class.java
 
@@ -22,7 +39,82 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     override fun initView() {
         binding.ivRestart.tap { viewModel.restart() }
         binding.tvSpeed.tap { viewModel.toggleSpeed() }
+        setupSlots()
     }
+
+    // region Ô bến: sửa logic mở khóa ở đây
+
+    private val slotListener = object : SlotListener {
+        override fun onSlotClick(slot: SlotState) {
+            if (!slot.isUnlocked) showSlotReward(slot.index)
+        }
+    }
+
+    private fun setupSlots() {
+        slots.listener = slotListener
+        AdsHelper.loadReward(this, Constants.AdsKey.rewarded_items, Constants.RemoteKeys.rewarded_items)
+        AdsHelper.loadReward(this, Constants.AdsKey.rewarded_all, Constants.RemoteKeys.rewarded_all)
+
+        supportFragmentManager.setFragmentResultListener(DialogReward.REQUEST_KEY, this) { _, bundle ->
+            isWaitingForAd = true
+            when (bundle.getString(DialogReward.KEY_ACTION_TYPE)) {
+                DialogReward.ACTION_WATCH -> watchAdForOneSlot()
+                DialogReward.ACTION_WATCH_ALL -> watchAdsForAllSlots()
+            }
+        }
+        // Đóng dialog mà không xem quảng cáo thì game chạy tiếp
+        supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentDestroyed(fm: FragmentManager, f: Fragment) {
+                if (f is DialogReward && !isWaitingForAd) slots.resumeGame()
+            }
+        }, false)
+    }
+
+    private fun showSlotReward(index: Int) {
+        pendingSlot = index
+        isWaitingForAd = false
+        slots.pauseGame()
+        DialogReward.newInstance(DialogReward.TYPE_DOCK).safeShow(supportFragmentManager)
+    }
+
+    private fun watchAdForOneSlot() {
+        val index = pendingSlot ?: return
+        AdsHelper.showReward(
+            activity = this,
+            adsKey = Constants.AdsKey.rewarded_items,
+            remoteKey = Constants.RemoteKeys.rewarded_items,
+            isReloadAfterShow = true,
+            onNotEarned = ::onRewardNotEarned
+        ) {
+            slots.unlockSlot(index)
+            slots.resumeGame()
+        }
+    }
+
+    private fun watchAdsForAllSlots() {
+        AdsHelper.showDoubleReward(
+            activity = this,
+            adsKey = Constants.AdsKey.rewarded_all,
+            remoteKey = Constants.RemoteKeys.rewarded_all,
+            onNotEarned = ::onRewardNotEarned
+        ) {
+            slots.unlockAllSlots()
+            slots.resumeGame()
+        }
+    }
+
+    private fun onRewardNotEarned() {
+        slots.resumeGame()
+        toast(getString(R.string.game_dock_not_opened))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Quay lại từ quảng cáo; nếu dialog vẫn mở thì game tiếp tục dừng
+        if (supportFragmentManager.fragments.none { it is DialogReward }) slots.resumeGame()
+    }
+
+    // endregion
 
     override fun bindViewModel() {
         collectLifecycleFlow(viewModel.uiState) { state ->

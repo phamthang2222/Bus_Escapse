@@ -10,6 +10,7 @@ import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.vibrate
 import com.phamthang.base.ui.feature.game.scene.GameScene
+import com.phamthang.base.ui.feature.game.scene.SlotController
 import kotlinx.coroutines.flow.filterNotNull
 
 /** Chứa sân chơi 3D của libGDX và nối nó với [GameViewModel]. */
@@ -18,8 +19,11 @@ class GameFragment : AndroidFragmentApplication() {
     private val viewModel: GameViewModel by activityViewModels()
     private var scene: GameScene? = null
 
+    /** Điều khiển và lắng nghe các ô bến. Dùng được ngay, kể cả trước khi sân chơi vẽ xong. */
+    val slots = SlotController()
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val scene = GameScene().also { this.scene = it }
+        val scene = GameScene(slots).also { this.scene = it }
         return initializeForView(scene, createConfig())
     }
 
@@ -47,6 +51,7 @@ class GameFragment : AndroidFragmentApplication() {
         }
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
         collectLifecycleFlow(scene.crashes) { context?.vibrate() }
+        collectLifecycleFlow(slots.events) { slots.dispatch(it) }
     }
 
     override fun onDestroyView() {
