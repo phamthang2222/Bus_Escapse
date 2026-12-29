@@ -6,14 +6,12 @@ import android.media.SoundPool
 import android.os.SystemClock
 import com.phamthang.base.R
 import com.phamthang.base.ui.feature.game.scene.GameSound
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
 
 /**
  * Phát âm thanh của game. Muốn đổi tiếng nào thì thay file cùng tên trong res/raw.
  * Dùng trên main thread; nhớ gọi [release] khi đóng màn hình.
  */
-class GameSoundPlayer @Inject constructor(@ApplicationContext private val context: Context) {
+class GameSoundPlayer (private val context: Context) {
 
     var isEnabled = true
 

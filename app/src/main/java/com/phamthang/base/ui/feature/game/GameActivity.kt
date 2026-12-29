@@ -26,14 +26,13 @@ import com.phamthang.base.ui.feature.game.scene.SlotListener
 import com.phamthang.base.ui.feature.game.scene.SlotState
 import com.phamthang.base.utils.Constants
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), AndroidFragmentApplication.Callbacks,
     SkinListener {
 
-    @Inject
-    lateinit var soundPlayer: GameSoundPlayer
+    // Không dùng @Inject: KSP của Hilt chưa thấy ActivityGameBinding khi xử lý field trong class này
+    private val soundPlayer by lazy { GameSoundPlayer(applicationContext) }
 
     private val skinViewModel: SkinViewModel by viewModels()
 
