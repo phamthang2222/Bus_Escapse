@@ -4,11 +4,19 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
+import com.badlogic.gdx.math.Vector3
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+/** Một mặt cắt ngang của [MeshBuilder.loft] tại [z]. */
+class Cut(val z: Float, val halfWidth: Float, val bottom: Float, val top: Float)
 
 /**
  * Dựng mô hình 3D bằng code, không cần file mô hình.
@@ -100,6 +108,86 @@ class MeshBuilder {
         }
     }
 
+    /**
+     * Thân cong nối các mặt cắt dọc trục z, mặt cắt đầu ở phía mũi xe.
+     * [square] = 2 cho mặt cắt tròn, càng lớn càng vuông; [taper] thu hẹp dần lên phía trên.
+     */
+    fun loft(
+        vararg cuts: Cut, x: Float = 0f, square: Float = 4f, taper: Float = 0f, smooth: Int = 3, segments: Int = 18
+    ) = apply {
+        val last = cuts.lastIndex.toFloat()
+        val rings = cuts.lastIndex * smooth
+        val angles = FloatArray(segments + 1) { (it + 0.5f) * 2 * PI.toFloat() / segments }
+
+        /** Điểm trên thân tại mặt cắt thứ [t] (có thể nằm giữa hai mặt cắt) và góc [angle]. */
+        fun point(t: Float, angle: Float): Vector3 {
+            val cut = cutAt(cuts, t)
+            val px = roundedAxis(cos(angle), square)
+            val py = roundedAxis(sin(angle), square)
+            val halfHeight = (cut.top - cut.bottom) / 2
+            return Vector3(
+                x + px * cut.halfWidth * (1f - taper * (py + 1) / 2), cut.bottom + halfHeight * (1 + py), cut.z
+            )
+        }
+
+        val first = count
+        for (ring in 0..rings) {
+            val t = ring.toFloat() / smooth
+            for (angle in angles) {
+                val p = point(t, angle)
+                val around = point(t, angle + LOFT_STEP).sub(point(t, angle - LOFT_STEP))
+                val along = point(min(t + LOFT_STEP, last), angle).sub(point(max(t - LOFT_STEP, 0f), angle))
+                val n = around.crs(along).nor()
+                vertex(p.x, p.y, p.z, n.x, n.y, n.z)
+            }
+        }
+        for (ring in 0 until rings) for (i in 0 until segments) {
+            val a = first + ring * (segments + 1) + i
+            val c = a + segments + 1
+            triangle(a, a + 1, c + 1)
+            triangle(a, c + 1, c)
+        }
+        // Bịt hai đầu
+        for (end in intArrayOf(-1, 1)) {
+            val cut = if (end < 0) cuts.first() else cuts.last()
+            val center = vertex(x, (cut.bottom + cut.top) / 2, cut.z, 0f, 0f, end.toFloat())
+            for (angle in angles) {
+                val p = point(if (end < 0) 0f else last, angle)
+                vertex(p.x, p.y, p.z, 0f, 0f, end.toFloat())
+            }
+            for (i in 1..segments) {
+                if (end < 0) triangle(center, center + i + 1, center + i) else triangle(center, center + i, center + i + 1)
+            }
+        }
+    }
+
+    private fun roundedAxis(value: Float, square: Float) = sign(value) * abs(value).pow(2f / square)
+
+    /** Mặt cắt nội suy; đáy và đỉnh đi theo đường cong trơn không vượt quá các mặt cắt hai bên. */
+    private fun cutAt(cuts: Array<out Cut>, t: Float): Cut {
+        val i = t.toInt().coerceIn(0, cuts.size - 2)
+        val f = t - i
+        val a = cuts[i]
+        val b = cuts[i + 1]
+        val before = cuts[max(i - 1, 0)]
+        val after = cuts[min(i + 2, cuts.lastIndex)]
+        return Cut(
+            z = a.z + (b.z - a.z) * f,
+            halfWidth = curve(before.halfWidth, a.halfWidth, b.halfWidth, after.halfWidth, f),
+            bottom = curve(before.bottom, a.bottom, b.bottom, after.bottom, f),
+            top = curve(before.top, a.top, b.top, after.top, f)
+        )
+    }
+
+    private fun curve(before: Float, a: Float, b: Float, after: Float, f: Float): Float {
+        fun slope(u: Float, v: Float) = if (u * v <= 0f) 0f else 2 * u * v / (u + v)
+        val from = slope(a - before, b - a)
+        val to = slope(b - a, after - b)
+        val f2 = f * f
+        val f3 = f2 * f
+        return (2 * f3 - 3 * f2 + 1) * a + (f3 - 2 * f2 + f) * from + (3 * f2 - 2 * f3) * b + (f3 - f2) * to
+    }
+
     /** Bánh xe: trụ nằm dọc trục x. */
     fun wheel(x: Float, y: Float, z: Float, radius: Float, width: Float, segments: Int = 14) = apply {
         for (side in intArrayOf(-1, 1)) {
@@ -189,6 +277,7 @@ class MeshBuilder {
     private companion object {
         const val FLOATS = 8
         const val MAX_VERTICES = 32767
+        const val LOFT_STEP = 0.12f
         const val HALF_PI = (PI / 2).toFloat()
     }
 }

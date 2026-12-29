@@ -1,27 +1,37 @@
 package com.phamthang.base.repository
 
-import com.phamthang.base.share_pref.SharePrefApp
+import android.content.Context
 import com.phamthang.base.domain.game.Level
-import com.phamthang.base.domain.game.Levels
+import com.phamthang.base.share_pref.SharePrefApp
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class GameRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val sharePrefApp: SharePrefApp
 ) : GameRepository {
 
-    override val levelCount: Int get() = Levels.all.size
-
-    override suspend fun getCurrentLevel(): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching { sharePrefApp.gameLevel.coerceIn(1, levelCount) }
+    private val levels: List<Level> by lazy {
+        LevelJson.parse(context.assets.open(LEVELS_FILE).bufferedReader().use { it.readText() })
     }
 
-    override suspend fun saveCurrentLevel(number: Int): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching { sharePrefApp.gameLevel = number }
-    }
+    override suspend fun getCurrentLevel(): Result<Int> = onIo { sharePrefApp.gameLevel.coerceIn(1, levels.size) }
 
-    override suspend fun getLevel(number: Int): Result<Level> = withContext(Dispatchers.IO) {
-        runCatching { Levels.all[number - 1] }
+    override suspend fun saveCurrentLevel(number: Int): Result<Unit> = onIo { sharePrefApp.gameLevel = number }
+
+    override suspend fun getLevelCount(): Result<Int> = onIo { levels.size }
+
+    override suspend fun getLevel(number: Int): Result<Level> = onIo { levels[number - 1] }
+
+    override suspend fun isSoundOn(): Result<Boolean> = onIo { sharePrefApp.isGameSoundOn }
+
+    override suspend fun setSoundOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameSoundOn = isOn }
+
+    private suspend fun <T> onIo(block: () -> T): Result<T> = withContext(Dispatchers.IO) { runCatching(block) }
+
+    private companion object {
+        const val LEVELS_FILE = "game/levels.json"
     }
 }

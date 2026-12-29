@@ -23,7 +23,7 @@ class DialogReward : BaseDialogFragment<DialogRewardBinding>() {
     override fun initView() {
         val type = arguments?.getInt(KEY_TYPE, 2) ?: 2
 
-        if (Admob.getInstance().checkCondition(requireActivity(), Constants.RemoteKeys.rewarded_all)) {
+        if (Admob.getInstance().checkCondition(requireActivity(), Constants.RemoteKeys.rewarded_all) && type != TYPE_SKIN) {
             binding.llWatchAll.visibility = View.VISIBLE
         } else {
             binding.llWatchAll.visibility = View.GONE
@@ -37,6 +37,10 @@ class DialogReward : BaseDialogFragment<DialogRewardBinding>() {
         if (type == TYPE_DOCK) {
             binding.tvTitle.text = getString(R.string.game_dock_reward_title)
             binding.tvContent.text = getString(R.string.game_dock_reward_content)
+        }
+        if (type == TYPE_SKIN) {
+            binding.tvTitle.text = getString(R.string.game_skin_reward_title)
+            binding.tvContent.text = getString(R.string.game_skin_reward_content)
         }
     }
 
@@ -70,6 +74,9 @@ class DialogReward : BaseDialogFragment<DialogRewardBinding>() {
 
         /** Mở ô bến trong game xe bus. */
         const val TYPE_DOCK = 3
+
+        /** Mở khóa skin xe. */
+        const val TYPE_SKIN = 4
 
 
         fun newInstance(type: Int = 2): DialogReward {

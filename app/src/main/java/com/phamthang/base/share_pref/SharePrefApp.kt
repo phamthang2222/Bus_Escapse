@@ -16,6 +16,9 @@ class SharePrefApp @Inject constructor(
         const val RATING_APPEAR = "RatingAppear"
         const val APP_RATED = "APP_RATED"
         const val GAME_LEVEL = "GAME_LEVEL"
+        const val GAME_SKIN = "GAME_SKIN"
+        const val GAME_SKINS_UNLOCKED = "GAME_SKINS_UNLOCKED"
+        const val GAME_SOUND_ON = "GAME_SOUND_ON"
 
     }
 
@@ -51,4 +54,17 @@ class SharePrefApp @Inject constructor(
     var gameLevel : Int
         get() = sharePref.getInt(GAME_LEVEL, 1)
         set(value) = sharePref.edit { putInt(GAME_LEVEL, value) }
+
+    // Skin xe đang dùng và các skin đã mở, lưu theo tên trong BusSkin
+    var gameSkin : String
+        get() = sharePref.getString(GAME_SKIN, null).orEmpty()
+        set(value) = sharePref.edit { putString(GAME_SKIN, value) }
+
+    var gameSkinsUnlocked : Set<String>
+        get() = sharePref.getStringSet(GAME_SKINS_UNLOCKED, emptySet()) ?: emptySet()
+        set(value) = sharePref.edit { putStringSet(GAME_SKINS_UNLOCKED, value) }
+
+    var isGameSoundOn : Boolean
+        get() = sharePref.getBoolean(GAME_SOUND_ON, true)
+        set(value) = sharePref.edit { putBoolean(GAME_SOUND_ON, value) }
 }

@@ -1,20 +1,16 @@
 package com.phamthang.base.game
 
-import com.phamthang.base.domain.game.Bus
 import com.phamthang.base.domain.game.BusColor
-import com.phamthang.base.domain.game.BusState
 import com.phamthang.base.domain.game.GameEngine
-import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.Level
-import com.phamthang.base.domain.game.Levels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
+import java.util.stream.IntStream
 
-/** Kiểm tra dữ liệu màn chơi. Thêm màn mới vào [Levels] là được kiểm tra tự động. */
+/** Kiểm tra mọi màn trong assets/game/levels.json. */
 class LevelsTest {
 
     @Test
@@ -27,41 +23,37 @@ class LevelsTest {
     }
 
     @Test
-    fun `cac xe khong xep chong len nhau`() = forEachLevel { name, level ->
+    fun `xe va rao khong xep chong len nhau`() = forEachLevel { name, level ->
         val buses = GameEngine(level).buses
-        for (a in buses) for (b in buses) {
-            if (a.id < b.id) assertFalse("$name: xe ${a.id} chồng xe ${b.id}", a.parkedBox().overlaps(b.parkedBox()))
+        for (a in buses) {
+            for (b in buses) if (a.id < b.id) assertFalse("$name: xe ${a.id} chồng xe ${b.id}", a.parkedBox().overlaps(b.parkedBox()))
+            for (fence in level.fences) assertFalse("$name: xe ${a.id} chồng rào", a.parkedBox().overlaps(fence.box))
         }
     }
 
     @Test
-    fun `man nao cung thang duoc voi 4 ben va khong dam lan nao`() = forEachLevel { name, level ->
-        assertTrue("$name không thắng được sau 20 lượt thử", (1..20).any { winsWithoutCrash(level, Random(it)) })
+    fun `moi man dung thong so cua do kho`() = forEachLevel { name, level ->
+        val difficulty = Difficulty.all[level.difficulty - 1]
+        assertTrue(name, level.buses.size in difficulty.buses)
+        assertEquals(name, difficulty.docks, level.openDocks)
+        assertEquals(name, difficulty.lives, level.lives)
+        assertEquals(name, difficulty.keyFences + difficulty.countdownFences, level.fences.size)
+        assertEquals(name, difficulty.hidden, level.buses.count { it.isHidden })
+        assertEquals(name, difficulty.frozen, level.buses.count { it.frozenFor > 0 })
+        assertEquals(name, if (difficulty.keyFences > 0) 1 else 0, level.buses.count { it.hasKey })
     }
 
-    /** Người chơi máy: chọn xe không bị chắn, ưu tiên màu đang có nhiều khách trong vòng. */
-    private fun winsWithoutCrash(level: Level, random: Random): Boolean {
-        val engine = GameEngine(level)
-        var time = 0f
-        while (engine.status == GameStatus.Playing && time < 300f) {
-            repeat(15) { engine.update(1f / 30f) }
-            time += 0.5f
-            chooseBus(engine, random)?.let(engine::tapBus)
-        }
-        return engine.status == GameStatus.Won && engine.crashes == 0
+    @Test
+    fun `do kho tang dan`() {
+        assertEquals(TestLevels.all.map { it.difficulty }.sorted(), TestLevels.all.map { it.difficulty })
+        assertEquals((1..10).toList(), TestLevels.all.map { it.difficulty }.distinct())
     }
 
-    private fun chooseBus(engine: GameEngine, random: Random): Bus? {
-        val docked = engine.buses.filter { it.state == BusState.ARRIVING || it.state == BusState.DOCKED }
-        if (docked.size >= Layout.DOCKS_OPEN_AT_START) return null
-        fun waiting(color: BusColor) = engine.ring.count { it?.color == color } * Layout.ROW_SIZE -
-            docked.filter { it.color == color }.sumOf { it.seatsLeft }
-        return engine.buses
-            .filter { it.state == BusState.PARKED && !engine.isBlocked(it) }
-            .maxByOrNull { waiting(it.color) + random.nextInt(12) }
-            ?.takeIf { docked.isEmpty() || waiting(it.color) >= 8 }
+    @Test
+    fun `man nao cung thang duoc ma khong can mo them ben`() = forEachLevel { name, level ->
+        assertTrue("$name không thắng được sau 20 lượt thử", LevelBot.CAREFUL.winRate(level, 20) > 0f)
     }
 
-    private fun forEachLevel(check: (String, Level) -> Unit) =
-        Levels.all.forEachIndexed { index, level -> check("Màn ${index + 1}", level) }
+    private fun forEachLevel(check: (String, Level) -> Unit) = IntStream.range(0, TestLevels.all.size).parallel()
+        .forEach { check("Màn ${it + 1}", TestLevels.all[it]) }
 }

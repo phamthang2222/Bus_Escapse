@@ -2,6 +2,8 @@ package com.phamthang.base.di
 
 import com.phamthang.base.repository.GameRepository
 import com.phamthang.base.repository.GameRepositoryImpl
+import com.phamthang.base.repository.SkinRepository
+import com.phamthang.base.repository.SkinRepositoryImpl
 import com.phamthang.base.repository.WallpaperRepository
 import com.phamthang.base.repository.WallpaperRepositoryImpl
 import dagger.Binds
@@ -25,5 +27,11 @@ abstract class RepositoryModule {
     abstract fun bindGameRepository(
         gameRepositoryImpl: GameRepositoryImpl
     ): GameRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSkinRepository(
+        skinRepositoryImpl: SkinRepositoryImpl
+    ): SkinRepository
 
 }

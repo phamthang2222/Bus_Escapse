@@ -2,7 +2,6 @@ package com.phamthang.base.game
 
 import app.cash.turbine.test
 import com.phamthang.base.domain.game.GameEngine
-import com.phamthang.base.domain.game.Levels
 import com.phamthang.base.ui.feature.game.scene.SlotController
 import com.phamthang.base.ui.feature.game.scene.SlotEvent
 import com.phamthang.base.ui.feature.game.scene.SlotListener
@@ -15,7 +14,7 @@ import org.junit.Test
 
 class SlotControllerTest {
     private val slots = SlotController()
-    private val engine = GameEngine(Levels.all[0])
+    private val engine = GameEngine(TestLevels.all[0])
 
     /** Một khung hình của sân chơi, không tính phần vẽ. */
     private fun frame() {

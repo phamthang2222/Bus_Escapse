@@ -15,7 +15,10 @@ sealed interface GameUiState {
         val livesLeft: Int,
         val passengersLeft: Int,
         val isFast: Boolean,
-        val hasNextLevel: Boolean,
+        val isSoundOn: Boolean,
+        val levelCount: Int,
         val status: GameStatus
-    ) : GameUiState
+    ) : GameUiState {
+        val hasNextLevel: Boolean get() = levelNumber < levelCount
+    }
 }

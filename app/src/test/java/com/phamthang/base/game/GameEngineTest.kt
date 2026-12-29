@@ -8,6 +8,7 @@ import com.phamthang.base.domain.game.BusColor.YELLOW
 import com.phamthang.base.domain.game.BusSize
 import com.phamthang.base.domain.game.BusSpec
 import com.phamthang.base.domain.game.BusState
+import com.phamthang.base.domain.game.Fence
 import com.phamthang.base.domain.game.GameEngine
 import com.phamthang.base.domain.game.GameEvent
 import com.phamthang.base.domain.game.GameStatus
@@ -182,5 +183,97 @@ class GameEngineTest {
         engine.run(5f)
 
         assertEquals(GameStatus.Playing, engine.status)
+    }
+
+    /** Ba xe đứng cạnh nhau, đều hướng lên. */
+    private fun threeBuses(
+        first: BusSpec = small(YELLOW, -8f, 15f), second: BusSpec = small(PINK, 0f, 15f), third: BusSpec = small(CYAN, 8f, 15f),
+        fences: List<Fence> = emptyList(), openDocks: Int = 4, lives: Int = 3
+    ) = GameEngine(
+        Level(
+            listOf(first, second, third), rows(6, YELLOW) + rows(6, PINK) + rows(6, CYAN), emptyList(), emptyList(),
+            fences, openDocks, lives
+        )
+    )
+
+    @Test
+    fun `so ben mo san va so tim theo tung man`() {
+        val engine = threeBuses(fences = listOf(Fence(90f, 0f, 8f)), openDocks = 2, lives = 1)
+        assertEquals(listOf(0, 1), (0..6).filter(engine::isDockUnlocked))
+        engine.tapBus(engine.buses[1])
+        engine.run(2f)
+
+        assertEquals(GameStatus.Lost(LoseReason.TOO_MANY_CRASHES), engine.status)
+    }
+
+    @Test
+    fun `dam rao cung mat tim`() {
+        val engine = threeBuses(fences = listOf(Fence(90f, 0f, 8f)))
+        engine.tapBus(engine.buses[1])
+        engine.run(2f)
+
+        assertEquals(1, engine.crashes)
+        assertEquals(BusState.PARKED, engine.buses[1].state)
+        assertEquals(null, engine.events().filterIsInstance<GameEvent.Crashed>().single().other)
+    }
+
+    @Test
+    fun `rao khoa mo khi xe co chia khoa roi bai`() {
+        val fence = Fence(90f, 0f, 8f)
+        val engine = threeBuses(third = small(CYAN, 8f, 15f).copy(hasKey = true), fences = listOf(fence))
+        engine.tapBus(engine.buses[0])
+        assertTrue(engine.isBlocked(engine.buses[1]))
+
+        engine.tapBus(engine.buses[2])
+        assertFalse(engine.isBlocked(engine.buses[1]))
+        assertTrue(engine.events().contains(GameEvent.FenceOpened(fence)))
+    }
+
+    @Test
+    fun `rao dem nguoc mo khi du so xe roi bai`() {
+        val fence = Fence(90f, 0f, 8f, openAfter = 2)
+        val engine = threeBuses(fences = listOf(fence))
+        engine.tapBus(engine.buses[0])
+        assertEquals(1, engine.countdown(fence))
+        assertFalse(engine.isOpen(fence))
+
+        engine.tapBus(engine.buses[2])
+        assertTrue(engine.isOpen(fence))
+        assertFalse(engine.isBlocked(engine.buses[1]))
+    }
+
+    @Test
+    fun `xe dong bang chi chay duoc sau khi cho day du xe`() {
+        val engine = threeBuses(second = small(PINK, 0f, 15f).copy(frozenFor = 1))
+        val frozen = engine.buses[1]
+        engine.tapBus(frozen)
+        assertEquals(BusState.PARKED, frozen.state)
+        assertEquals(0, engine.crashes)
+
+        engine.tapBus(engine.buses[0])
+        engine.run(15f)
+        assertEquals(0, engine.iceLeft(frozen))
+        assertTrue(engine.events().any { it is GameEvent.Thawed })
+        engine.tapBus(frozen)
+        assertEquals(BusState.ARRIVING, frozen.state)
+    }
+
+    @Test
+    fun `xe giau mau hien mau khi duong truoc xe trong`() {
+        val engine = threeBuses(first = small(YELLOW, 0f, 5f), second = small(PINK, 0f, 15f).copy(isHidden = true))
+        assertTrue(engine.isColorHidden(engine.buses[1]))
+        engine.tapBus(engine.buses[0])
+        assertFalse(engine.isColorHidden(engine.buses[1]))
+    }
+
+    @Test
+    fun `con ben trong nhung moi xe deu bi bang giu thi thua`() {
+        val engine = threeBuses(
+            second = small(PINK, 0f, 15f).copy(frozenFor = 3), third = small(CYAN, 8f, 15f).copy(frozenFor = 3)
+        )
+        engine.tapBus(engine.buses[0])
+        engine.run(20f)
+
+        assertEquals(GameStatus.Lost(LoseReason.DOCKS_STUCK), engine.status)
     }
 }

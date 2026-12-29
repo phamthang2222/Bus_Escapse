@@ -72,8 +72,10 @@
     <string name="game_won_message">Every bus has left and every passenger is on board.</string>
     <string name="game_won_all_message">You finished every level in this demo.</string>
     <string name="game_lost_title">Game over</string>
-    <string name="game_lost_crash">The buses crashed %1$d times.</string>
+    <string name="game_lost_crash">You ran out of hearts.</string>
     <string name="game_lost_stuck">All bays are full and nobody waiting can board.</string>
+    <string name="game_level_pickable" translatable="false">%1$s ▾</string>
+    <string name="game_pick_level">Pick a level (debug)</string>
     <string name="game_next_level">Next level</string>
     <string name="game_play_from_start">Play from level 1</string>
     <string name="game_try_again">Try again</string>
@@ -81,5 +83,26 @@
     <string name="game_dock_reward_content">Watch an ad to open this bay\nfor the current level.</string>
     <string name="game_dock_reward_all">Watch 2 ads\nto open all bays</string>
     <string name="game_dock_not_opened">The bay is still locked. Watch the full ad to open it.</string>
+    <string name="game_skins">Vehicle skins</string>
+    <string name="game_skin_locked">%1$s, locked</string>
+    <string name="game_skin_ads">Ads</string>
+    <string name="game_skin_reward_title">Unlock this skin</string>
+    <string name="game_skin_reward_content">Watch an ad to keep this skin forever.</string>
+    <string name="game_skin_not_unlocked">The skin is still locked. Watch the full ad to unlock it.</string>
+    <string name="game_sound_on">Turn sound on</string>
+    <string name="game_sound_off">Turn sound off</string>
+    <string name="game_close">Close</string>
+    <string name="skin_classic">City Bus</string>
+    <string name="skin_surf">Surf Van</string>
+    <string name="skin_ice_cream">Ice Cream</string>
+    <string name="skin_fire_truck">Fire Truck</string>
+    <string name="skin_supercar">Supercar</string>
+    <string name="skin_formula">Formula</string>
+    <string name="skin_drift">Drift King</string>
+    <string name="skin_tank">Tank</string>
+    <string name="skin_artillery">Artillery</string>
+    <string name="skin_armored">Armored</string>
+    <string name="skin_cat">Kitty</string>
+    <string name="skin_monster">Monster</string>
     <string name="game_load_error">Could not load this level.</string>
 </resources>
