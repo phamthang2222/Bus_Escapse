@@ -46,8 +46,17 @@ class GameScene : ApplicationAdapter() {
     /** Phát ra mỗi lần có xe đâm nhau, để màn hình rung máy. */
     val crashes: SharedFlow<Unit> = _crashes.asSharedFlow()
 
+    private val _dockRequests = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+
+    /** Phát ra số thứ tự ô bến bị khóa mà người chơi vừa chạm; ô chỉ mở khi gọi [unlockDock]. */
+    val dockRequests: SharedFlow<Int> = _dockRequests.asSharedFlow()
+
     @Volatile
     var fast = false
+
+    /** Dừng luật chơi khi có hộp thoại hoặc quảng cáo, để người chơi không bị xử thua trong lúc đó. */
+    @Volatile
+    var paused = false
 
     private class Request(val level: Level, val attempt: Int)
 
@@ -66,6 +75,7 @@ class GameScene : ApplicationAdapter() {
     private lateinit var busBatches: Map<BusSize, Batch>
     private lateinit var particles: Batch
     private lateinit var labels: SeatLabels
+    private lateinit var badges: DockBadges
     private val effects = Effects()
 
     // Camera dùng mã native của libGDX nên chỉ được tạo trong create()
@@ -83,6 +93,12 @@ class GameScene : ApplicationAdapter() {
         request = Request(level, attempt)
     }
 
+    fun unlockDock(index: Int) = Gdx.app.postRunnable { engine?.tapDock(index) }
+
+    fun unlockAllDocks() = Gdx.app.postRunnable {
+        for (i in 0 until Layout.DOCK_COUNT) engine?.tapDock(i)
+    }
+
     override fun create() {
         camera = PerspectiveCamera(FIELD_OF_VIEW, 1f, 1f)
         shader = ToonShader()
@@ -93,6 +109,7 @@ class GameScene : ApplicationAdapter() {
         busBatches = BusSize.entries.associateWith { Batch(Models.bus(it.length), 8) }
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
         labels = SeatLabels()
+        badges = DockBadges()
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 tap(screenX.toFloat(), screenY.toFloat())
@@ -118,6 +135,7 @@ class GameScene : ApplicationAdapter() {
         val left = camera.project(corner.set(0f, 0f, Layout.DOCK_Z)).x
         pixelsPerUnit = camera.project(corner.set(1f, 0f, Layout.DOCK_Z)).x - left
         labels.resize(width, height)
+        badges.resize(width, height)
     }
 
     private fun placeCamera(distance: Float) {
@@ -137,6 +155,11 @@ class GameScene : ApplicationAdapter() {
 
     private fun tap(screenX: Float, screenY: Float) {
         val engine = engine ?: return
+        if (paused) {
+            // Hộp thoại và quảng cáo che hết sân chơi, nên chạm tới được đây nghĩa là chúng đã đóng
+            paused = false
+            return
+        }
         val ray = camera.getPickRay(screenX, screenY)
         fun groundX(height: Float) = ray.origin.x + ray.direction.x * (height - ray.origin.y) / ray.direction.y
         fun groundZ(height: Float) = ray.origin.z + ray.direction.z * (height - ray.origin.y) / ray.direction.y
@@ -153,9 +176,14 @@ class GameScene : ApplicationAdapter() {
         val roadX = groundX(0f)
         if (groundZ(0f) in Layout.DOCK_Z - 4f..Layout.DOCK_Z + 4f) {
             for (i in 0 until Layout.DOCK_COUNT) {
-                if (roadX in Layout.dockX(i) - Layout.DOCK_GAP / 2..Layout.dockX(i) + Layout.DOCK_GAP / 2) engine.tapDock(i)
+                if (roadX in Layout.dockX(i) - Layout.DOCK_GAP / 2..Layout.dockX(i) + Layout.DOCK_GAP / 2) requestDock(engine, i)
             }
         }
+    }
+
+    private fun requestDock(engine: GameEngine, index: Int) {
+        if (engine.status != GameStatus.Playing || engine.isDockUnlocked(index)) return
+        paused = _dockRequests.tryEmit(index)
     }
 
     override fun render() {
@@ -165,12 +193,13 @@ class GameScene : ApplicationAdapter() {
             attempt = it.attempt
             effects.clear()
             cameraShake = 0f
+            paused = false
         }
         val dt = minOf(Gdx.graphics.deltaTime, 0.1f) * if (fast) 2f else 1f
         time += dt
         val engine = engine
         if (engine != null) {
-            engine.update(dt)
+            if (!paused) engine.update(dt)
             engine.drainEvents(::onEvent)
             _progress.value = SceneProgress(attempt, engine.crashes, engine.passengersLeft, engine.status)
         }
@@ -221,6 +250,12 @@ class GameScene : ApplicationAdapter() {
         busBatches.values.forEach { shader.drawSolid(it, 0.07f) }
         shader.drawSolid(people, 0.075f)
         shader.drawSolid(particles)
+
+        badges.begin()
+        for (i in 0 until Layout.DOCK_COUNT) {
+            if (!engine.isDockUnlocked(i)) badges.draw(camera, i, pixelsPerUnit)
+        }
+        badges.end()
 
         labels.begin()
         for (bus in engine.buses) {
@@ -305,6 +340,7 @@ class GameScene : ApplicationAdapter() {
     override fun dispose() {
         shader.dispose()
         labels.dispose()
+        badges.dispose()
         listOf(ground, openDocks, lockedDocks, people, particles).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
     }

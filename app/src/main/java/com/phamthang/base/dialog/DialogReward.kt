@@ -29,10 +29,15 @@ class DialogReward : BaseDialogFragment<DialogRewardBinding>() {
             binding.llWatchAll.visibility = View.GONE
         }
 
-        binding.tvWatchAll.text = if (type == 1)
-            getString(R.string.content_2_reward_1)
-        else
-            getString(R.string.content_2_reward_2)
+        binding.tvWatchAll.text = when (type) {
+            1 -> getString(R.string.content_2_reward_1)
+            TYPE_DOCK -> getString(R.string.game_dock_reward_all)
+            else -> getString(R.string.content_2_reward_2)
+        }
+        if (type == TYPE_DOCK) {
+            binding.tvTitle.text = getString(R.string.game_dock_reward_title)
+            binding.tvContent.text = getString(R.string.game_dock_reward_content)
+        }
     }
 
     override fun bindView() {
@@ -62,6 +67,9 @@ class DialogReward : BaseDialogFragment<DialogRewardBinding>() {
         const val ACTION_WATCH = "ACTION_WATCH"
         const val ACTION_WATCH_ALL = "ACTION_WATCH_ALL"
         private const val KEY_TYPE = "KEY_TYPE"
+
+        /** Mở ô bến trong game xe bus. */
+        const val TYPE_DOCK = 3
 
 
         fun newInstance(type: Int = 2): DialogReward {

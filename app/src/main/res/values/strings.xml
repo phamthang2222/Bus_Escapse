@@ -77,5 +77,9 @@
     <string name="game_next_level">Next level</string>
     <string name="game_play_from_start">Play from level 1</string>
     <string name="game_try_again">Try again</string>
+    <string name="game_dock_reward_title">Open a new bay</string>
+    <string name="game_dock_reward_content">Watch an ad to open this bay\nfor the current level.</string>
+    <string name="game_dock_reward_all">Watch 2 ads\nto open all bays</string>
+    <string name="game_dock_not_opened">The bay is still locked. Watch the full ad to open it.</string>
     <string name="game_load_error">Could not load this level.</string>
 </resources>
