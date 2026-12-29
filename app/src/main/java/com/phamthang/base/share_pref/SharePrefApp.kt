@@ -15,6 +15,7 @@ class SharePrefApp @Inject constructor(
         const val FIRST_OPEN_APP = "FIRST_OPEN_APP"
         const val RATING_APPEAR = "RatingAppear"
         const val APP_RATED = "APP_RATED"
+        const val GAME_LEVEL = "GAME_LEVEL"
 
     }
 
@@ -45,4 +46,9 @@ class SharePrefApp @Inject constructor(
     var isRated : Boolean
         get() = sharePref.getBoolean(APP_RATED, false)
         set(value) { sharePref.edit { putBoolean(APP_RATED, value) } }
+
+    // Màn đang chơi, bắt đầu từ 1
+    var gameLevel : Int
+        get() = sharePref.getInt(GAME_LEVEL, 1)
+        set(value) = sharePref.edit { putInt(GAME_LEVEL, value) }
 }

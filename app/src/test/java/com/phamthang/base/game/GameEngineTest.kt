@@ -1,0 +1,157 @@
+package com.phamthang.base.game
+
+import com.phamthang.base.domain.game.Bus
+import com.phamthang.base.domain.game.BusColor
+import com.phamthang.base.domain.game.BusColor.CYAN
+import com.phamthang.base.domain.game.BusColor.PINK
+import com.phamthang.base.domain.game.BusColor.YELLOW
+import com.phamthang.base.domain.game.BusSize
+import com.phamthang.base.domain.game.BusSpec
+import com.phamthang.base.domain.game.BusState
+import com.phamthang.base.domain.game.GameEngine
+import com.phamthang.base.domain.game.GameEvent
+import com.phamthang.base.domain.game.GameStatus
+import com.phamthang.base.domain.game.Level
+import com.phamthang.base.domain.game.LoseReason
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GameEngineTest {
+
+    private fun small(color: BusColor, x: Float, z: Float, angle: Float = 0f) =
+        BusSpec(color, BusSize.SMALL, angle, x, z)
+
+    private fun engine(buses: List<BusSpec>, ring: List<BusColor>, left: List<BusColor> = emptyList()) =
+        GameEngine(Level(buses, ring, left, emptyList()))
+
+    private fun rows(count: Int, color: BusColor) = List(count) { color }
+
+    private fun GameEngine.run(seconds: Float) = repeat((seconds * 30).toInt()) { update(1f / 30f) }
+
+    private fun GameEngine.events(): List<GameEvent> = buildList { drainEvents { add(it) } }
+
+    @Test
+    fun `xe chi nhan khach cung mau`() {
+        val engine = engine(listOf(small(YELLOW, 0f, 5f), small(PINK, 8f, 5f)), rows(6, YELLOW) + rows(6, PINK))
+        engine.tapBus(engine.buses[0])
+        engine.run(15f)
+
+        assertEquals(BusState.GONE, engine.buses[0].state)
+        assertEquals(24, engine.passengersLeft)
+        assertEquals(6, engine.ring.count { it?.color == PINK })
+        assertEquals(0, engine.ring.count { it?.color == YELLOW })
+    }
+
+    @Test
+    fun `xe roi ben khi du 24 hoac 40 khach`() {
+        val buses = listOf(BusSpec(CYAN, BusSize.BIG, 0f, 0f, 6f), small(CYAN, 8f, 6f))
+        val engine = engine(buses, rows(16, CYAN))
+        engine.tapBus(engine.buses[0])
+        engine.run(15f)
+
+        assertEquals(40, engine.buses[0].boarded)
+        assertEquals(BusState.GONE, engine.buses[0].state)
+        assertEquals(24, engine.passengersLeft)
+    }
+
+    @Test
+    fun `khach cho ben ngoai vao lap cho trong`() {
+        val engine = engine(listOf(small(YELLOW, 0f, 5f), small(PINK, 8f, 5f)), rows(6, YELLOW), rows(6, PINK))
+        engine.run(12f)
+
+        assertTrue(engine.queue(0).isEmpty())
+        assertEquals(6, engine.ring.count { it?.color == PINK })
+    }
+
+    @Test
+    fun `dam xe khac thi mat luot va quay ve cho cu`() {
+        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), rows(6, YELLOW) + rows(6, PINK))
+        val bus = engine.buses[0]
+        engine.tapBus(bus)
+        engine.run(2f)
+
+        assertEquals(1, engine.crashes)
+        assertEquals(BusState.PARKED, bus.state)
+        assertEquals(20f, bus.z, 0.001f)
+        assertEquals(1, engine.events().count { it is GameEvent.Crashed })
+        assertEquals(GameStatus.Playing, engine.status)
+    }
+
+    @Test
+    fun `dam du 3 lan thi thua`() {
+        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), rows(6, YELLOW) + rows(6, PINK))
+        repeat(3) {
+            assertEquals(GameStatus.Playing, engine.status)
+            engine.tapBus(engine.buses[0])
+            engine.run(2f)
+        }
+        assertEquals(GameStatus.Lost(LoseReason.TOO_MANY_CRASHES), engine.status)
+    }
+
+    @Test
+    fun `thang khi het xe va het khach du da dam 2 lan`() {
+        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), rows(6, YELLOW) + rows(6, PINK))
+        repeat(2) {
+            engine.tapBus(engine.buses[0])
+            engine.run(2f)
+        }
+        engine.tapBus(engine.buses[1])
+        engine.run(1f)
+        engine.tapBus(engine.buses[0])
+        engine.run(20f)
+
+        assertEquals(0, engine.passengersLeft)
+        assertEquals(GameStatus.Won, engine.status)
+    }
+
+    private fun fourPinkOneYellow() = engine(
+        listOf(-12f, -6f, 0f, 6f).map { small(PINK, it, 5f) } + small(YELLOW, 12f, 5f),
+        // Vòng tròn đầy khách vàng nên khách hồng không vào được
+        rows(28, YELLOW), rows(24, PINK)
+    )
+
+    @Test
+    fun `ben day ma khong ai len duoc xe thi thua`() {
+        val engine = fourPinkOneYellow()
+        engine.buses.take(4).forEach(engine::tapBus)
+        engine.run(15f)
+
+        assertEquals(GameStatus.Lost(LoseReason.DOCKS_STUCK), engine.status)
+    }
+
+    @Test
+    fun `ben day thi xe khong ra duoc va khong tinh la dam`() {
+        val engine = fourPinkOneYellow()
+        engine.buses.forEach(engine::tapBus)
+
+        assertEquals(BusState.PARKED, engine.buses[4].state)
+        assertTrue(engine.events().any { it is GameEvent.DocksFull })
+        assertEquals(0, engine.crashes)
+    }
+
+    @Test
+    fun `mo them ben thi xe thu nam vao duoc`() {
+        val engine = fourPinkOneYellow()
+        engine.buses.take(4).forEach(engine::tapBus)
+        assertTrue(engine.tapDock(4))
+        assertFalse(engine.tapDock(4))
+        engine.tapBus(engine.buses[4])
+        engine.run(10f)
+
+        assertEquals(24, engine.buses[4].boarded)
+        assertEquals(GameStatus.Playing, engine.status)
+    }
+
+    @Test
+    fun `xe o moi huong deu ra duoc ben`() {
+        for (angle in listOf(0f, 45f, 90f, 180f, 225f, 270f, 315f)) {
+            val engine = engine(listOf(small(PINK, 3f, 15f, angle)), rows(1, YELLOW))
+            val bus: Bus = engine.buses[0]
+            engine.tapBus(bus)
+            engine.run(6f)
+            assertEquals("góc $angle", BusState.DOCKED, bus.state)
+        }
+    }
+}

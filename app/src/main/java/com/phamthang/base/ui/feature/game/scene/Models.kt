@@ -1,0 +1,140 @@
+package com.phamthang.base.ui.feature.game.scene
+
+import com.badlogic.gdx.math.MathUtils.PI
+import com.phamthang.base.domain.game.Layout
+import com.phamthang.base.domain.game.forwardX
+import com.phamthang.base.domain.game.forwardZ
+
+/** Các mô hình của sân chơi. Xe và người nhìn về -z. */
+internal object Models {
+    private const val GLASS = "2B3350"
+    private const val ROAD = "6C6A7E"
+
+    fun person() = MeshBuilder().apply {
+        paint(0.8f)
+        for (side in intArrayOf(-1, 1)) limb(side).sphere(side * 0.21f, 0.34f, 0f, 0.17f, 0.4f, 0.2f, 3, 5)
+        for (side in intArrayOf(-1, 1)) limb(side * 2).sphere(side * 0.5f, 1.0f, 0f, 0.13f, 0.36f, 0.15f, 3, 5)
+        limb(0).paint(0.92f).sphere(0f, 0.98f, 0f, 0.46f, 0.56f, 0.4f, 4, 7)
+        paint().sphere(0f, 1.78f, 0f, 0.62f, 0.62f, 0.62f, 6, 10)
+    }
+
+    fun bus(length: Float) = MeshBuilder().apply {
+        val half = length / 2
+        val w = Layout.BUS_WIDTH - 0.3f
+        // Gầm, thân dưới, dải kính, mái
+        solid("33364A").roundedBox(0f, 0.55f, 0f, w - 0.1f, 0.5f, length - 0.15f, 0.15f, 1)
+        paint().roundedBox(0f, 1.25f, 0f, w, 1.3f, length, 0.34f)
+        solid(GLASS).roundedBox(0f, 2.15f, 0f, w - 0.08f, 1.2f, length - 0.16f, 0.3f)
+        paint(1.06f).roundedBox(0f, 2.98f, 0f, w, 0.62f, length - 0.06f, 0.3f)
+        // Khung giữa các cửa kính
+        val windows = if (length > 6f) 5 else 3
+        val from = -half + 1.5f
+        val to = half - 0.35f
+        paint(0.96f)
+        for (i in 0..windows) {
+            roundedBox(0f, 2.15f, from + (to - from) * i / windows, w - 0.01f, 1.2f, 0.2f, 0.05f, 1)
+        }
+        // Sọc trắng, cản, đèn
+        solid("FFFFFF").roundedBox(0f, 1.38f, 0f, w + 0.03f, 0.16f, length - 0.75f, 0.04f, 1)
+        solid("454960").roundedBox(0f, 0.72f, -half, w - 0.3f, 0.32f, 0.3f, 0.1f, 1)
+        roundedBox(0f, 0.72f, half, w - 0.3f, 0.32f, 0.3f, 0.1f, 1)
+        for (side in intArrayOf(-1, 1)) {
+            solid("FFF6C8").roundedBox(side * (w / 2 - 0.5f), 1.15f, -half, 0.52f, 0.36f, 0.2f, 0.09f, 1)
+            solid("FF4B3E").roundedBox(side * (w / 2 - 0.45f), 1.2f, half, 0.4f, 0.42f, 0.16f, 0.07f, 1)
+            solid(GLASS).roundedBox(side * (w / 2 + 0.16f), 2.2f, -half + 0.35f, 0.2f, 0.5f, 0.3f, 0.09f, 1)
+            for (z in floatArrayOf(-half + 1.35f, half - 1.35f)) {
+                solid("22242F").wheel(side * (w / 2 - 0.12f), 0.55f, z, 0.55f, 0.42f)
+                solid("C9CDDD").wheel(side * (w / 2 + 0.09f), 0.55f, z, 0.26f, 0.04f, 10)
+            }
+        }
+        // Mũi tên chỉ hướng trên mái
+        arrow("2B3350", 0.17f, 3.305f)
+        arrow("FFFFFF", 0f, 3.315f)
+    }
+
+    private fun MeshBuilder.arrow(color: String, grow: Float, y: Float) {
+        solid(color)
+        rect(-0.27f - grow, -0.55f, 0.27f + grow, 0.95f + grow, y)
+        flat(y, 0f, -1.65f - grow * 1.6f, 0.82f + grow * 1.7f, -0.5f + grow, -0.82f - grow * 1.7f, -0.5f + grow)
+    }
+
+    fun particle() = MeshBuilder().paint().sphere(0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 4, 7)
+
+    fun ground() = MeshBuilder().apply {
+        // Quảng trường lát gạch
+        solid("DDE5F8").rect(-90f, -120f, 90f, Layout.ROAD_TOP)
+        solid("CFD9F2")
+        var x = -60f
+        while (x <= 60f) { rect(x - 0.06f, -100f, x + 0.06f, Layout.ROAD_TOP); x += 3f }
+        var z = -99f
+        while (z < Layout.ROAD_TOP) { rect(-60f, z - 0.06f, 60f, z + 0.06f); z += 3f }
+        // Bãi đỗ
+        solid("CDD0E8").rect(-90f, Layout.ROAD_BOTTOM, 90f, 90f)
+        // Lối đi: viền trắng trước, mặt đường sau
+        walkway("B9C1DE", 0.62f)
+        walkway("FFFFFF", 0.4f)
+        walkway(ROAD, 0f)
+        solid("FFFFFF").disc(Layout.RING_X, Layout.RING_Z, Layout.RING_INNER)
+        solid("BFE6B4").disc(Layout.RING_X, Layout.RING_Z, Layout.RING_INNER - 0.4f)
+        // Đường xe chạy
+        solid("FFFFFF").rect(-90f, Layout.ROAD_TOP - 0.4f, 90f, Layout.ROAD_BOTTOM + 0.4f)
+        solid(ROAD).rect(-90f, Layout.ROAD_TOP, 90f, Layout.ROAD_BOTTOM)
+        rect(-3.4f, Layout.ROAD_TOP - 1f, 3.4f, Layout.ROAD_TOP + 0.5f)
+        solid("A7A6B8")
+        x = -60f
+        while (x < 60f) { rect(x, Layout.ROAD_BOTTOM - 0.95f, x + 1.4f, Layout.ROAD_BOTTOM - 0.65f); x += 3.2f }
+    }
+
+    private fun MeshBuilder.walkway(color: String, grow: Float) {
+        solid(color)
+        arc(Layout.RING_X, Layout.RING_Z, Layout.RING_INNER - 0.4f, Layout.RING_OUTER + grow, 0f, 2 * PI, 72)
+        val inner = Layout.QUEUE_RADIUS - Layout.QUEUE_HALF_WIDTH - grow
+        val outer = Layout.QUEUE_RADIUS + Layout.QUEUE_HALF_WIDTH + grow
+        for (side in intArrayOf(-1, 1)) {
+            arc(0f, Layout.QUEUE_CENTER_Z, inner, outer, side * 0.5f, side * PI / 2)
+            rect(side * inner, -120f, side * outer, Layout.QUEUE_CENTER_Z)
+        }
+    }
+
+    /** Ô bến, vẽ ở gốc tọa độ, chưa xoay. */
+    fun openDock() = MeshBuilder().apply {
+        solid("55546A").rect(-1.75f, -3.2f, 1.75f, 3.2f)
+        solid("FFFFFF")
+        dashes(1.75f, 3.2f)
+    }
+
+    fun lockedDock() = MeshBuilder().apply {
+        solid("8886A0").rect(-1.75f, -3.2f, 1.75f, 3.2f)
+        solid("B4B3C9")
+        dashes(1.75f, 3.2f)
+        // Dấu cộng được xoay ngược lại để luôn đứng thẳng trên màn hình
+        solid("FFFFFF").disc(0f, 0f, 1.22f)
+        solid("2FBF4A").disc(0f, 0f, 1.02f)
+        solid("FFFFFF")
+        plusBar(0.66f, 0.17f)
+        plusBar(0.17f, 0.66f)
+    }
+
+    private fun MeshBuilder.plusBar(halfW: Float, halfH: Float) {
+        val a = -Layout.DOCK_ANGLE
+        val points = FloatArray(8)
+        val corners = floatArrayOf(-halfW, -halfH, halfW, -halfH, halfW, halfH, -halfW, halfH)
+        for (i in 0 until 4) {
+            points[2 * i] = -corners[2 * i] * forwardZ(a) - corners[2 * i + 1] * forwardX(a)
+            points[2 * i + 1] = corners[2 * i] * forwardX(a) - corners[2 * i + 1] * forwardZ(a)
+        }
+        flat(0f, *points)
+    }
+
+    private fun MeshBuilder.dashes(halfW: Float, halfL: Float) {
+        val t = 0.09f
+        for (i in 0 until 5) {
+            val z = -halfL + (i + 0.2f) * halfL * 2 / 5
+            for (s in intArrayOf(-1, 1)) rect(s * halfW - t, z, s * halfW + t, z + halfL * 2 / 5 * 0.6f)
+        }
+        for (i in 0 until 3) {
+            val x = -halfW + (i + 0.2f) * halfW * 2 / 3
+            for (s in intArrayOf(-1, 1)) rect(x, s * halfL - t, x + halfW * 2 / 3 * 0.6f, s * halfL + t)
+        }
+    }
+}
