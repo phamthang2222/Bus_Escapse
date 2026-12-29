@@ -11,7 +11,7 @@ import com.phamthang.base.ui.feature.game.scene.GameSound
  * Phát âm thanh của game. Muốn đổi tiếng nào thì thay file cùng tên trong res/raw.
  * Dùng trên main thread; nhớ gọi [release] khi đóng màn hình.
  */
-class GameSoundPlayer (private val context: Context) {
+class GameSoundPlayer(private val context: Context) {
 
     var isEnabled = true
 
