@@ -130,7 +130,7 @@ internal class ToonShader : Disposable {
             uniform float u_unlit;
             uniform float u_shadow;
             uniform float u_outline;
-            varying vec3 v_color;
+            varying vec4 v_color;
             varying float v_shine;
 
             void main() {
@@ -159,29 +159,32 @@ internal class ToonShader : Disposable {
                 vec3 base = mix(tint.rgb * a_color.rgb, a_color.rgb, step(0.5, a_color.a));
                 float sun = max(0.0, dot(n, vec3(-0.36, 0.80, 0.48)));
                 vec3 lit = base * (0.60 + 0.16 * n.y + 0.40 * sun);
-                v_color = mix(lit, base, u_unlit);
-                v_color = mix(v_color, base * 0.42, step(0.0001, u_outline));
+                vec3 color = mix(lit, base, u_unlit);
+                color = mix(color, base * 0.42, step(0.0001, u_outline));
+                v_color = vec4(color, 1.0);
                 float glint = max(0.0, dot(n, vec3(-0.30, 0.88, 0.37)));
                 v_shine = pow(glint, 24.0) * 0.28 * (1.0 - u_unlit) * (1.0 - step(0.0001, u_outline));
 
                 if (u_shadow > 0.5) {
                     world.xz += vec2(0.42, 0.20) * max(0.0, world.y);
                     world.y = 0.0;
+                    v_color = vec4(0.13, 0.12, 0.30, 0.26);
+                    v_shine = 0.0;
                 }
                 gl_Position = u_camera * vec4(world, 1.0);
             }
         """.trimIndent()
 
+        // Không dùng chung uniform với VERTEX: OpenGL ES báo lỗi link khi hai bên khác độ chính xác (highp và mediump).
         val FRAGMENT = """
             #ifdef GL_ES
             precision mediump float;
             #endif
-            uniform float u_shadow;
-            varying vec3 v_color;
+            varying vec4 v_color;
             varying float v_shine;
 
             void main() {
-                gl_FragColor = u_shadow > 0.5 ? vec4(0.13, 0.12, 0.30, 0.26) : vec4(v_color + v_shine, 1.0);
+                gl_FragColor = vec4(v_color.rgb + v_shine, v_color.a);
             }
         """.trimIndent()
     }
