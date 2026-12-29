@@ -1,8 +1,10 @@
 package com.phamthang.base.ui.feature.game
 
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
+import com.phamthang.base.BuildConfig
 import com.phamthang.base.R
 import com.phamthang.base.ads.AdsHelper
 import com.phamthang.base.base.BaseActivity
@@ -12,7 +14,6 @@ import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.tap
 import com.phamthang.base.extention.toast
 import com.phamthang.base.extention.visibleOrGone
-import com.phamthang.base.domain.game.GameEngine
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.ui.feature.game.scene.SlotController
@@ -39,7 +40,20 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     override fun initView() {
         binding.ivRestart.tap { viewModel.restart() }
         binding.tvSpeed.tap { viewModel.toggleSpeed() }
+        if (BuildConfig.DEBUG) binding.llInfo.tap { pickLevel() }
         setupSlots()
+    }
+
+    /** Chỉ có trong bản debug: chạm vào ô tên màn để nhảy tới màn bất kỳ. */
+    private fun pickLevel() {
+        val state = viewModel.uiState.value as? GameUiState.Success ?: return
+        val names = Array(state.levelCount) { getString(R.string.game_level, it + 1) }
+        slots.pauseGame()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.game_pick_level)
+            .setItems(names) { _, index -> viewModel.openLevel(index + 1) }
+            .setOnDismissListener { slots.resumeGame() }
+            .show()
     }
 
     // region Ô bến: sửa logic mở khóa ở đây
@@ -134,11 +148,13 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     override fun exit() = finish()
 
     private fun render(state: GameUiState.Success) = with(binding) {
-        tvLevel.text = getString(R.string.game_level, state.levelNumber)
+        val levelName = getString(R.string.game_level, state.levelNumber)
+        tvLevel.text = if (BuildConfig.DEBUG) getString(R.string.game_level_pickable, levelName) else levelName
         tvPassengers.text = getString(R.string.game_passengers_left, state.passengersLeft)
         tvSpeed.text = getString(if (state.isFast) R.string.game_speed_fast else R.string.game_speed_normal)
         llLives.contentDescription = getString(R.string.game_lives_left, state.livesLeft)
         listOf(ivHeart1, ivHeart2, ivHeart3).forEachIndexed { index, heart ->
+            heart.visibleOrGone(index < state.level.lives)
             heart.setImageResource(if (index < state.livesLeft) R.drawable.ic_game_heart_on else R.drawable.ic_game_heart_off)
         }
         when (val status = state.status) {
@@ -157,7 +173,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private fun showLost(reason: LoseReason) = showResult(
         title = getString(R.string.game_lost_title),
         message = when (reason) {
-            LoseReason.TOO_MANY_CRASHES -> getString(R.string.game_lost_crash, GameEngine.MAX_CRASHES)
+            LoseReason.TOO_MANY_CRASHES -> getString(R.string.game_lost_crash)
             LoseReason.DOCKS_STUCK -> getString(R.string.game_lost_stuck)
         },
         button = getString(R.string.game_try_again)

@@ -65,7 +65,10 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
     private lateinit var people: Batch
     private lateinit var busBatches: Map<BusSize, Batch>
     private lateinit var particles: Batch
-    private lateinit var labels: SeatLabels
+    private lateinit var iceBatches: Map<BusSize, Batch>
+    private lateinit var keyFences: Batch
+    private lateinit var countdownFences: Batch
+    private lateinit var labels: SceneLabels
     private lateinit var badges: DockBadges
     private val effects = Effects()
 
@@ -93,7 +96,10 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         people = Batch(Models.person(), Batch.MAX_COPIES)
         busBatches = BusSize.entries.associateWith { Batch(Models.bus(it.length), 8) }
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
-        labels = SeatLabels()
+        iceBatches = BusSize.entries.associateWith { Batch(Models.ice(it.length), 8) }
+        keyFences = Batch(Models.fence("F2473C", "FFFFFF"), 8)
+        countdownFences = Batch(Models.fence("FFC414", "33364A"), 8)
+        labels = SceneLabels()
         badges = DockBadges()
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
@@ -197,14 +203,21 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         when (event) {
             is GameEvent.Launched -> effects.smoke(event.bus.x, event.bus.z, 8)
             is GameEvent.Crashed -> {
-                effects.crash((event.bus.x + event.other.x) / 2, (event.bus.z + event.other.z) / 2)
+                val other = event.other
+                if (other != null) effects.crash((event.bus.x + other.x) / 2, (event.bus.z + other.z) / 2)
+                else effects.crash(event.bus.x, event.bus.z)
                 cameraShake = 1f
                 _crashes.tryEmit(Unit)
             }
             is GameEvent.BusFilled -> effects.confetti(event.bus.x, event.bus.z, 26)
             is GameEvent.DockUnlocked -> effects.confetti(Layout.dockX(event.index), Layout.DOCK_Z, 12)
             is GameEvent.DockLocked -> effects.smoke(Layout.dockX(event.index), Layout.DOCK_Z, 8)
-            is GameEvent.DocksFull, is GameEvent.Boarded -> Unit
+            is GameEvent.FenceOpened -> {
+                effects.smoke(event.fence.x, event.fence.z, 10)
+                effects.confetti(event.fence.x, event.fence.z, 14)
+            }
+            is GameEvent.Thawed -> effects.smoke(event.bus.x, event.bus.z, 14)
+            is GameEvent.DocksFull, is GameEvent.StillFrozen, is GameEvent.Boarded -> Unit
         }
     }
 
@@ -226,14 +239,20 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
 
         collectPeople(engine)
         collectBuses(engine)
+        collectFences(engine)
         particles.clear()
         effects.addTo(particles)
 
         shader.beginShadows()
         shader.drawShadow(people)
         busBatches.values.forEach(shader::drawShadow)
+        shader.drawShadow(keyFences)
+        shader.drawShadow(countdownFences)
         shader.endShadows()
         busBatches.values.forEach { shader.drawSolid(it, 0.07f) }
+        iceBatches.values.forEach { shader.drawSolid(it, 0.05f) }
+        shader.drawSolid(keyFences, 0.07f)
+        shader.drawSolid(countdownFences, 0.07f)
         shader.drawSolid(people, 0.075f)
         shader.drawSolid(particles)
 
@@ -246,10 +265,44 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         labels.begin()
         for (bus in engine.buses) {
             if (bus.state == BusState.DOCKED) {
-                labels.draw(camera, bus, Layout.dockX(bus.dock) + 1.5f, Layout.DOCK_Z + LABEL_OFFSET, pixelsPerUnit)
+                labels.drawSeats(camera, bus, Layout.dockX(bus.dock) + 1.5f, Layout.DOCK_Z + LABEL_OFFSET, pixelsPerUnit)
             }
         }
+        drawMarks(engine)
         labels.end()
+    }
+
+    /** Dấu hỏi, chìa khóa và số đếm ngược, đặt ở đuôi xe để không che mũi tên. */
+    private fun drawMarks(engine: GameEngine) {
+        for (bus in engine.buses) {
+            if (bus.state != BusState.PARKED && bus.state != BusState.CRASHING) continue
+            val back = bus.size.length / 2 - MARK_FROM_TAIL
+            val x = bus.x - sin(bus.angle * Layout.DEG) * back
+            val z = bus.z + cos(bus.angle * Layout.DEG) * back
+            val ice = engine.iceLeft(bus)
+            when {
+                ice > 0 -> labels.drawCountdown(camera, x, ROOF_HEIGHT, z, pixelsPerUnit, ice, isIce = true)
+                bus.spec.hasKey -> labels.drawKey(camera, x, ROOF_HEIGHT, z, pixelsPerUnit)
+                engine.isColorHidden(bus) -> labels.drawQuestion(camera, x, ROOF_HEIGHT, z, pixelsPerUnit)
+            }
+        }
+        for (fence in engine.fences) {
+            if (engine.isOpen(fence)) continue
+            if (fence.openAfter == 0) labels.drawKey(camera, fence.x, FENCE_HEIGHT, fence.z, pixelsPerUnit)
+            else labels.drawCountdown(
+                camera, fence.x, FENCE_HEIGHT, fence.z, pixelsPerUnit, engine.countdown(fence), isIce = false
+            )
+        }
+    }
+
+    private fun collectFences(engine: GameEngine) {
+        keyFences.clear()
+        countdownFences.clear()
+        for (fence in engine.fences) {
+            if (engine.isOpen(fence)) continue
+            val batch = if (fence.openAfter == 0) keyFences else countdownFences
+            batch.add(fence.x, 0f, fence.z, fence.angle * Layout.DEG, 1f, 1f, 1f)
+        }
     }
 
     private fun collectDocks(engine: GameEngine) {
@@ -263,13 +316,21 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
 
     private fun collectBuses(engine: GameEngine) {
         busBatches.values.forEach(Batch::clear)
+        iceBatches.values.forEach(Batch::clear)
         for (bus in engine.buses) {
             if (bus.state == BusState.GONE) continue
             val roll = sin(bus.shake * 26f) * bus.shake * 0.14f
+            val isHidden = engine.isColorHidden(bus)
             busBatches[bus.size]?.add(
-                bus.x, 0f, bus.z, bus.angle * Layout.DEG, bus.color.r, bus.color.g, bus.color.b,
+                bus.x, 0f, bus.z, bus.angle * Layout.DEG,
+                if (isHidden) HIDDEN_R else bus.color.r,
+                if (isHidden) HIDDEN_G else bus.color.g,
+                if (isHidden) HIDDEN_B else bus.color.b,
                 roll = roll, squash = 1f - bus.bounce * 0.05f
             )
+            if (engine.iceLeft(bus) > 0) {
+                iceBatches[bus.size]?.add(bus.x, 0f, bus.z, bus.angle * Layout.DEG, 1f, 1f, 1f, roll = roll)
+            }
         }
     }
 
@@ -327,8 +388,9 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         shader.dispose()
         labels.dispose()
         badges.dispose()
-        listOf(ground, openDocks, lockedDocks, people, particles).forEach(Batch::dispose)
+        listOf(ground, openDocks, lockedDocks, people, particles, keyFences, countdownFences).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
+        iceBatches.values.forEach(Batch::dispose)
     }
 
     private companion object {
@@ -338,6 +400,14 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         const val BUS_TAP_HEIGHT = 2f
         const val BUS_TAP_MARGIN = 0.5f
         const val LABEL_OFFSET = 5.4f
+        const val ROOF_HEIGHT = 3.3f
+        const val FENCE_HEIGHT = 1.9f
+        const val MARK_FROM_TAIL = 1.05f
+
+        /** Màu xám của xe giấu màu. */
+        const val HIDDEN_R = 0.62f
+        const val HIDDEN_G = 0.64f
+        const val HIDDEN_B = 0.72f
 
         /** Phần đường chờ nhìn thấy trên màn hình; khách phía sau không cần vẽ. */
         const val VISIBLE_QUEUE_ROWS = 22

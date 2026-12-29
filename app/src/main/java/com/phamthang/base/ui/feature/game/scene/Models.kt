@@ -9,6 +9,7 @@ import com.phamthang.base.domain.game.forwardZ
 internal object Models {
     private const val GLASS = "2B3350"
     private const val ROAD = "6C6A7E"
+    private const val FENCE_STRIPES = 6
 
     fun person() = MeshBuilder().apply {
         paint(0.8f)
@@ -56,6 +57,40 @@ internal object Models {
         solid(color)
         rect(-0.27f - grow, -0.55f, 0.27f + grow, 0.95f + grow, y)
         flat(y, 0f, -1.65f - grow * 1.6f, 0.82f + grow * 1.7f, -0.5f + grow, -0.82f - grow * 1.7f, -0.5f + grow)
+    }
+
+    /** Rào chắn, đặt dọc trục z. [stripe] và [other] là hai màu sọc xen kẽ. */
+    fun fence(stripe: String, other: String) = MeshBuilder().apply {
+        val length = Layout.FENCE_LENGTH
+        val part = length / FENCE_STRIPES
+        for (i in 0 until FENCE_STRIPES) {
+            solid(if (i % 2 == 0) stripe else other)
+            roundedBox(0f, 1.35f, -length / 2 + part * (i + 0.5f), 0.5f, 0.85f, part, 0.08f, 1)
+        }
+        for (side in intArrayOf(-1, 1)) {
+            solid("5A5D73").roundedBox(0f, 0.6f, side * (length / 2 - 0.45f), 0.62f, 1.2f, 0.5f, 0.1f, 1)
+            roundedBox(0f, 0.12f, side * (length / 2 - 0.45f), 1.5f, 0.24f, 0.7f, 0.1f, 1)
+        }
+    }
+
+    /** Lớp băng phủ quanh mái xe; giữa mái để hở cho thấy màu và mũi tên. */
+    fun ice(length: Float) = MeshBuilder().apply {
+        val half = length / 2
+        val w = Layout.BUS_WIDTH / 2
+        solid("D8F2FF")
+        for (side in intArrayOf(-1, 1)) {
+            roundedBox(side * (w - 0.2f), 2.6f, 0f, 0.75f, 1.7f, length + 0.25f, 0.3f)
+            roundedBox(0f, 2.6f, side * (half - 0.1f), w * 2 - 0.3f, 1.7f, 0.75f, 0.3f)
+        }
+        solid("FFFFFF")
+        for (side in intArrayOf(-1, 1)) for (end in intArrayOf(-1, 1)) {
+            sphere(side * (w - 0.25f), 3.35f, end * (half - 0.3f), 0.62f, 0.45f, 0.62f, 4, 8)
+        }
+        // Trụ băng rủ xuống hông xe
+        solid("B5E3FA")
+        for (side in intArrayOf(-1, 1)) for (i in -1..1) {
+            sphere(side * (w + 0.05f), 1.6f, i * half * 0.62f, 0.2f, 0.75f, 0.24f, 4, 6)
+        }
     }
 
     fun particle() = MeshBuilder().paint().sphere(0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 4, 7)

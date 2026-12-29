@@ -42,6 +42,8 @@ object Layout {
     const val DOCKS_OPEN_AT_START = 4
 
     const val BUS_WIDTH = 3.3f
+    const val FENCE_LENGTH = 6f
+    const val FENCE_WIDTH = 0.7f
 
     fun dockX(index: Int) = (index - (DOCK_COUNT - 1) / 2f) * DOCK_GAP
 

@@ -72,8 +72,10 @@
     <string name="game_won_message">Every bus has left and every passenger is on board.</string>
     <string name="game_won_all_message">You finished every level in this demo.</string>
     <string name="game_lost_title">Game over</string>
-    <string name="game_lost_crash">The buses crashed %1$d times.</string>
+    <string name="game_lost_crash">You ran out of hearts.</string>
     <string name="game_lost_stuck">All bays are full and nobody waiting can board.</string>
+    <string name="game_level_pickable" translatable="false">%1$s ▾</string>
+    <string name="game_pick_level">Pick a level (debug)</string>
     <string name="game_next_level">Next level</string>
     <string name="game_play_from_start">Play from level 1</string>
     <string name="game_try_again">Try again</string>

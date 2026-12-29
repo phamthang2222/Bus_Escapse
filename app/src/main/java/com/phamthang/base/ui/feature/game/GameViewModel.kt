@@ -3,7 +3,6 @@ package com.phamthang.base.ui.feature.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phamthang.base.repository.GameRepository
-import com.phamthang.base.domain.game.GameEngine
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.ui.feature.game.scene.SceneProgress
@@ -46,6 +45,8 @@ class GameViewModel @Inject constructor(
         load { followingLevel(state) }
     }
 
+    fun openLevel(number: Int) = load { number }
+
     fun toggleSpeed() {
         isFast = !isFast
         updateSuccess { it.copy(isFast = isFast) }
@@ -56,7 +57,7 @@ class GameViewModel @Inject constructor(
         if (progress.attempt != before.attempt) return
         updateSuccess {
             it.copy(
-                livesLeft = (GameEngine.MAX_CRASHES - progress.crashes).coerceAtLeast(0),
+                livesLeft = (it.level.lives - progress.crashes).coerceAtLeast(0),
                 passengersLeft = progress.passengersLeft,
                 status = progress.status
             )
@@ -70,16 +71,17 @@ class GameViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val levelNumber = number()
+            val levelCount = gameRepository.getLevelCount().getOrDefault(levelNumber)
             _uiState.value = gameRepository.getLevel(levelNumber).fold(
                 onSuccess = { level ->
                     GameUiState.Success(
                         level = level,
                         levelNumber = levelNumber,
                         attempt = ++attempt,
-                        livesLeft = GameEngine.MAX_CRASHES,
+                        livesLeft = level.lives,
                         passengersLeft = level.passengerRows.size * Layout.ROW_SIZE,
                         isFast = isFast,
-                        hasNextLevel = levelNumber < gameRepository.levelCount,
+                        levelCount = levelCount,
                         status = GameStatus.Playing
                     )
                 },

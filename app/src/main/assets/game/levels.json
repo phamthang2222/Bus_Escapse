@@ -1,0 +1,82 @@
+[
+{
+  "difficulty": 1, "docks": 4, "lives": 3,
+  "buses": ["CS 90 0.50 14", "PS 270 0 18", "YS 90 2 10", "YS 0 -5 17.50", "CB 270 1.50 22", "YS 0 -5 11.50", "PB 0 7 13"],
+  "fences": [],
+  "ring": "P6 C4 P4 C12 Y2",
+  "left": "Y5 P3 Y3",
+  "right": "Y5 P2 Y3 P1"
+},
+{
+  "difficulty": 2, "docks": 4, "lives": 3,
+  "buses": ["CS 270 0 14.50", "YS 90 -2 18.50", "CS 270 -0.50 10.50", "PS 90 4 19", "PB 270 1.50 23", "PS 0 5 12.50", "YS 270 -6 14.50", "YB 270 -1 6.50", "CB 0 -7.50 21"],
+  "fences": [],
+  "ring": "P11 Y6 C11",
+  "left": "C6 Y8 P5",
+  "right": "C5 P1 Y8 P5"
+},
+{
+  "difficulty": 3, "docks": 4, "lives": 3,
+  "buses": ["CB 180 0.50 14", "YS 0 -3.50 15.50", "CS 270 0 20.50", "CS 0 4.50 15", "YS 0 -4.50 9.50", "GB 90 3 7", "YS 90 6 20", "PS 0 -5 21.50", "GB 90 3.50 24.50 key", "PB 0 -8.50 13", "PS 180 9 13.50"],
+  "fences": ["90 5.50 9.95 0"],
+  "ring": "Y10 G5 Y2 G10 Y1",
+  "left": "Y2 G2 P3 Y1 C8 P2 C1 P3 C2 P3",
+  "right": "Y1 G3 P2 Y1 C8 P2 C2 P3 C1 P4"
+},
+{
+  "difficulty": 4, "docks": 4, "lives": 3,
+  "buses": ["YS 90 -0.50 16", "YB 270 1 12", "PS 270 1.50 20", "YS 90 5.50 16", "YS 0 -5.50 16.50", "GB 270 1.50 8", "GB 90 0.50 24", "CS 0 -6.50 10.50", "PB 270 -1.50 4", "CB 180 -6 24.50", "PS 0 7 21.50", "CS 0 8 11 key", "GS 270 -1 28"],
+  "fences": ["0 -3.85 10.50 0", "0 9.55 17 0"],
+  "ring": "C5 G2 P3 Y2 C3 P4 C4 G1 Y2 G2",
+  "left": "G1 P2 C3 P1 C1 G3 C1 P2 G2 Y2 C1 G1 Y1 P2 G2 P2 Y4 G1 Y1 G2",
+  "right": "P2 Y1 G1 C1 Y1 C2 G3 C1 P2 G1 Y3 G1 Y3 P1 G2 P1 Y7 G1 Y1"
+},
+{
+  "difficulty": 5, "docks": 3, "lives": 3,
+  "buses": ["PS 90 0.50 14", "CS 270 0 19", "CS 90 0 10 key", "GS 0 -5 16", "PS 180 5.50 15", "YS 270 0 23", "GB 180 5 22.50", "PB 90 1 5.50", "YB 180 -5 24", "YB 0 -5.50 7.50", "GB 90 8 10", "CS 0 -9 15", "YS 270 0 27"],
+  "fences": ["0 5.85 4.50 0", "90 -4 2.65 0"],
+  "ring": "C3 G3 Y2 C1 G6 C1 Y8 G2 Y2",
+  "left": "Y1 G1 Y2 G2 Y3 G1 Y1 P2 G3 P2 Y1 P1 Y1 P2 Y2 P2 C3 P1 Y1 C3",
+  "right": "G1 C1 Y1 G3 Y2 P1 G1 Y1 P2 G3 P1 Y1 P2 Y1 P2 Y1 P2 C3 P1 Y1 C1 P1 C2"
+},
+{
+  "difficulty": 6, "docks": 3, "lives": 2,
+  "buses": ["GS 180 -0.50 16 ?", "CB 90 0.50 11", "PB 180 3.50 19", "GB 180 -5 17.50 ?", "YS 90 0 7 ?", "YS 180 -0.50 22", "OS 180 7.50 17", "CS 180 -6 9.50 key", "CB 90 9 11.50", "OB 180 -9 18.50", "OB 270 0 3", "GS 180 -4.50 25", "YS 90 6.50 7", "PS 90 1 27", "PS 45 8 23.50"],
+  "fences": ["0 4.55 28 0"],
+  "ring": "G5 Y3 G2 C3 Y3 C7 O4 C1",
+  "left": "C3 P2 C1 O4 G1 C4 Y1 P1 G1 O2 Y1 G2 Y2 G1 P3 O5 G1 P5 G3",
+  "right": "O1 C1 P2 C2 O4 C4 Y2 P1 O2 Y1 G2 Y2 G1 P3 O1 Y1 O1 Y1 O2 P4 Y1 P1 G3"
+},
+{
+  "difficulty": 7, "docks": 3, "lives": 2,
+  "buses": ["PS 270 0.50 15", "YS 270 0 19.50 ?", "CB 90 0.50 11", "GB 180 -5 17.50", "CS 0 5.50 16", "PS 90 3 7", "CS 270 -0.50 24 key", "GS 0 5 22 ?", "PS 270 -3 6.50 ?", "OB 180 -9 17", "YB 90 9 11", "OB 0 -8 8.50", "YS 180 -5.50 25", "YS 0 10 16.50", "GS 90 -1.50 2.50", "OB 270 1 28.50"],
+  "fences": ["0 7.05 6 0", "0 2.55 2.00 5"],
+  "ring": "Y1 C3 O1 Y2 G2 Y11 C3 P1 Y2 O1 Y1",
+  "left": "P2 Y2 O1 P1 G2 O1 G5 Y1 C2 Y1 O1 P3 O4 G1 O1 C1 Y1 O2 C2 O1 C1 O1 G1 O1 C3 G2 P2",
+  "right": "P1 Y2 O2 P1 G1 O1 Y1 O1 G4 Y1 C1 Y2 O1 P3 O5 C2 G1 O2 C1 O3 G2 C2 P1 C1 G1 P3"
+},
+{
+  "difficulty": 8, "docks": 3, "lives": 2,
+  "buses": ["YS 90 -1 15", "PS 270 0 11", "OB 270 -0.50 19", "GB 180 5 12.50 key", "YS 90 -0.50 23 *2", "CS 270 -6 10.50", "GS 270 -1 6.50 ?", "PS 90 -7 15 ?", "PB 90 8 19", "YB 180 -7 23", "PS 90 5.50 23", "CB 180 9 11.50", "GS 270 -1.50 27", "OS 180 4 4.50 ?", "OB 270 -3 2.50", "CS 270 -7 6.50 *5", "YS 90 5.50 27"],
+  "fences": ["90 10.50 16.35 0", "0 -10.55 11.50 6"],
+  "ring": "O1 P1 O5 P2 O2 Y1 G3 C3 P3 Y1 C3 P1 Y1 P1",
+  "left": "G2 P2 G1 Y1 G2 P2 Y2 O1 Y2 P1 G1 O2 C4 Y1 O3 G2 O2 Y1 C1 O1 P1 G2 Y2 P1 C1 Y1 C1 O1 P2 C1 P1 C1",
+  "right": "G1 O1 P1 Y2 G2 P1 G1 P1 Y5 G1 Y1 O1 Y1 C3 Y2 O2 G2 O1 Y3 O1 P2 G1 P1 Y1 P1 C1 O1 C1 O1 P2 C1 G1 P1 C1"
+},
+{
+  "difficulty": 9, "docks": 2, "lives": 2,
+  "buses": ["PS 270 -0.50 16.50 ?", "OS 90 -0.50 12", "CS 90 -0.50 20.50", "PS 0 4.50 14", "GS 90 0.50 8 ?", "VS 0 -5.50 13", "YS 0 -6 19.50", "GS 0 5 20 *5", "OS 270 -5.50 8", "GB 90 0 25 ?", "PB 0 8.50 12.50", "YB 90 2 4 *3", "YB 180 -10 15.50", "CS 90 10 19", "CS 270 0.50 29 key", "OB 180 -6.50 27", "VB 90 -7.50 4 ?"],
+  "fences": ["90 7 7.65 0", "0 7.35 24 6"],
+  "ring": "Y8 O3 Y7 O6 Y4",
+  "left": "O1 C3 O3 C3 V2 G1 V4 P2 V3 P2 G2 P3 G2 Y2 G3 Y1 P1 O1 G1 P2 G3 O1 C3",
+  "right": "O1 C2 O1 Y1 O1 C3 V2 C1 G1 V3 P3 V2 P3 G2 P3 G2 Y2 G2 Y1 P1 O2 P2 G3 O2 C3"
+},
+{
+  "difficulty": 10, "docks": 2, "lives": 1,
+  "buses": ["GS 270 -1 16.50 ?", "VS 270 -0.50 12.50", "OS 270 -1.50 20.50", "YS 0 4.50 16.50", "VS 270 0 8.50 ?", "VS 180 -6 12.50 ?", "GB 180 3.50 24 key", "OB 0 5 9", "PB 180 -6.50 21 ?", "PS 90 -1.50 4.50 *4", "CS 0 -1.50 25.50", "GS 0 8.50 18 *6", "YB 180 -10.50 16", "YS 0 9 10", "OB 270 -9 6.50", "PB 90 0.50 0.50", "CS 180 8.50 24", "CS 270 1 30.50 ?", "YB 270 -8 27.50 *2"],
+  "fences": ["90 5.50 4.15 0", "90 9.50 13.95 4", "90 -11.50 20.85 8"],
+  "ring": "O4 C3 P5 C3 P2 Y10 C1",
+  "left": "C1 O1 P1 C1 O2 P3 V1 G3 P1 V2 P1 G2 Y4 V1 G1 V2 Y1 O2 Y3 G2 P2 O3 P1 Y1 O3 G1 V1 G2 O1 Y2 C2 V1 Y1 C1",
+  "right": "C1 O1 P1 O1 C2 P2 V1 O1 G3 P1 V1 P2 G2 Y1 V1 Y1 V2 G1 V1 P1 Y1 O2 Y3 G2 P1 O3 P2 Y1 O2 G1 V2 G2 Y2 C2 V1 Y1 V1 C1"
+}
+]

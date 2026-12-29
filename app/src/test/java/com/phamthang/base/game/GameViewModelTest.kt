@@ -5,12 +5,11 @@ import com.phamthang.base.repository.GameRepository
 import com.phamthang.base.ui.feature.game.GameUiState
 import com.phamthang.base.ui.feature.game.GameViewModel
 import com.phamthang.base.domain.game.GameStatus
-import com.phamthang.base.domain.game.Levels
+import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.ui.feature.game.scene.SceneProgress
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,10 +31,10 @@ class GameViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        every { repository.levelCount } returns 3
+        coEvery { repository.getLevelCount() } returns Result.success(3)
         coEvery { repository.getCurrentLevel() } returns Result.success(1)
         coEvery { repository.saveCurrentLevel(any()) } returns Result.success(Unit)
-        coEvery { repository.getLevel(any()) } answers { Result.success(Levels.all[firstArg<Int>() - 1]) }
+        coEvery { repository.getLevel(any()) } answers { Result.success(TestLevels.all[firstArg<Int>() - 1]) }
     }
 
     @After
@@ -54,7 +53,7 @@ class GameViewModelTest {
             val state = awaitItem() as GameUiState.Success
             assertEquals(2, state.levelNumber)
             assertEquals(3, state.livesLeft)
-            assertEquals(392, state.passengersLeft)
+            assertEquals(TestLevels.all[1].passengerRows.size * Layout.ROW_SIZE, state.passengersLeft)
             assertTrue(state.hasNextLevel)
         }
     }
@@ -66,7 +65,7 @@ class GameViewModelTest {
         advanceUntilIdle()
         assertEquals(GameUiState.Error, viewModel.uiState.value)
 
-        coEvery { repository.getLevel(1) } returns Result.success(Levels.all[0])
+        coEvery { repository.getLevel(1) } returns Result.success(TestLevels.all[0])
         viewModel.loadCurrentLevel()
         advanceUntilIdle()
         assertEquals(1, viewModel.success.levelNumber)
@@ -79,6 +78,27 @@ class GameViewModelTest {
         viewModel.onProgress(progress(attempt = 1, crashes = 2))
         assertEquals(1, viewModel.success.livesLeft)
         assertEquals(100, viewModel.success.passengersLeft)
+    }
+
+    @Test
+    fun `so tim theo tung man`() = runTest {
+        coEvery { repository.getLevel(1) } returns Result.success(TestLevels.all[0].copy(lives = 1))
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.success.livesLeft)
+
+        viewModel.onProgress(progress(attempt = 1, crashes = 1))
+        assertEquals(0, viewModel.success.livesLeft)
+    }
+
+    @Test
+    fun `mo thang mot man bat ky`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.openLevel(3)
+        advanceUntilIdle()
+        assertEquals(3, viewModel.success.levelNumber)
+        assertEquals(false, viewModel.success.hasNextLevel)
     }
 
     @Test

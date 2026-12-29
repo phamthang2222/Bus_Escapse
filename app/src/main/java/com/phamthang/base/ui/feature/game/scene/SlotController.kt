@@ -21,7 +21,7 @@ data class SlotState(
  * Chỉ cần override hàm muốn dùng.
  */
 interface SlotListener {
-    /** Mỗi lần vào màn hoặc chơi lại: các ô đã trở về mặc định (4 ô mở, 3 ô khóa). */
+    /** Mỗi lần vào màn hoặc chơi lại: các ô đã trở về mặc định của màn đó (từ 2 tới 4 ô mở sẵn). */
     fun onLevelStarted() = Unit
 
     /** Chạm vào một ô bến, kể cả ô đang mở. Sân chơi không tự làm gì thêm. */

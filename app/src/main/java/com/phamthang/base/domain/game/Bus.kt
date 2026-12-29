@@ -2,7 +2,13 @@ package com.phamthang.base.domain.game
 
 enum class BusState { PARKED, CRASHING, ARRIVING, DOCKED, LEAVING, GONE }
 
-class Bus(val id: Int, val color: BusColor, val size: BusSize, var angle: Float, var x: Float, var z: Float) {
+class Bus(val id: Int, val spec: BusSpec) {
+    val color: BusColor get() = spec.color
+    val size: BusSize get() = spec.size
+    var angle = spec.angle
+    var x = spec.x
+    var z = spec.z
+
     var state = BusState.PARKED
         internal set
 
