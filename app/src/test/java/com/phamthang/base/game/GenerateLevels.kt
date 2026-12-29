@@ -11,9 +11,9 @@ import kotlin.math.abs
 
 /**
  * Công cụ sinh lại assets/game/levels.json, không chạy cùng unit test thường.
- * LEVELS_PER_DIFFICULTY là số màn của mỗi độ khó, ví dụ 1 thì ra 10 màn, 50 thì ra 500 màn:
+ * LEVELS_PER_DIFFICULTY là số màn của mỗi độ khó, ví dụ 30 thì ra 300 màn:
  *
- * `LEVELS_PER_DIFFICULTY=1 ./gradlew testDebugUnitTest --tests "*GenerateLevels*"`
+ * `LEVELS_PER_DIFFICULTY=30 ./gradlew testDebugUnitTest --tests "*GenerateLevels*"`
  */
 class GenerateLevels {
 
@@ -23,27 +23,42 @@ class GenerateLevels {
         assumeNotNull(perDifficulty)
         val count = perDifficulty ?: return
         val levels = IntStream.range(0, Difficulty.all.size * count).parallel()
-            .mapToObj { create(Difficulty.all[it / count], if (count == 1) 0.5f else it % count / (count - 1f), it * 1000) }
+            .mapToObj { create(Difficulty.all[it / count], it % count, count) }
             .toList()
         TestLevels.file.writeText(levels.joinToString(",\n", "[\n", "\n]\n", transform = ::toJson))
     }
 
-    /** Thử nhiều màn, lấy màn có tỉ lệ thắng gần giữa khoảng mong muốn nhất. */
-    private fun create(difficulty: Difficulty, progress: Float, firstSeed: Int): Level {
-        val middle = (difficulty.target.start + difficulty.target.endInclusive) / 2
+    /**
+     * Sinh màn thứ [index] trong [count] màn của một độ khó: thử nhiều màn, lấy màn có tỉ lệ thắng gần mức mong muốn nhất.
+     * Hình bãi và hướng xe thay phiên nhau để hai màn liền nhau không giống nhau.
+     */
+    private fun create(difficulty: Difficulty, index: Int, count: Int): Level {
+        val progress = if (count == 1) 0.5f else index / (count - 1f)
+        val style = index + difficulty.number
+        val target = difficulty.target
+        val wanted = target.endInclusive + (target.start - target.endInclusive) * progress
+        val firstSeed = (difficulty.number * 1000 + index) * 1000
         val candidates = ArrayList<Pair<Level, Float>>()
         var seed = firstSeed
-        while (candidates.size < CANDIDATES && seed < firstSeed + MAX_SEEDS) {
-            val level = LevelGenerator(difficulty, progress, seed++).create() ?: continue
+        while (candidates.none { abs(it.second - wanted) <= CLOSE_ENOUGH } && seed < firstSeed + MAX_SEEDS) {
+            // Có kiểu bãi khó ra màn hợp lệ, thử mãi không được thì đổi sang kiểu khác
+            val turn = style + (seed - firstSeed) / SEEDS_PER_STYLE
+            val shape = LotShape.entries[turn % LotShape.entries.size]
+            val flow = LotFlow.entries[turn % LotFlow.entries.size]
+            val level = LevelGenerator(difficulty, progress, shape, flow, seed++).create() ?: continue
             // Chơi vài ván trước để loại nhanh màn quá dễ hoặc quá khó
-            if (LevelBot.CARELESS.winRate(level, FEW_GAMES) !in difficulty.target.widened()) continue
+            if (LevelBot.CARELESS.winRate(level, FEW_GAMES) !in target.widened()) continue
             val rate = LevelBot.CARELESS.winRate(level, GAMES)
-            if (rate in difficulty.target && LevelBot.CAREFUL.winRate(level, GAMES) >= MIN_CAREFUL_RATE) candidates += level to rate
+            if (rate in target && isFair(level, rate, difficulty.minFair)) candidates += level to rate
         }
-        val best = checkNotNull(candidates.minByOrNull { abs(it.second - middle) }) { "Không sinh được độ khó ${difficulty.number}" }
-        println("Độ khó ${difficulty.number}: ${best.first.buses.size} xe, chơi bừa thắng ${(best.second * 100).toInt()}%, thử ${seed - firstSeed} màn")
+        val best = checkNotNull(candidates.minByOrNull { abs(it.second - wanted) }) { "Không sinh được độ khó ${difficulty.number}, màn $index" }
+        println("Độ khó ${difficulty.number}, màn ${index + 1}: ${best.first.buses.size} xe, chơi bừa thắng ${(best.second * 100).toInt()}%, thử ${seed - firstSeed} màn")
         return best.first
     }
+
+    /** Có cách chơi thắng đủ thường xuyên mà không cần mở thêm ô bến. */
+    private fun isFair(level: Level, carelessRate: Float, minRate: Float) =
+        carelessRate >= minRate || LevelBot.CAREFUL.winRate(level, FAIR_GAMES) >= minRate
 
     private fun ClosedFloatingPointRange<Float>.widened() = start - 0.15f..endInclusive + 0.15f
 
@@ -83,11 +98,12 @@ class GenerateLevels {
     }
 
     private companion object {
-        const val CANDIDATES = 3
-        const val MAX_SEEDS = 200
-        const val GAMES = 20
+        const val CLOSE_ENOUGH = 0.04f
+        const val MAX_SEEDS = 240
+        const val SEEDS_PER_STYLE = 80
+        const val GAMES = 40
+        const val FAIR_GAMES = 20
         const val FEW_GAMES = 6
-        const val MIN_CAREFUL_RATE = 0.3f
     }
 }
 
