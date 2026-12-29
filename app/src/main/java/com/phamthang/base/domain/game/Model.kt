@@ -51,4 +51,5 @@ sealed interface GameEvent {
     data class Boarded(val bus: Bus) : GameEvent
     data class BusFilled(val bus: Bus) : GameEvent
     data class DockUnlocked(val index: Int) : GameEvent
+    data class DockLocked(val index: Int) : GameEvent
 }

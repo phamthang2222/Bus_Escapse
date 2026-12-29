@@ -59,10 +59,21 @@ class GameEngine(level: Level) {
         events.clear()
     }
 
-    fun tapDock(index: Int): Boolean {
+    /** Xe đang chiếm bến: đang chạy vào, đang đậu hoặc chưa lùi ra xong. */
+    fun busAt(index: Int): Bus? = docks[index]
+
+    fun unlockDock(index: Int): Boolean {
         if (status != GameStatus.Playing || unlocked[index]) return false
         unlocked[index] = true
         events += GameEvent.DockUnlocked(index)
+        return true
+    }
+
+    /** Khóa lại một bến trống. Trả về false khi bến có xe, đã khóa sẵn, hoặc ván đã kết thúc. */
+    fun lockDock(index: Int): Boolean {
+        if (status != GameStatus.Playing || !unlocked[index] || docks[index] != null) return false
+        unlocked[index] = false
+        events += GameEvent.DockLocked(index)
         return true
     }
 
@@ -354,7 +365,7 @@ class GameEngine(level: Level) {
 
     /** Bến đầy, vòng tròn không nhận thêm khách và không ai trong vòng cùng màu với xe đang đậu. */
     fun isStuck(): Boolean {
-        if (walkers.isNotEmpty()) return false
+        if (walkers.isNotEmpty() || unlocked.none { it }) return false
         for (i in docks.indices) {
             if (unlocked[i] && docks[i]?.state != BusState.DOCKED) return false
         }

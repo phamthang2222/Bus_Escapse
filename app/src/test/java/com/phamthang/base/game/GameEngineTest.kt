@@ -135,8 +135,8 @@ class GameEngineTest {
     fun `mo them ben thi xe thu nam vao duoc`() {
         val engine = fourPinkOneYellow()
         engine.buses.take(4).forEach(engine::tapBus)
-        assertTrue(engine.tapDock(4))
-        assertFalse(engine.tapDock(4))
+        assertTrue(engine.unlockDock(4))
+        assertFalse(engine.unlockDock(4))
         engine.tapBus(engine.buses[4])
         engine.run(10f)
 
@@ -153,5 +153,34 @@ class GameEngineTest {
             engine.run(6f)
             assertEquals("góc $angle", BusState.DOCKED, bus.state)
         }
+    }
+
+    @Test
+    fun `khoa ben trong thi xe khong vao duoc`() {
+        val engine = fourPinkOneYellow()
+        for (index in 0..2) assertTrue(engine.lockDock(index))
+        engine.buses.forEach(engine::tapBus)
+
+        assertEquals(3, engine.buses[0].dock)
+        assertEquals(1, engine.buses.count { it.state == BusState.ARRIVING })
+        assertFalse(engine.lockDock(0))
+    }
+
+    @Test
+    fun `khong khoa duoc ben dang co xe`() {
+        val engine = fourPinkOneYellow()
+        engine.tapBus(engine.buses[0])
+
+        assertFalse(engine.lockDock(0))
+        assertTrue(engine.isDockUnlocked(0))
+    }
+
+    @Test
+    fun `khoa het ben thi game cho mo ben chu khong xu thua`() {
+        val engine = fourPinkOneYellow()
+        for (index in 0..3) engine.lockDock(index)
+        engine.run(5f)
+
+        assertEquals(GameStatus.Playing, engine.status)
     }
 }

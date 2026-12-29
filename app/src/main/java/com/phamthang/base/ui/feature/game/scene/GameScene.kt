@@ -36,8 +36,8 @@ data class SceneProgress(
     val status: GameStatus
 )
 
-/** Sân chơi 3D. Chạy trên luồng OpenGL; [load] và [fast] gọi được từ luồng giao diện. */
-class GameScene : ApplicationAdapter() {
+/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast] và [slots] dùng được từ luồng giao diện. */
+class GameScene(private val slots: SlotController = SlotController()) : ApplicationAdapter() {
     private val _progress = MutableStateFlow<SceneProgress?>(null)
     val progress: StateFlow<SceneProgress?> = _progress.asStateFlow()
 
@@ -46,17 +46,8 @@ class GameScene : ApplicationAdapter() {
     /** Phát ra mỗi lần có xe đâm nhau, để màn hình rung máy. */
     val crashes: SharedFlow<Unit> = _crashes.asSharedFlow()
 
-    private val _dockRequests = MutableSharedFlow<Int>(extraBufferCapacity = 1)
-
-    /** Phát ra số thứ tự ô bến bị khóa mà người chơi vừa chạm; ô chỉ mở khi gọi [unlockDock]. */
-    val dockRequests: SharedFlow<Int> = _dockRequests.asSharedFlow()
-
     @Volatile
     var fast = false
-
-    /** Dừng luật chơi khi có hộp thoại hoặc quảng cáo, để người chơi không bị xử thua trong lúc đó. */
-    @Volatile
-    var paused = false
 
     private class Request(val level: Level, val attempt: Int)
 
@@ -91,12 +82,6 @@ class GameScene : ApplicationAdapter() {
 
     fun load(level: Level, attempt: Int) {
         request = Request(level, attempt)
-    }
-
-    fun unlockDock(index: Int) = Gdx.app.postRunnable { engine?.tapDock(index) }
-
-    fun unlockAllDocks() = Gdx.app.postRunnable {
-        for (i in 0 until Layout.DOCK_COUNT) engine?.tapDock(i)
     }
 
     override fun create() {
@@ -155,9 +140,9 @@ class GameScene : ApplicationAdapter() {
 
     private fun tap(screenX: Float, screenY: Float) {
         val engine = engine ?: return
-        if (paused) {
+        if (slots.isPaused) {
             // Hộp thoại và quảng cáo che hết sân chơi, nên chạm tới được đây nghĩa là chúng đã đóng
-            paused = false
+            slots.resumeGame()
             return
         }
         val ray = camera.getPickRay(screenX, screenY)
@@ -176,30 +161,29 @@ class GameScene : ApplicationAdapter() {
         val roadX = groundX(0f)
         if (groundZ(0f) in Layout.DOCK_Z - 4f..Layout.DOCK_Z + 4f) {
             for (i in 0 until Layout.DOCK_COUNT) {
-                if (roadX in Layout.dockX(i) - Layout.DOCK_GAP / 2..Layout.dockX(i) + Layout.DOCK_GAP / 2) requestDock(engine, i)
+                if (roadX in Layout.dockX(i) - Layout.DOCK_GAP / 2..Layout.dockX(i) + Layout.DOCK_GAP / 2) clickSlot(engine, i)
             }
         }
     }
 
-    private fun requestDock(engine: GameEngine, index: Int) {
-        if (engine.status != GameStatus.Playing || engine.isDockUnlocked(index)) return
-        paused = _dockRequests.tryEmit(index)
+    private fun clickSlot(engine: GameEngine, index: Int) {
+        if (engine.status == GameStatus.Playing) slots.click(index)
     }
 
     override fun render() {
         request?.let {
             request = null
-            engine = GameEngine(it.level)
+            engine = GameEngine(it.level).also(slots::onLevelLoaded)
             attempt = it.attempt
             effects.clear()
             cameraShake = 0f
-            paused = false
         }
         val dt = minOf(Gdx.graphics.deltaTime, 0.1f) * if (fast) 2f else 1f
         time += dt
         val engine = engine
         if (engine != null) {
-            if (!paused) engine.update(dt)
+            slots.runCommands(engine)
+            if (!slots.isPaused) engine.update(dt)
             engine.drainEvents(::onEvent)
             _progress.value = SceneProgress(attempt, engine.crashes, engine.passengersLeft, engine.status)
         }
@@ -209,6 +193,7 @@ class GameScene : ApplicationAdapter() {
     }
 
     private fun onEvent(event: GameEvent) {
+        slots.onGameEvent(event)
         when (event) {
             is GameEvent.Launched -> effects.smoke(event.bus.x, event.bus.z, 8)
             is GameEvent.Crashed -> {
@@ -218,6 +203,7 @@ class GameScene : ApplicationAdapter() {
             }
             is GameEvent.BusFilled -> effects.confetti(event.bus.x, event.bus.z, 26)
             is GameEvent.DockUnlocked -> effects.confetti(Layout.dockX(event.index), Layout.DOCK_Z, 12)
+            is GameEvent.DockLocked -> effects.smoke(Layout.dockX(event.index), Layout.DOCK_Z, 8)
             is GameEvent.DocksFull, is GameEvent.Boarded -> Unit
         }
     }
@@ -253,7 +239,7 @@ class GameScene : ApplicationAdapter() {
 
         badges.begin()
         for (i in 0 until Layout.DOCK_COUNT) {
-            if (!engine.isDockUnlocked(i)) badges.draw(camera, i, pixelsPerUnit)
+            if (!engine.isDockUnlocked(i) && slots.isShowIconAds(i)) badges.draw(camera, i, pixelsPerUnit)
         }
         badges.end()
 
