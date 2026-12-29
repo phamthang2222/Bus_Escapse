@@ -49,14 +49,21 @@ internal object Models {
             }
         }
         // Mũi tên chỉ hướng trên mái
-        arrow("2B3350", 0.17f, 3.305f)
-        arrow("FFFFFF", 0f, 3.315f)
+        roofArrow(3.305f)
     }
 
-    private fun MeshBuilder.arrow(color: String, grow: Float, y: Float) {
+    /** Mũi tên trắng viền đậm chỉ hướng chạy, nằm phẳng ở độ cao [y], tâm lùi về sau [z]. */
+    fun MeshBuilder.roofArrow(y: Float, z: Float = 0f, scale: Float = 1f) {
+        arrow("2B3350", 0.17f, y, z, scale)
+        arrow("FFFFFF", 0f, y + 0.012f, z, scale)
+    }
+
+    private fun MeshBuilder.arrow(color: String, grow: Float, y: Float, z: Float, scale: Float) {
         solid(color)
-        rect(-0.27f - grow, -0.55f, 0.27f + grow, 0.95f + grow, y)
-        flat(y, 0f, -1.65f - grow * 1.6f, 0.82f + grow * 1.7f, -0.5f + grow, -0.82f - grow * 1.7f, -0.5f + grow)
+        rect((-0.27f - grow) * scale, z - 0.55f * scale, (0.27f + grow) * scale, z + (0.95f + grow) * scale, y)
+        val wing = (0.82f + grow * 1.7f) * scale
+        val base = z + (-0.5f + grow) * scale
+        flat(y, 0f, z + (-1.65f - grow * 1.6f) * scale, wing, base, -wing, base)
     }
 
     /** Rào chắn, đặt dọc trục z. [stripe] và [other] là hai màu sọc xen kẽ. */

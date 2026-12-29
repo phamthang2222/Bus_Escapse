@@ -34,6 +34,8 @@ class GameViewModelTest {
         coEvery { repository.getLevelCount() } returns Result.success(3)
         coEvery { repository.getCurrentLevel() } returns Result.success(1)
         coEvery { repository.saveCurrentLevel(any()) } returns Result.success(Unit)
+        coEvery { repository.isSoundOn() } returns Result.success(true)
+        coEvery { repository.setSoundOn(any()) } returns Result.success(Unit)
         coEvery { repository.getLevel(any()) } answers { Result.success(TestLevels.all[firstArg<Int>() - 1]) }
     }
 
@@ -145,5 +147,21 @@ class GameViewModelTest {
         viewModel.restart()
         advanceUntilIdle()
         assertTrue(viewModel.success.isFast)
+    }
+
+    @Test
+    fun `tat tieng thi luu lai va giu khi choi lai`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertTrue(viewModel.success.isSoundOn)
+        viewModel.toggleSound()
+        assertEquals(false, viewModel.success.isSoundOn)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { repository.setSoundOn(false) }
+
+        coEvery { repository.isSoundOn() } returns Result.success(false)
+        viewModel.restart()
+        advanceUntilIdle()
+        assertEquals(false, viewModel.success.isSoundOn)
     }
 }

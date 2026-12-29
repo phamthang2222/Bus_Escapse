@@ -10,20 +10,33 @@ import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.vibrate
 import com.phamthang.base.ui.feature.game.scene.GameScene
+import com.phamthang.base.ui.feature.game.scene.GameSound
 import com.phamthang.base.ui.feature.game.scene.SlotController
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.filterNotNull
 
 /** Chứa sân chơi 3D của libGDX và nối nó với [GameViewModel]. */
 class GameFragment : AndroidFragmentApplication() {
 
     private val viewModel: GameViewModel by activityViewModels()
+    private val skinViewModel: SkinViewModel by activityViewModels()
     private var scene: GameScene? = null
 
     /** Điều khiển và lắng nghe các ô bến. Dùng được ngay, kể cả trước khi sân chơi vẽ xong. */
     val slots = SlotController()
 
+    private val _sounds = MutableSharedFlow<GameSound>(
+        extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /** Các âm thanh sân chơi muốn phát. */
+    val sounds: SharedFlow<GameSound> = _sounds.asSharedFlow()
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val scene = GameScene(slots).also { this.scene = it }
+        val scene = GameScene(slots, _sounds).also { this.scene = it }
         return initializeForView(scene, createConfig())
     }
 
@@ -48,6 +61,9 @@ class GameFragment : AndroidFragmentApplication() {
                 loadedAttempt = state.attempt
                 scene.load(state.level, state.attempt)
             }
+        }
+        collectLifecycleFlow(skinViewModel.uiState) { state ->
+            if (state is SkinUiState.Success) scene.skin = state.selected
         }
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
         collectLifecycleFlow(scene.crashes) { context?.vibrate() }

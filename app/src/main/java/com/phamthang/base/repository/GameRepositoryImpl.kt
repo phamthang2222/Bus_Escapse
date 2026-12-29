@@ -25,6 +25,10 @@ class GameRepositoryImpl @Inject constructor(
 
     override suspend fun getLevel(number: Int): Result<Level> = onIo { levels[number - 1] }
 
+    override suspend fun isSoundOn(): Result<Boolean> = onIo { sharePrefApp.isGameSoundOn }
+
+    override suspend fun setSoundOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameSoundOn = isOn }
+
     private suspend fun <T> onIo(block: () -> T): Result<T> = withContext(Dispatchers.IO) { runCatching(block) }
 
     private companion object {

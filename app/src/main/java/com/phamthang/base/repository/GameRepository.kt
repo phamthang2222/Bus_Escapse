@@ -8,4 +8,6 @@ interface GameRepository {
     suspend fun saveCurrentLevel(number: Int): Result<Unit>
     suspend fun getLevelCount(): Result<Int>
     suspend fun getLevel(number: Int): Result<Level>
+    suspend fun isSoundOn(): Result<Boolean>
+    suspend fun setSoundOn(isOn: Boolean): Result<Unit>
 }

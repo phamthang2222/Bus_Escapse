@@ -52,6 +52,13 @@ class GameViewModel @Inject constructor(
         updateSuccess { it.copy(isFast = isFast) }
     }
 
+    fun toggleSound() {
+        val state = _uiState.value as? GameUiState.Success ?: return
+        val isOn = !state.isSoundOn
+        updateSuccess { it.copy(isSoundOn = isOn) }
+        viewModelScope.launch { gameRepository.setSoundOn(isOn) }
+    }
+
     fun onProgress(progress: SceneProgress) {
         val before = _uiState.value as? GameUiState.Success ?: return
         if (progress.attempt != before.attempt) return
@@ -71,6 +78,7 @@ class GameViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val levelNumber = number()
+            val isSoundOn = gameRepository.isSoundOn().getOrDefault(true)
             val levelCount = gameRepository.getLevelCount().getOrDefault(levelNumber)
             _uiState.value = gameRepository.getLevel(levelNumber).fold(
                 onSuccess = { level ->
@@ -81,6 +89,7 @@ class GameViewModel @Inject constructor(
                         livesLeft = level.lives,
                         passengersLeft = level.passengerRows.size * Layout.ROW_SIZE,
                         isFast = isFast,
+                        isSoundOn = isSoundOn,
                         levelCount = levelCount,
                         status = GameStatus.Playing
                     )

@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import com.phamthang.base.domain.game.BusColor
 import com.phamthang.base.domain.game.BusSize
+import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.BusState
 import com.phamthang.base.domain.game.GameEngine
 import com.phamthang.base.domain.game.GameEvent
@@ -36,8 +37,11 @@ data class SceneProgress(
     val status: GameStatus
 )
 
-/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast] và [slots] dùng được từ luồng giao diện. */
-class GameScene(private val slots: SlotController = SlotController()) : ApplicationAdapter() {
+/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast], [skin] và [slots] dùng được từ luồng giao diện. */
+class GameScene(
+    private val slots: SlotController = SlotController(),
+    private val sounds: MutableSharedFlow<GameSound> = MutableSharedFlow()
+) : ApplicationAdapter() {
     private val _progress = MutableStateFlow<SceneProgress?>(null)
     val progress: StateFlow<SceneProgress?> = _progress.asStateFlow()
 
@@ -48,6 +52,11 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
 
     @Volatile
     var fast = false
+
+    /** Dáng xe đang dùng; đổi lúc nào cũng được, kể cả giữa ván. */
+    @Volatile
+    var skin = BusSkin.CLASSIC
+    private var loadedSkin = BusSkin.CLASSIC
 
     private class Request(val level: Level, val attempt: Int)
 
@@ -94,7 +103,7 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         openDocks = Batch(Models.openDock(), Layout.DOCK_COUNT)
         lockedDocks = Batch(Models.lockedDock(), Layout.DOCK_COUNT)
         people = Batch(Models.person(), Batch.MAX_COPIES)
-        busBatches = BusSize.entries.associateWith { Batch(Models.bus(it.length), 8) }
+        busBatches = buildBuses(skin)
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
         iceBatches = BusSize.entries.associateWith { Batch(Models.ice(it.length), 8) }
         keyFences = Batch(Models.fence("F2473C", "FFFFFF"), 8)
@@ -107,6 +116,11 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
                 return true
             }
         }
+    }
+
+    private fun buildBuses(skin: BusSkin): Map<BusSize, Batch> {
+        loadedSkin = skin
+        return BusSize.entries.associateWith { Batch(busModel(skin, it.length), 8) }
     }
 
     /** Lùi camera vừa đủ để thấy trọn đường chờ, bến và bãi xe ở mọi tỉ lệ màn hình. */
@@ -184,13 +198,20 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
             effects.clear()
             cameraShake = 0f
         }
+        val wantedSkin = skin
+        if (wantedSkin != loadedSkin) {
+            busBatches.values.forEach(Batch::dispose)
+            busBatches = buildBuses(wantedSkin)
+        }
         val dt = minOf(Gdx.graphics.deltaTime, 0.1f) * if (fast) 2f else 1f
         time += dt
         val engine = engine
         if (engine != null) {
             slots.runCommands(engine)
+            val before = engine.status
             if (!slots.isPaused) engine.update(dt)
             engine.drainEvents(::onEvent)
+            if (before == GameStatus.Playing) playResult(engine.status)
             _progress.value = SceneProgress(attempt, engine.crashes, engine.passengersLeft, engine.status)
         }
         effects.update(dt)
@@ -198,8 +219,17 @@ class GameScene(private val slots: SlotController = SlotController()) : Applicat
         draw(engine)
     }
 
+    private fun playResult(status: GameStatus) {
+        when (status) {
+            GameStatus.Playing -> Unit
+            GameStatus.Won -> sounds.tryEmit(GameSound.WIN)
+            is GameStatus.Lost -> sounds.tryEmit(GameSound.LOSE)
+        }
+    }
+
     private fun onEvent(event: GameEvent) {
         slots.onGameEvent(event)
+        event.toSound(loadedSkin)?.let(sounds::tryEmit)
         when (event) {
             is GameEvent.Launched -> effects.smoke(event.bus.x, event.bus.z, 8)
             is GameEvent.Crashed -> {
