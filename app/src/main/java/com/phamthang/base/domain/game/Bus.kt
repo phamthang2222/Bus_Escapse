@@ -1,0 +1,77 @@
+package com.phamthang.base.domain.game
+
+enum class BusState { PARKED, CRASHING, ARRIVING, DOCKED, LEAVING, GONE }
+
+class Bus(val id: Int, val color: BusColor, val size: BusSize, var angle: Float, var x: Float, var z: Float) {
+    var state = BusState.PARKED
+        internal set
+
+    /** Ghế đã có người ngồi. */
+    var boarded = 0
+        internal set
+
+    /** Ghế đã nhận khách, tính cả người đang chạy ra xe. */
+    internal var reserved = 0
+    val freeSeats: Int get() = size.seats - reserved
+    val seatsLeft: Int get() = size.seats - boarded
+
+    var dock = -1
+        internal set
+
+    /** Rung khi bị đâm hoặc khi không còn bến, giảm dần về 0. */
+    var shake = 0f
+        internal set
+
+    /** Nhún khi có khách lên xe, giảm dần về 0. */
+    var bounce = 0f
+        internal set
+
+    internal val parkX = x
+    internal val parkZ = z
+    internal val parkAngle = angle
+    internal var path: Path? = null
+    internal var travelled = 0f
+    internal var speed = 0f
+    internal var crashDistance = 0f
+    internal var crashTime = 0f
+    internal var crashTarget: Bus? = null
+    internal var reversing = false
+    internal var waited = 0f
+    internal var order = 0
+
+    internal val isMoving: Boolean get() = state == BusState.ARRIVING || state == BusState.LEAVING
+
+    /** Chỗ xe chiếm trong bãi; không đổi khi xe đang nảy lại sau cú đâm. */
+    fun parkedBox(forward: Float = 0f, margin: Float = 0f) = Box(
+        parkX + forwardX(parkAngle) * forward,
+        parkZ + forwardZ(parkAngle) * forward,
+        parkAngle,
+        Layout.BUS_WIDTH / 2 + margin,
+        size.length / 2 + margin
+    )
+
+    fun box(forward: Float = 0f) = Box(
+        x + forwardX(angle) * forward,
+        z + forwardZ(angle) * forward,
+        angle,
+        Layout.BUS_WIDTH / 2,
+        size.length / 2
+    )
+}
+
+/** Một hàng khách cùng màu trong vòng tròn. [side] là đường chờ mà hàng đi ra: -1 trái, 1 phải, 0 đứng sẵn. */
+class RingRow(val color: BusColor, val side: Int) {
+    /** 0 = còn ở đầu đường chờ, 1 = đã vào vòng tròn. */
+    var entered = if (side == 0) 1f else 0f
+        internal set
+}
+
+/** Khách đang chạy từ vòng tròn ra xe. */
+class Walker(val color: BusColor, val bus: Bus, val fromX: Float, val fromZ: Float, internal val delay: Float) {
+    internal var time = 0f
+    val progress: Float get() = ((time - delay) / DURATION).coerceIn(0f, 1f)
+
+    internal companion object {
+        const val DURATION = 0.42f
+    }
+}

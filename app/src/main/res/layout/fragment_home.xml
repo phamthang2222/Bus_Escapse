@@ -8,6 +8,18 @@
     android:orientation="vertical">
 
 
+    <TextView
+        android:id="@+id/btnPlay"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_margin="24dp"
+        android:background="@drawable/bg_game_primary"
+        android:fontFamily="@font/poppins_bold"
+        android:gravity="center"
+        android:text="@string/game_play"
+        android:textColor="@color/white"
+        android:textSize="22sp" />
+
     <Button
         android:id="@+id/btnReward"
         android:layout_width="match_parent"

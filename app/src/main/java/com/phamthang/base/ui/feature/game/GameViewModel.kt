@@ -1,0 +1,101 @@
+package com.phamthang.base.ui.feature.game
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.phamthang.base.repository.GameRepository
+import com.phamthang.base.domain.game.GameEngine
+import com.phamthang.base.domain.game.GameStatus
+import com.phamthang.base.domain.game.Layout
+import com.phamthang.base.ui.feature.game.scene.SceneProgress
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class GameViewModel @Inject constructor(
+    private val gameRepository: GameRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<GameUiState>(GameUiState.Loading)
+    val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    private var attempt = 0
+    private var isFast = false
+    private var loadJob: Job? = null
+
+    init {
+        loadCurrentLevel()
+    }
+
+    /** Vào màn đang chơi dở; cũng dùng khi bấm thử lại sau lỗi tải màn. */
+    fun loadCurrentLevel() = load { gameRepository.getCurrentLevel().getOrDefault(FIRST_LEVEL) }
+
+    fun restart() {
+        val state = _uiState.value as? GameUiState.Success ?: return
+        load { state.levelNumber }
+    }
+
+    /** Sang màn kế tiếp, hoặc quay về màn đầu khi đã hết màn. */
+    fun nextLevel() {
+        val state = _uiState.value as? GameUiState.Success ?: return
+        load { followingLevel(state) }
+    }
+
+    fun toggleSpeed() {
+        isFast = !isFast
+        updateSuccess { it.copy(isFast = isFast) }
+    }
+
+    fun onProgress(progress: SceneProgress) {
+        val before = _uiState.value as? GameUiState.Success ?: return
+        if (progress.attempt != before.attempt) return
+        updateSuccess {
+            it.copy(
+                livesLeft = (GameEngine.MAX_CRASHES - progress.crashes).coerceAtLeast(0),
+                passengersLeft = progress.passengersLeft,
+                status = progress.status
+            )
+        }
+        if (progress.status == GameStatus.Won && before.status != GameStatus.Won) {
+            viewModelScope.launch { gameRepository.saveCurrentLevel(followingLevel(before)) }
+        }
+    }
+
+    private fun load(number: suspend () -> Int) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val levelNumber = number()
+            _uiState.value = gameRepository.getLevel(levelNumber).fold(
+                onSuccess = { level ->
+                    GameUiState.Success(
+                        level = level,
+                        levelNumber = levelNumber,
+                        attempt = ++attempt,
+                        livesLeft = GameEngine.MAX_CRASHES,
+                        passengersLeft = level.passengerRows.size * Layout.ROW_SIZE,
+                        isFast = isFast,
+                        hasNextLevel = levelNumber < gameRepository.levelCount,
+                        status = GameStatus.Playing
+                    )
+                },
+                onFailure = { GameUiState.Error }
+            )
+        }
+    }
+
+    private fun followingLevel(state: GameUiState.Success) =
+        if (state.hasNextLevel) state.levelNumber + 1 else FIRST_LEVEL
+
+    private fun updateSuccess(change: (GameUiState.Success) -> GameUiState.Success) {
+        _uiState.update { if (it is GameUiState.Success) change(it) else it }
+    }
+
+    private companion object {
+        const val FIRST_LEVEL = 1
+    }
+}

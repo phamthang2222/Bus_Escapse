@@ -106,5 +106,10 @@
     <color name="text_nav_unselected">#D1D5DB</color>
     <color name="orange_in_app">#F56600</color>
 
-
+    <!-- Game -->
+    <color name="game_primary">#5B5BD6</color>
+    <color name="game_primary_dark">#4343B0</color>
+    <color name="game_heart">#FF4B5C</color>
+    <color name="game_heart_lost">#A9ABC4</color>
+    <color name="game_text">#2B3350</color>
 </resources>

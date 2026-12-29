@@ -1,0 +1,387 @@
+package com.phamthang.base.domain.game
+
+import kotlin.math.abs
+import kotlin.math.min
+
+/**
+ * Luật chơi, không phụ thuộc Android hay đồ họa.
+ *
+ * - Chạm vào xe: đường trước mặt trống thì xe chạy ra bến, vướng xe khác thì đâm và mất một lượt.
+ * - Vòng tròn quay theo chiều kim đồng hồ. Hàng khách đi ngang cửa ở đáy vòng sẽ lên xe cùng màu đang đậu.
+ * - Chỗ trống trong vòng được khách từ hai đường chờ vào lấp.
+ * - Thắng: mọi xe đã rời đi và mọi khách đã được chở.
+ * - Thua: đâm đủ [MAX_CRASHES] lần, hoặc bến đầy mà không khách nào trong vòng lên được xe.
+ */
+class GameEngine(level: Level) {
+    val buses: List<Bus> = level.buses.mapIndexed { i, s -> Bus(i, s.color, s.size, s.angle, s.x, s.z) }
+
+    val ring = arrayOfNulls<RingRow>(Layout.RING_SLOTS)
+    var ringRotation = 0f
+        private set
+
+    private val queues = arrayOf(ArrayDeque(level.leftQueue), ArrayDeque(level.rightQueue))
+
+    /** Số hàng mà đường chờ còn phải dồn lên, giảm dần về 0. */
+    private val queueLag = FloatArray(2)
+
+    val walkers = ArrayList<Walker>()
+    private val docks = arrayOfNulls<Bus>(Layout.DOCK_COUNT)
+    private val unlocked = BooleanArray(Layout.DOCK_COUNT) { it < Layout.DOCKS_OPEN_AT_START }
+
+    var status: GameStatus = GameStatus.Playing
+        private set
+    var crashes = 0
+        private set
+    var passengersLeft = level.passengerRows.size * Layout.ROW_SIZE
+        private set
+
+    private val events = ArrayList<GameEvent>()
+    private var stuckTime = 0f
+    private var nextOrder = 0
+    private val tmp = Vec()
+
+    init {
+        require(level.ring.size <= Layout.RING_SLOTS) { "Vòng tròn chỉ chứa ${Layout.RING_SLOTS} hàng" }
+        level.ring.forEachIndexed { i, color -> ring[i] = RingRow(color, 0) }
+    }
+
+    fun isDockUnlocked(index: Int) = unlocked[index]
+
+    /** Hàng chờ bên trái (0) hoặc bên phải (1). */
+    fun queue(side: Int): List<BusColor> = queues[side]
+    fun queueLag(side: Int) = queueLag[side]
+
+    fun slotAngle(slot: Int) = Layout.DOOR_ANGLE - ringRotation + (slot + 0.5f) * SLOT_DEG
+
+    /** Lấy các sự kiện mới và xóa khỏi hàng đợi. */
+    fun drainEvents(consumer: (GameEvent) -> Unit) {
+        for (i in events.indices) consumer(events[i])
+        events.clear()
+    }
+
+    fun tapDock(index: Int): Boolean {
+        if (status != GameStatus.Playing || unlocked[index]) return false
+        unlocked[index] = true
+        events += GameEvent.DockUnlocked(index)
+        return true
+    }
+
+    fun tapBus(bus: Bus) {
+        if (status != GameStatus.Playing || bus.state != BusState.PARKED) return
+        val hit = firstHit(bus)
+        if (hit != null) {
+            bus.state = BusState.CRASHING
+            bus.crashTarget = hit.first
+            bus.crashDistance = hit.second
+            bus.crashTime = 0f
+            return
+        }
+        val dock = docks.indices.firstOrNull { unlocked[it] && docks[it] == null }
+        if (dock == null) {
+            bus.shake = 1f
+            events += GameEvent.DocksFull(bus)
+            return
+        }
+        docks[dock] = bus
+        bus.dock = dock
+        bus.state = BusState.ARRIVING
+        bus.path = arrivalPath(bus, dock)
+        bus.travelled = 0f
+        bus.speed = 0f
+        bus.order = nextOrder++
+        events += GameEvent.Launched(bus)
+    }
+
+    fun isBlocked(bus: Bus) = firstHit(bus) != null
+
+    /** Xe đầu tiên nằm trên đường chạy thẳng và khoảng cách tới lúc chạm. */
+    private fun firstHit(bus: Bus): Pair<Bus, Float>? {
+        val others = buses.filter { it !== bus && (it.state == BusState.PARKED || it.state == BusState.CRASHING) }
+        var forward = 0f
+        while (forward < MAX_LOT_TRAVEL) {
+            forward += HIT_STEP
+            val box = bus.parkedBox(forward)
+            others.firstOrNull { it.parkedBox().overlaps(box) }?.let { return it to forward }
+        }
+        return null
+    }
+
+    private fun arrivalPath(bus: Bus, dock: Int): Path {
+        val fx = forwardX(bus.parkAngle)
+        val fz = forwardZ(bus.parkAngle)
+        val toSide = if (abs(fx) > 0.01f) ((if (fx > 0) Layout.LANE_X else -Layout.LANE_X) - bus.x) / fx else Float.MAX_VALUE
+        val toEnd = if (abs(fz) > 0.01f) ((if (fz > 0) Layout.LANE_BOTTOM else Layout.LANE_Z) - bus.z) / fz else Float.MAX_VALUE
+        val exit = min(toSide, toEnd)
+        val ex = bus.x + fx * exit
+        val ez = bus.z + fz * exit
+
+        val corners = arrayListOf(Vec(bus.x, bus.z), Vec(ex, ez))
+        if (toSide < toEnd) {
+            corners += Vec(ex, Layout.LANE_Z)
+        } else if (fz > 0) {
+            val side = if (ex >= 0) Layout.LANE_X else -Layout.LANE_X
+            corners += Vec(side, Layout.LANE_BOTTOM)
+            corners += Vec(side, Layout.LANE_Z)
+        }
+        corners += Vec(dockEntryX(dock), Layout.LANE_Z)
+        corners += Vec(Layout.dockX(dock), Layout.DOCK_Z)
+        return Path(corners)
+    }
+
+    /** Điểm trên làn đường, thẳng hàng với bến đậu nghiêng. */
+    private fun dockEntryX(dock: Int): Float {
+        val back = (Layout.LANE_Z - Layout.DOCK_Z) / forwardZ(Layout.DOCK_ANGLE)
+        return Layout.dockX(dock) + forwardX(Layout.DOCK_ANGLE) * back
+    }
+
+    /** Đường rời bến: xe lùi về làn đường rồi chạy sang trái. Đường này được đi ngược khi lùi. */
+    private fun leavingPath(dock: Int): Path {
+        val entry = dockEntryX(dock)
+        return Path(
+            listOf(
+                Vec(entry + REVERSE_ROOM, Layout.LANE_Z),
+                Vec(entry, Layout.LANE_Z),
+                Vec(Layout.dockX(dock), Layout.DOCK_Z)
+            )
+        )
+    }
+
+    fun update(delta: Float) {
+        var left = delta
+        while (left > 0f) {
+            val step = min(left, MAX_STEP)
+            step(step)
+            left -= step
+        }
+    }
+
+    private fun step(dt: Float) {
+        for (bus in buses) updateBus(bus, dt)
+        for (side in 0..1) queueLag[side] = (queueLag[side] - QUEUE_SPEED * dt).coerceAtLeast(0f)
+        rotateRing(dt)
+        updateWalkers(dt)
+        if (status == GameStatus.Playing) checkEnd(dt)
+    }
+
+    private fun updateBus(bus: Bus, dt: Float) {
+        bus.shake = (bus.shake - dt * 2.5f).coerceAtLeast(0f)
+        bus.bounce = (bus.bounce - dt * 6f).coerceAtLeast(0f)
+        when (bus.state) {
+            BusState.CRASHING -> updateCrash(bus, dt)
+            BusState.ARRIVING -> drive(bus, dt) { dock(bus) }
+            BusState.LEAVING -> updateLeaving(bus, dt)
+            else -> Unit
+        }
+    }
+
+    private fun updateCrash(bus: Bus, dt: Float) {
+        val before = bus.crashTime
+        val toHit = 0.12f + bus.crashDistance / CRASH_SPEED
+        bus.crashTime += dt
+        val t = bus.crashTime
+        val moved = when {
+            t < toHit -> bus.crashDistance * (t / toHit) * (t / toHit)
+            else -> bus.crashDistance * (1f - ((t - toHit) / CRASH_RETURN).coerceAtMost(1f))
+        }
+        bus.x = bus.parkX + forwardX(bus.parkAngle) * moved
+        bus.z = bus.parkZ + forwardZ(bus.parkAngle) * moved
+        if (before < toHit && t >= toHit) {
+            bus.crashTarget?.let {
+                it.shake = 1f
+                events += GameEvent.Crashed(bus, it)
+            }
+            crashes++
+            if (status == GameStatus.Playing && crashes >= MAX_CRASHES) {
+                status = GameStatus.Lost(LoseReason.TOO_MANY_CRASHES)
+            }
+        }
+        if (t >= toHit + CRASH_RETURN) bus.state = BusState.PARKED
+    }
+
+    private inline fun drive(bus: Bus, dt: Float, onEnd: () -> Unit) {
+        val path = bus.path ?: return
+        val remaining = path.length - bus.travelled
+        val target = if (mustWait(bus, dt)) 0f else min(DRIVE_SPEED, 5f + remaining * 5f)
+        bus.speed = if (target < bus.speed) target else min(target, bus.speed + ACCELERATION * dt)
+        bus.travelled = min(path.length, bus.travelled + bus.speed * dt)
+        path.place(bus, bus.travelled)
+        if (bus.travelled >= path.length - 0.01f) onEnd()
+    }
+
+    /**
+     * Xe dừng khi phía trước có xe khác. Hai xe cùng chắn nhau thì xe xuất phát trước được đi.
+     * Chờ quá [MAX_WAIT] thì cứ đi để không bao giờ kẹt cả đoàn.
+     */
+    private fun mustWait(bus: Bus, dt: Float): Boolean {
+        val ahead = bus.box(LOOK_AHEAD)
+        val blocked = buses.any { other ->
+            when {
+                other === bus -> false
+                other.state == BusState.LEAVING ->
+                    other.box().overlaps(ahead) || (other.reversing && reverseZone(other).overlaps(ahead))
+                other.state == BusState.ARRIVING -> other.box().overlaps(ahead) &&
+                    !(bus.order < other.order && other.box(LOOK_AHEAD).overlaps(bus.box()))
+                else -> false
+            }
+        }
+        bus.waited = if (blocked) bus.waited + dt else (bus.waited - dt).coerceIn(0f, MAX_WAIT)
+        return blocked && bus.waited < MAX_WAIT
+    }
+
+    /** Hai xe cùng muốn lùi ra một chỗ: xe đã bắt đầu lùi, hoặc đầy khách trước, được đi trước. */
+    private fun reversesFirst(other: Bus, bus: Bus, zone: Box): Boolean =
+        other.reversing && reverseZone(other).overlaps(zone) &&
+            (other.travelled < (other.path?.length ?: 0f) || other.crashTime > bus.crashTime ||
+                (other.crashTime == bus.crashTime && other.id < bus.id))
+
+    /** Khoảng làn đường mà xe rời bến cần khi lùi ra. */
+    private fun reverseZone(bus: Bus) = Box(
+        dockEntryX(bus.dock) + REVERSE_ROOM / 2, Layout.LANE_Z, 90f, Layout.BUS_WIDTH / 2, bus.size.length / 2 + 1f
+    )
+
+    private fun dock(bus: Bus) {
+        bus.state = BusState.DOCKED
+        bus.speed = 0f
+        bus.bounce = 1f
+    }
+
+    private fun updateLeaving(bus: Bus, dt: Float) {
+        bus.crashTime += dt
+        if (bus.crashTime < FILLED_PAUSE) return
+        val path = bus.path ?: return
+        if (bus.reversing) {
+            if (bus.travelled == path.length && bus.waited < MAX_WAIT) {
+                val zone = reverseZone(bus)
+                if (buses.any { it !== bus && it.isMoving && (it.box().overlaps(zone) || reversesFirst(it, bus, zone)) }) {
+                    bus.waited += dt
+                    return
+                }
+            }
+            bus.speed = min(REVERSE_SPEED, bus.speed + ACCELERATION * dt)
+            bus.travelled -= bus.speed * dt
+            path.place(bus, bus.travelled)
+            if (bus.travelled <= 2.5f) {
+                bus.reversing = false
+                docks[bus.dock] = null
+                bus.speed = 0f
+            }
+        } else {
+            bus.speed = min(DRIVE_SPEED, bus.speed + ACCELERATION * dt)
+            bus.x -= bus.speed * dt
+            bus.angle = -90f
+            bus.z = Layout.LANE_Z
+            if (bus.x < -EXIT_X) bus.state = BusState.GONE
+        }
+    }
+
+    private fun rotateRing(dt: Float) {
+        val turn = RING_SPEED * dt
+        for (slot in ring.indices) {
+            val angle = slotAngle(slot)
+            val row = ring[slot]
+            if (row != null) {
+                row.entered = min(1f, row.entered + dt / ENTER_TIME)
+                if (row.entered >= 1f && crosses(angle, turn, Layout.DOOR_ANGLE)) board(slot, row)
+            } else {
+                if (crosses(angle, turn, Layout.LEFT_ENTRY_ANGLE)) enter(slot, 0)
+                else if (crosses(angle, turn, Layout.RIGHT_ENTRY_ANGLE)) enter(slot, 1)
+            }
+        }
+        ringRotation = (ringRotation + turn) % 360f
+    }
+
+    /** Vòng quay làm góc giảm dần; đúng khi góc vừa đi qua [target] trong bước này. */
+    private fun crosses(angle: Float, turn: Float, target: Float): Boolean {
+        val ahead = ((angle - target) % 360f + 360f) % 360f
+        return ahead < turn
+    }
+
+    private fun enter(slot: Int, side: Int) {
+        val queue = queues[side]
+        if (queue.isEmpty() || queueLag[side] > 0.35f) return
+        ring[slot] = RingRow(queue.removeFirst(), if (side == 0) -1 else 1)
+        queueLag[side] += 1f
+    }
+
+    private fun board(slot: Int, row: RingRow) {
+        if (status != GameStatus.Playing) return
+        val bus = buses.filter { it.state == BusState.DOCKED && it.color == row.color && it.freeSeats > 0 }
+            .minByOrNull { it.order } ?: return
+        bus.reserved += Layout.ROW_SIZE
+        for (seat in 0 until Layout.ROW_SIZE) {
+            Layout.ringPoint(Layout.DOOR_ANGLE, seat, tmp)
+            walkers += Walker(row.color, bus, tmp.x, tmp.z, (Layout.ROW_SIZE - 1 - seat) * 0.06f)
+        }
+        ring[slot] = null
+    }
+
+    private fun updateWalkers(dt: Float) {
+        val it = walkers.iterator()
+        while (it.hasNext()) {
+            val w = it.next()
+            w.time += dt
+            if (w.progress < 1f) continue
+            it.remove()
+            val bus = w.bus
+            bus.boarded++
+            bus.bounce = 1f
+            passengersLeft--
+            events += GameEvent.Boarded(bus)
+            if (bus.seatsLeft == 0) startLeaving(bus)
+        }
+    }
+
+    private fun startLeaving(bus: Bus) {
+        val path = leavingPath(bus.dock)
+        bus.state = BusState.LEAVING
+        bus.reversing = true
+        bus.path = path
+        bus.travelled = path.length
+        bus.speed = 0f
+        bus.crashTime = 0f
+        bus.waited = 0f
+        events += GameEvent.BusFilled(bus)
+    }
+
+    private fun checkEnd(dt: Float) {
+        if (passengersLeft == 0 && buses.all { it.state == BusState.GONE }) {
+            status = GameStatus.Won
+            return
+        }
+        stuckTime = if (isStuck()) stuckTime + dt else 0f
+        if (stuckTime >= STUCK_DELAY) status = GameStatus.Lost(LoseReason.DOCKS_STUCK)
+    }
+
+    /** Bến đầy, vòng tròn không nhận thêm khách và không ai trong vòng cùng màu với xe đang đậu. */
+    fun isStuck(): Boolean {
+        if (walkers.isNotEmpty()) return false
+        for (i in docks.indices) {
+            if (unlocked[i] && docks[i]?.state != BusState.DOCKED) return false
+        }
+        if (ring.any { it == null } && queues.any { it.isNotEmpty() }) return false
+        return ring.none { row -> row != null && docks.any { it != null && it.color == row.color && it.freeSeats > 0 } }
+    }
+
+    companion object {
+        const val MAX_CRASHES = 3
+        const val SLOT_DEG = 360f / Layout.RING_SLOTS
+
+        private const val MAX_STEP = 1f / 60f
+        private const val RING_SPEED = 48f
+        private const val ENTER_TIME = 0.3f
+        private const val QUEUE_SPEED = 6f
+        private const val DRIVE_SPEED = 42f
+        private const val REVERSE_SPEED = 20f
+        private const val ACCELERATION = 90f
+        private const val CRASH_SPEED = 32f
+        private const val CRASH_RETURN = 0.25f
+        private const val FILLED_PAUSE = 0.35f
+        private const val STUCK_DELAY = 1.5f
+        private const val MAX_LOT_TRAVEL = 60f
+        private const val HIT_STEP = 0.1f
+        private const val REVERSE_ROOM = 9f
+        private const val EXIT_X = 28f
+        private const val LOOK_AHEAD = 1.8f
+        private const val MAX_WAIT = 1.2f
+    }
+}

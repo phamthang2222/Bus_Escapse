@@ -58,4 +58,24 @@
     <string name="label_share">Share</string>
     <string name="label_private_policy">Private policy</string>
     <string name="setting">Setting</string>
+
+    <!-- Game -->
+    <string name="game_play">Play</string>
+    <string name="game_level">Level %1$d</string>
+    <string name="game_passengers_left">%1$d passengers left</string>
+    <string name="game_lives_left">%1$d crashes left before you lose</string>
+    <string name="game_speed_normal">x1</string>
+    <string name="game_speed_fast">x2</string>
+    <string name="game_back">Back</string>
+    <string name="game_restart">Restart level</string>
+    <string name="game_won_title">Level complete!</string>
+    <string name="game_won_message">Every bus has left and every passenger is on board.</string>
+    <string name="game_won_all_message">You finished every level in this demo.</string>
+    <string name="game_lost_title">Game over</string>
+    <string name="game_lost_crash">The buses crashed %1$d times.</string>
+    <string name="game_lost_stuck">All bays are full and nobody waiting can board.</string>
+    <string name="game_next_level">Next level</string>
+    <string name="game_play_from_start">Play from level 1</string>
+    <string name="game_try_again">Try again</string>
+    <string name="game_load_error">Could not load this level.</string>
 </resources>

@@ -8,6 +8,7 @@ import com.phamthang.base.databinding.FragmentHomeBinding
 import com.phamthang.base.dialog.DialogReward
 import com.phamthang.base.extention.logDebug
 import com.phamthang.base.extention.tap
+import com.phamthang.base.ui.feature.game.GameActivity
 
 class HomeFragment : BaseFragment<CommonVM, FragmentHomeBinding>() {
     override fun createViewModel(): Class<CommonVM> = CommonVM::class.java
@@ -19,6 +20,9 @@ class HomeFragment : BaseFragment<CommonVM, FragmentHomeBinding>() {
 
     override fun initView() {
         setupRewardDialogListener()
+        binding.btnPlay.tap {
+            showActivity(GameActivity::class.java, null)
+        }
         binding.btnReward.tap {
             DialogReward.newInstance(type = 1).safeShow(childFragmentManager)
         }

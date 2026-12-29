@@ -56,3 +56,7 @@
 
 -keep class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
+
+# libGDX: thư viện native gọi ngược lại các lớp này
+-keep class com.badlogic.gdx.** { *; }
+-dontwarn com.badlogic.gdx.**
