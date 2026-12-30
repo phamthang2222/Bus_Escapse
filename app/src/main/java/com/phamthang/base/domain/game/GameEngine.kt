@@ -149,13 +149,21 @@ class GameEngine(private val level: Level) {
 
     /** Xe hoặc rào đầu tiên nằm trên đường chạy thẳng. */
     private fun firstHit(bus: Bus): Hit? {
-        val closed = level.fences.filterNot(::isOpen)
+        // Cả dải đường xe sẽ quét qua; vật nào nằm ngoài dải này thì khỏi xét từng bước
+        val sweep = Box(
+            bus.parkX + forwardX(bus.parkAngle) * MAX_LOT_TRAVEL / 2, bus.parkZ + forwardZ(bus.parkAngle) * MAX_LOT_TRAVEL / 2,
+            bus.parkAngle, Layout.BUS_WIDTH / 2, bus.size.length / 2 + MAX_LOT_TRAVEL / 2 + HIT_STEP
+        )
         val others = buses.filter { it !== bus && (it.state == BusState.PARKED || it.state == BusState.CRASHING) }
+            .map { it to it.parkedBox() }
+            .filter { (_, box) -> box.overlaps(sweep) }
+        val closed = level.fences.filter { !isOpen(it) && it.box.overlaps(sweep) }
+        if (others.isEmpty() && closed.isEmpty()) return null
         var forward = 0f
         while (forward < MAX_LOT_TRAVEL) {
             forward += HIT_STEP
             val box = bus.parkedBox(forward)
-            others.firstOrNull { it.parkedBox().overlaps(box) }?.let { return Hit(it, forward) }
+            others.firstOrNull { (_, other) -> other.overlaps(box) }?.let { (other, _) -> return Hit(other, forward) }
             if (closed.any { it.box.overlaps(box) }) return Hit(null, forward)
         }
         return null
@@ -345,7 +353,10 @@ class GameEngine(private val level: Level) {
 
     /** Vòng quay làm góc giảm dần; đúng khi góc vừa đi qua [target] trong bước này. */
     private fun crosses(angle: Float, turn: Float, target: Float): Boolean {
-        val ahead = ((angle - target) % 360f + 360f) % 360f
+        // Cộng trừ thay cho phép chia lấy dư: hàm này chạy hàng chục lần mỗi bước
+        var ahead = angle - target
+        while (ahead < 0f) ahead += 360f
+        while (ahead >= 360f) ahead -= 360f
         return ahead < turn
     }
 

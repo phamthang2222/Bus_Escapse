@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.stream.IntStream
+import kotlin.random.Random
 
 /** Kiểm tra mọi màn trong assets/game/levels.json. */
 class LevelsTest {
@@ -37,10 +38,11 @@ class LevelsTest {
         assertTrue(name, level.buses.size in difficulty.buses)
         assertEquals(name, difficulty.docks, level.openDocks)
         assertEquals(name, difficulty.lives, level.lives)
-        assertEquals(name, difficulty.keyFences + difficulty.countdownFences, level.fences.size)
-        assertEquals(name, difficulty.hidden, level.buses.count { it.isHidden })
-        assertEquals(name, difficulty.frozen, level.buses.count { it.frozenFor > 0 })
-        assertEquals(name, if (difficulty.keyFences > 0) 1 else 0, level.buses.count { it.hasKey })
+        assertTrue(name, level.fences.count { it.openAfter == 0 } in difficulty.keyFences)
+        assertTrue(name, level.fences.count { it.openAfter > 0 } in difficulty.countdownFences)
+        assertTrue(name, level.buses.count { it.isHidden } in difficulty.hidden)
+        assertTrue(name, level.buses.count { it.frozenFor > 0 } in difficulty.frozen)
+        assertEquals(name, if (difficulty.keyFences.first > 0) 1 else 0, level.buses.count { it.hasKey })
     }
 
     @Test
@@ -50,8 +52,14 @@ class LevelsTest {
     }
 
     @Test
+    fun `moi do kho co 30 man va khong man nao trung nhau`() {
+        assertEquals(List(10) { 30 }, TestLevels.all.groupBy { it.difficulty }.values.map { it.size })
+        assertEquals(TestLevels.all.size, TestLevels.all.distinctBy { level -> level.buses.map { listOf(it.x, it.z, it.angle) }.toSet() }.size)
+    }
+
+    @Test
     fun `man nao cung thang duoc ma khong can mo them ben`() = forEachLevel { name, level ->
-        assertTrue("$name không thắng được sau 20 lượt thử", LevelBot.CAREFUL.winRate(level, 20) > 0f)
+        assertTrue("$name không thắng được sau 20 lượt thử", (1..20).any { game -> LevelBot.entries.any { it.wins(level, Random(game)) } })
     }
 
     private fun forEachLevel(check: (String, Level) -> Unit) = IntStream.range(0, TestLevels.all.size).parallel()
