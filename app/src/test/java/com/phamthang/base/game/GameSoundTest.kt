@@ -25,6 +25,8 @@ class GameSoundTest {
         for (skin in BusSkin.entries) {
             assertEquals(GameSound.CRASH, GameEvent.Crashed(bus, null).toSound(skin))
             assertEquals(GameSound.BUS_FULL, GameEvent.BusFilled(bus).toSound(skin))
+            assertEquals(GameSound.LAUNCH_HEAVY, GameEvent.Towed(bus).toSound(skin))
+            assertEquals(GameSound.SKIN_SELECT, GameEvent.Refreshed(listOf(bus)).toSound(skin))
             assertNull(GameEvent.DockLocked(0).toSound(skin))
         }
     }

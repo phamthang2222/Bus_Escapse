@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.phamthang.base.repository.GameRepository
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.Layout
+import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.SceneProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -59,6 +60,22 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch { gameRepository.setSoundOn(isOn) }
     }
 
+    /** Tặng thêm một lượt, ví dụ sau khi xem hết quảng cáo. */
+    fun addSkill(skill: Skill) = changeSkillCount(skill, 1)
+
+    /** Skill vừa có tác dụng: trừ một lượt và không cho dùng lại trong lượt chơi này. */
+    fun onSkillUsed(skill: Skill) {
+        updateSuccess { it.copy(usedSkills = it.usedSkills + skill) }
+        changeSkillCount(skill, -1)
+    }
+
+    private fun changeSkillCount(skill: Skill, change: Int) {
+        val state = _uiState.value as? GameUiState.Success ?: return
+        val count = (state.skillCount(skill) + change).coerceAtLeast(0)
+        updateSuccess { it.copy(skillCounts = it.skillCounts + (skill to count)) }
+        viewModelScope.launch { gameRepository.saveSkillCount(skill, count) }
+    }
+
     fun onProgress(progress: SceneProgress) {
         val before = _uiState.value as? GameUiState.Success ?: return
         if (progress.attempt != before.attempt) return
@@ -66,7 +83,8 @@ class GameViewModel @Inject constructor(
             it.copy(
                 livesLeft = (it.level.lives - progress.crashes).coerceAtLeast(0),
                 passengersLeft = progress.passengersLeft,
-                status = progress.status
+                status = progress.status,
+                isAlmostLost = progress.isAlmostLost
             )
         }
         if (progress.status == GameStatus.Won && before.status != GameStatus.Won) {
@@ -79,6 +97,7 @@ class GameViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             val levelNumber = number()
             val isSoundOn = gameRepository.isSoundOn().getOrDefault(true)
+            val skillCounts = gameRepository.getSkillCounts().getOrDefault(emptyMap())
             val levelCount = gameRepository.getLevelCount().getOrDefault(levelNumber)
             _uiState.value = gameRepository.getLevel(levelNumber).fold(
                 onSuccess = { level ->
@@ -91,7 +110,8 @@ class GameViewModel @Inject constructor(
                         isFast = isFast,
                         isSoundOn = isSoundOn,
                         levelCount = levelCount,
-                        status = GameStatus.Playing
+                        status = GameStatus.Playing,
+                        skillCounts = skillCounts
                     )
                 },
                 onFailure = { GameUiState.Error }

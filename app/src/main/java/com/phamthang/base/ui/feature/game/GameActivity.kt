@@ -3,7 +3,10 @@ package com.phamthang.base.ui.feature.game
 import android.media.AudioManager
 import android.view.View
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.doOnLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
@@ -12,6 +15,7 @@ import com.phamthang.base.R
 import com.phamthang.base.ads.AdsHelper
 import com.phamthang.base.base.BaseActivity
 import com.phamthang.base.databinding.ActivityGameBinding
+import com.phamthang.base.databinding.ItemGameSkillBinding
 import com.phamthang.base.dialog.DialogReward
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.tap
@@ -20,7 +24,11 @@ import com.phamthang.base.extention.visibleOrGone
 import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
+import com.phamthang.base.domain.game.Skill
+import com.phamthang.base.domain.game.SkillError
 import com.phamthang.base.ui.feature.game.scene.GameSound
+import com.phamthang.base.ui.feature.game.scene.SkillController
+import com.phamthang.base.ui.feature.game.scene.SkillListener
 import com.phamthang.base.ui.feature.game.scene.SlotController
 import com.phamthang.base.ui.feature.game.scene.SlotListener
 import com.phamthang.base.ui.feature.game.scene.SlotState
@@ -40,10 +48,12 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         supportFragmentManager.findFragmentById(R.id.fcvGame) as GameFragment
     }
     private val slots: SlotController get() = gameFragment.slots
+    private val skills: SkillController get() = gameFragment.skills
 
     private sealed interface Reward {
         data class Slot(val index: Int) : Reward
         data class Skin(val skin: BusSkin) : Reward
+        data class SkillUse(val skill: Skill) : Reward
     }
 
     /** Món đang chờ mở bằng quảng cáo. */
@@ -63,6 +73,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         if (BuildConfig.DEBUG) binding.llInfo.tap { pickLevel() }
         setupReward()
         slots.listener = slotListener
+        setupSkills()
     }
 
     private fun View.tapWithSound(action: () -> Unit) = tap {
@@ -87,6 +98,64 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private val slotListener = object : SlotListener {
         override fun onSlotClick(slot: SlotState) {
             if (!slot.isUnlocked) showReward(Reward.Slot(slot.index), DialogReward.TYPE_DOCK)
+        }
+    }
+
+    // endregion
+
+    // region Skill: sửa logic lượt dùng ở đây
+
+    private val skillViews: Map<Skill, ItemGameSkillBinding> by lazy {
+        mapOf(Skill.REFRESH to binding.skillRefresh, Skill.CLEAR to binding.skillClear, Skill.TOW_TRUCK to binding.skillTow)
+    }
+
+    private fun setupSkills() {
+        setupSkill(Skill.REFRESH, R.drawable.ic_game_skill_refresh, R.string.game_skill_refresh)
+        setupSkill(Skill.CLEAR, R.drawable.ic_game_skill_clear, R.string.game_skill_clear)
+        setupSkill(Skill.TOW_TRUCK, R.drawable.ic_game_skill_tow, R.string.game_skill_tow)
+        binding.root.doOnLayout { gameFragment.bottomInset = it.height - binding.llSkills.top }
+        skills.listener = skillListener
+    }
+
+    private fun setupSkill(skill: Skill, @DrawableRes icon: Int, @StringRes name: Int) {
+        val view = skillViews.getValue(skill)
+        view.ivSkill.setImageResource(icon)
+        view.tvSkill.setText(name)
+        view.root.contentDescription = getString(name)
+        view.root.tapWithSound {
+            val state = viewModel.uiState.value as? GameUiState.Success
+            if (state != null && skill in state.usedSkills) toast(getString(R.string.game_skill_used))
+            else skills.click(skill)
+        }
+    }
+
+    private val skillListener = object : SkillListener {
+        override fun onSkillClick(skill: Skill) {
+            val state = viewModel.uiState.value as? GameUiState.Success ?: return
+            if (state.skillCount(skill) > 0) skills.useSkill(skill)
+            else showReward(Reward.SkillUse(skill), DialogReward.TYPE_SKILL)
+        }
+
+        override fun onSkillUsed(skill: Skill) = viewModel.onSkillUsed(skill)
+
+        override fun onSkillRejected(skill: Skill, error: SkillError) {
+            val message = when (error) {
+                SkillError.GAME_ENDED -> return
+                SkillError.NOTHING_TO_REFRESH -> R.string.game_skill_nothing_to_refresh
+                SkillError.NO_DOCKED_BUS -> R.string.game_skill_no_docked_bus
+                SkillError.WAITING_SLOT_BUSY -> R.string.game_skill_waiting_slot_busy
+            }
+            toast(getString(message))
+        }
+    }
+
+    private fun renderSkills(state: GameUiState.Success) {
+        for ((skill, view) in skillViews) {
+            val count = state.skillCount(skill)
+            view.tvCount.text = if (count > 0) count.toString() else getString(R.string.game_skin_ads)
+            view.root.alpha = if (skill in state.usedSkills) USED_SKILL_ALPHA else 1f
+            val scale = if (state.isAlmostLost && skill !in state.usedSkills) ALERT_SCALE else 1f
+            view.root.animate().scaleX(scale).scaleY(scale).start()
         }
     }
 
@@ -159,6 +228,11 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             when (reward) {
                 is Reward.Slot -> slots.unlockSlot(reward.index)
                 is Reward.Skin -> skinViewModel.unlockSkin(reward.skin)
+                is Reward.SkillUse -> {
+                    // Cộng lượt trước: lỡ không dùng được thì lượt vẫn còn
+                    viewModel.addSkill(reward.skill)
+                    skills.useSkill(reward.skill)
+                }
             }
             resumeIfNoDialog()
         }
@@ -180,8 +254,12 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private fun onRewardNotEarned() {
         isWaitingForAd = false
         resumeIfNoDialog()
-        val isSkin = pendingReward is Reward.Skin
-        toast(getString(if (isSkin) R.string.game_skin_not_unlocked else R.string.game_dock_not_opened))
+        val message = when (pendingReward) {
+            is Reward.Skin -> R.string.game_skin_not_unlocked
+            is Reward.SkillUse -> R.string.game_skill_not_received
+            else -> R.string.game_dock_not_opened
+        }
+        toast(getString(message))
     }
 
     override fun onResume() {
@@ -240,6 +318,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             heart.visibleOrGone(index < state.level.lives)
             heart.setImageResource(if (index < state.livesLeft) R.drawable.ic_game_heart_on else R.drawable.ic_game_heart_off)
         }
+        renderSkills(state)
         when (val status = state.status) {
             GameStatus.Playing -> flResult.visibleOrGone(false)
             GameStatus.Won -> showWon(state.hasNextLevel)
@@ -268,5 +347,12 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         btnResult.text = button
         btnResult.tapWithSound(action)
         flResult.visibleOrGone(true)
+    }
+
+    private companion object {
+        const val USED_SKILL_ALPHA = 0.45f
+
+        /** Skill còn dùng được phóng to khi sắp thua. */
+        const val ALERT_SCALE = 1.15f
     }
 }

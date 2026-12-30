@@ -80,4 +80,13 @@ sealed interface GameEvent {
     data class BusFilled(val bus: Bus) : GameEvent
     data class DockUnlocked(val index: Int) : GameEvent
     data class DockLocked(val index: Int) : GameEvent
+
+    /** Skill REFRESH vừa có tác dụng; [buses] là các xe đổi màu. */
+    data class Refreshed(val buses: List<Bus>) : GameEvent
+
+    /** Skill TOW_TRUCK bắt đầu kéo xe ra ô chờ. */
+    data class Towed(val bus: Bus) : GameEvent
+
+    /** Xe từ ô chờ đã về tới bến. */
+    data class TowedBusReturned(val bus: Bus) : GameEvent
 }

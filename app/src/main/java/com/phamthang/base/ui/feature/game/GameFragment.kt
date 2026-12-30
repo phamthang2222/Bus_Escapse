@@ -9,8 +9,10 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.vibrate
+import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.GameScene
 import com.phamthang.base.ui.feature.game.scene.GameSound
+import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SlotController
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,6 +30,16 @@ class GameFragment : AndroidFragmentApplication() {
     /** Điều khiển và lắng nghe các ô bến. Dùng được ngay, kể cả trước khi sân chơi vẽ xong. */
     val slots = SlotController()
 
+    /** Dùng và lắng nghe ba skill. Dùng được ngay, kể cả trước khi sân chơi vẽ xong. */
+    val skills = SkillController()
+
+    /** Số điểm ảnh ở đáy màn hình bị thanh skill che. */
+    var bottomInset = 0
+        set(value) {
+            field = value
+            scene?.bottomInset = value
+        }
+
     private val _sounds = MutableSharedFlow<GameSound>(
         extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
@@ -36,7 +48,8 @@ class GameFragment : AndroidFragmentApplication() {
     val sounds: SharedFlow<GameSound> = _sounds.asSharedFlow()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val scene = GameScene(slots, _sounds).also { this.scene = it }
+        val scene = GameScene(slots, _sounds, skills).also { this.scene = it }
+        scene.bottomInset = bottomInset
         return initializeForView(scene, createConfig())
     }
 
@@ -57,6 +70,7 @@ class GameFragment : AndroidFragmentApplication() {
         collectLifecycleFlow(viewModel.uiState) { state ->
             if (state !is GameUiState.Success) return@collectLifecycleFlow
             scene.fast = state.isFast
+            scene.hasSkillLeft = state.usedSkills.size < Skill.entries.size
             if (state.attempt != loadedAttempt) {
                 loadedAttempt = state.attempt
                 scene.load(state.level, state.attempt)
@@ -68,6 +82,7 @@ class GameFragment : AndroidFragmentApplication() {
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
         collectLifecycleFlow(scene.crashes) { context?.vibrate() }
         collectLifecycleFlow(slots.events) { slots.dispatch(it) }
+        collectLifecycleFlow(skills.events) { skills.dispatch(it) }
     }
 
     override fun onDestroyView() {

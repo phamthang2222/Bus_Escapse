@@ -10,6 +10,7 @@ import kotlin.math.min
  * - Xe đóng băng chưa chạy được; băng tan khi đã chở đầy đủ số xe.
  * - Vòng tròn quay theo chiều kim đồng hồ. Hàng khách đi ngang cửa ở đáy vòng sẽ lên xe cùng màu đang đậu.
  * - Chỗ trống trong vòng được khách từ hai đường chờ vào lấp.
+ * - Ba skill trong [Skill]: đổi màu xe, lấp đầy xe đang đậu, kéo một xe ra ô chờ.
  * - Thắng: mọi xe đã rời đi và mọi khách đã được chở.
  * - Thua: đâm hết số tim của màn, hoặc không xe nào ra bến được nữa mà khách trong vòng cũng không lên được xe.
  */
@@ -46,6 +47,12 @@ class GameEngine(private val level: Level) {
 
     private val events = ArrayList<GameEvent>()
     private var stuckTime = 0f
+
+    /** Số giây kẹt liên tục trước khi thua. */
+    var stuckDelay = STUCK_DELAY
+
+    /** Đã kẹt và sắp thua nếu người chơi không mở thêm bến hay dùng skill. */
+    val isAlmostLost: Boolean get() = status == GameStatus.Playing && stuckTime >= STUCK_WARNING
     private var nextOrder = 0
     private val tmp = Vec()
 
@@ -87,7 +94,9 @@ class GameEngine(private val level: Level) {
     }
 
     fun tapBus(bus: Bus) {
-        if (status != GameStatus.Playing || bus.state != BusState.PARKED) return
+        if (status != GameStatus.Playing) return
+        if (bus.state == BusState.WAITING) returnFromWaitingSlot(bus)
+        if (bus.state != BusState.PARKED) return
         if (iceLeft(bus) > 0) {
             bus.shake = 1f
             events += GameEvent.StillFrozen(bus)
@@ -101,12 +110,7 @@ class GameEngine(private val level: Level) {
             bus.crashTime = 0f
             return
         }
-        val dock = docks.indices.firstOrNull { unlocked[it] && docks[it] == null }
-        if (dock == null) {
-            bus.shake = 1f
-            events += GameEvent.DocksFull(bus)
-            return
-        }
+        val dock = freeDock(bus) ?: return
         docks[dock] = bus
         bus.dock = dock
         bus.state = BusState.ARRIVING
@@ -116,6 +120,16 @@ class GameEngine(private val level: Level) {
         bus.order = nextOrder++
         events += GameEvent.Launched(bus)
         leaveLot(bus)
+    }
+
+    /** Ô bến trống đầu tiên; hết ô thì [bus] rung lên báo không chạy được. */
+    private fun freeDock(bus: Bus): Int? {
+        val dock = docks.indices.firstOrNull { unlocked[it] && docks[it] == null }
+        if (dock == null) {
+            bus.shake = 1f
+            events += GameEvent.DocksFull(bus)
+        }
+        return dock
     }
 
     private fun leaveLot(bus: Bus) {
@@ -134,10 +148,10 @@ class GameEngine(private val level: Level) {
     fun countdown(fence: Fence) = (fence.openAfter - departed).coerceAtLeast(0)
 
     /** Số xe còn phải chở đầy trước khi [bus] tan băng; 0 là chạy được. */
-    fun iceLeft(bus: Bus) = (bus.spec.frozenFor - filled).coerceAtLeast(0)
+    fun iceLeft(bus: Bus) = if (bus.isInLot) (bus.spec.frozenFor - filled).coerceAtLeast(0) else 0
 
     fun isColorHidden(bus: Bus) =
-        bus.spec.isHidden && (bus.state == BusState.PARKED || bus.state == BusState.CRASHING) && isBlocked(bus)
+        bus.spec.isHidden && bus.isInLot && isBlocked(bus)
 
     /** Xe bị xe khác hoặc rào chắn trước mặt. Không tính băng. */
     fun isBlocked(bus: Bus): Boolean {
@@ -154,7 +168,7 @@ class GameEngine(private val level: Level) {
             bus.parkX + forwardX(bus.parkAngle) * MAX_LOT_TRAVEL / 2, bus.parkZ + forwardZ(bus.parkAngle) * MAX_LOT_TRAVEL / 2,
             bus.parkAngle, Layout.BUS_WIDTH / 2, bus.size.length / 2 + MAX_LOT_TRAVEL / 2 + HIT_STEP
         )
-        val others = buses.filter { it !== bus && (it.state == BusState.PARKED || it.state == BusState.CRASHING) }
+        val others = buses.filter { it !== bus && it.isInLot }
             .map { it to it.parkedBox() }
             .filter { (_, box) -> box.overlaps(sweep) }
         val closed = level.fences.filter { !isOpen(it) && it.box.overlaps(sweep) }
@@ -220,6 +234,7 @@ class GameEngine(private val level: Level) {
 
     private fun step(dt: Float) {
         for (bus in buses) updateBus(bus, dt)
+        updateTowTruck(dt)
         for (side in 0..1) queueLag[side] = (queueLag[side] - QUEUE_SPEED * dt).coerceAtLeast(0f)
         rotateRing(dt)
         updateWalkers(dt)
@@ -275,6 +290,8 @@ class GameEngine(private val level: Level) {
      */
     private fun mustWait(bus: Bus, dt: Float): Boolean {
         val ahead = bus.box(LOOK_AHEAD)
+        // Nhường hẳn làn đường cho xe kéo, trừ khi đã ở trong đó
+        if (towTruck.laneZone()?.let { it.overlaps(ahead) && !it.overlaps(bus.box()) } == true) return true
         val blocked = buses.any { other ->
             when {
                 other === bus -> false
@@ -304,6 +321,10 @@ class GameEngine(private val level: Level) {
         bus.state = BusState.DOCKED
         bus.speed = 0f
         bus.bounce = 1f
+        if (bus.isComingBack) {
+            bus.isComingBack = false
+            events += GameEvent.TowedBusReturned(bus)
+        }
     }
 
     private fun updateLeaving(bus: Bus, dt: Float) {
@@ -311,6 +332,7 @@ class GameEngine(private val level: Level) {
         if (bus.crashTime < FILLED_PAUSE) return
         val path = bus.path ?: return
         if (bus.reversing) {
+            if (bus.travelled == path.length && towTruck.laneZone()?.overlaps(reverseZone(bus)) == true) return
             if (bus.travelled == path.length && bus.waited < MAX_WAIT) {
                 val zone = reverseZone(bus)
                 if (buses.any { it !== bus && it.isMoving && (it.box().overlaps(zone) || reversesFirst(it, bus, zone)) }) {
@@ -371,13 +393,128 @@ class GameEngine(private val level: Level) {
         if (status != GameStatus.Playing) return
         val bus = buses.filter { it.state == BusState.DOCKED && it.color == row.color && it.freeSeats > 0 }
             .minByOrNull { it.order } ?: return
+        ring[slot] = null
+        send(bus) { seat -> Layout.ringPoint(Layout.DOOR_ANGLE, seat, tmp) }
+    }
+
+    /** Cho một hàng khách chạy ra xe. [placeSeat] đặt [tmp] vào chỗ đang đứng của từng người. */
+    private inline fun send(bus: Bus, delay: Float = 0f, placeSeat: (Int) -> Unit) {
         bus.reserved += Layout.ROW_SIZE
         for (seat in 0 until Layout.ROW_SIZE) {
-            Layout.ringPoint(Layout.DOOR_ANGLE, seat, tmp)
-            walkers += Walker(row.color, bus, tmp.x, tmp.z, (Layout.ROW_SIZE - 1 - seat) * 0.06f)
+            placeSeat(seat)
+            walkers += Walker(bus.color, bus, tmp.x, tmp.z, delay + (Layout.ROW_SIZE - 1 - seat) * 0.06f)
         }
-        ring[slot] = null
     }
+
+    // region Skill
+
+    val towTruck = TowTruck()
+
+    /** Lý do chưa dùng được [skill] lúc này, hoặc null khi dùng được. */
+    fun skillError(skill: Skill): SkillError? = when {
+        status != GameStatus.Playing -> SkillError.GAME_ENDED
+        skill == Skill.REFRESH -> SkillError.NOTHING_TO_REFRESH.takeIf { refreshPlan().isEmpty }
+        skill == Skill.TOW_TRUCK && towTruck.bus != null -> SkillError.WAITING_SLOT_BUSY
+        else -> SkillError.NO_DOCKED_BUS.takeIf { busesWithSeats().isEmpty() }
+    }
+
+    /** Dùng [skill] ngay. Trả về lý do khi không dùng được, null khi đã có tác dụng. */
+    fun useSkill(skill: Skill): SkillError? {
+        skillError(skill)?.let { return it }
+        when (skill) {
+            Skill.REFRESH -> refresh()
+            Skill.CLEAR -> clearDocks()
+            Skill.TOW_TRUCK -> tow()
+        }
+        return null
+    }
+
+    private fun refresh() {
+        val plan = refreshPlan()
+        plan.colors.forEach { (bus, color) -> bus.color = color }
+        for (swap in plan.swaps) {
+            val row = ring[swap.slot] ?: continue
+            ring[swap.slot] = RingRow(queues[swap.side][swap.row], row.side).also { it.entered = row.entered }
+            queues[swap.side][swap.row] = row.color
+        }
+        events += GameEvent.Refreshed(plan.colors.keys.toList())
+    }
+
+    /** Xe đang đậu được phục vụ trước, rồi tới xe có đường trống. */
+    private fun refreshPlan(): RefreshPlan {
+        val targets = busesWithSeats() +
+            buses.filter { it.isInLot }.sortedBy { if (iceLeft(it) == 0 && !isBlocked(it)) 0 else 1 }
+        return RefreshPlan.create(targets, { it.state != BusState.CRASHING && it.reserved == 0 }, ring, queues.asList())
+    }
+
+    private fun busesWithSeats() = docks.filterNotNull().filter { it.state == BusState.DOCKED && it.freeSeats > 0 }
+
+    /** Lấy khách cùng màu trong vòng tròn trước, rồi tới hai đường chờ, cho tới khi đầy mọi xe đang đậu. */
+    private fun clearDocks() {
+        var rows = 0
+        for (bus in busesWithSeats()) {
+            while (bus.freeSeats > 0) {
+                val delay = rows++ * CLEAR_ROW_DELAY
+                if (!sendFromRing(bus, delay) && !sendFromQueue(bus, delay)) break
+            }
+        }
+    }
+
+    private fun sendFromRing(bus: Bus, delay: Float): Boolean {
+        val slot = ring.indexOfFirst { it?.color == bus.color }
+        if (slot < 0) return false
+        ring[slot] = null
+        send(bus, delay) { seat -> Layout.ringPoint(slotAngle(slot), seat, tmp) }
+        return true
+    }
+
+    private fun sendFromQueue(bus: Bus, delay: Float): Boolean {
+        val side = queues.indices.filter { bus.color in queues[it] }.minByOrNull { queues[it].indexOf(bus.color) } ?: return false
+        val row = queues[side].indexOf(bus.color)
+        queues[side].removeAt(row)
+        send(bus, delay) { seat -> Layout.queuePoint(if (side == 0) -1 else 1, row.toFloat(), seat, tmp) }
+        return true
+    }
+
+    /** Kéo xe đang có ít khách cùng màu trong vòng nhất. */
+    private fun tow() {
+        val bus = busesWithSeats().minByOrNull { bus -> ring.count { it?.color == bus.color } } ?: return
+        towTruck.start(bus, towTruck.pathToDock(bus, dockEntryX(bus.dock), bus.dock))
+        events += GameEvent.Towed(bus)
+    }
+
+    private fun updateTowTruck(dt: Float) {
+        val bus = towTruck.bus ?: return
+        towTruck.update(
+            dt,
+            isLaneFree = { towTruck.laneZone()?.let { zone -> buses.none { it.isMoving && it.box().overlaps(zone) } } ?: true },
+            isBoarding = { walkers.any { it.bus === bus } }
+        )
+        if (bus.state == BusState.RETURNING) {
+            if (!towTruck.isBackedOut) return
+            bus.state = BusState.ARRIVING
+            bus.path = towTruck.pathToDock(bus, dockEntryX(bus.dock), bus.dock)
+            bus.travelled = 0f
+            bus.speed = 0f
+            towTruck.release()
+        } else if (bus.dock >= 0 && towTruck.hasLeftDock) {
+            docks[bus.dock] = null
+            bus.dock = -1
+        }
+    }
+
+    private fun returnFromWaitingSlot(bus: Bus) {
+        val dock = freeDock(bus) ?: return
+        docks[dock] = bus
+        bus.dock = dock
+        bus.state = BusState.RETURNING
+        bus.isComingBack = true
+        bus.order = nextOrder++
+        towTruck.backOut()
+        events += GameEvent.Launched(bus)
+    }
+
+    // endregion
 
     private fun updateWalkers(dt: Float) {
         val it = walkers.iterator()
@@ -416,7 +553,7 @@ class GameEngine(private val level: Level) {
             return
         }
         stuckTime = if (isStuck()) stuckTime + dt else 0f
-        if (stuckTime >= STUCK_DELAY) status = GameStatus.Lost(LoseReason.DOCKS_STUCK)
+        if (stuckTime >= stuckDelay) status = GameStatus.Lost(LoseReason.DOCKS_STUCK)
     }
 
     /**
@@ -433,7 +570,7 @@ class GameEngine(private val level: Level) {
 
     private fun canLeaveLot(bus: Bus) = when (bus.state) {
         BusState.PARKED -> iceLeft(bus) == 0 && !isBlocked(bus)
-        BusState.CRASHING -> true
+        BusState.CRASHING, BusState.TOWED, BusState.WAITING -> true
         else -> false
     }
 
@@ -451,6 +588,8 @@ class GameEngine(private val level: Level) {
         private const val CRASH_RETURN = 0.25f
         private const val FILLED_PAUSE = 0.35f
         private const val STUCK_DELAY = 1.5f
+        private const val STUCK_WARNING = 0.5f
+        private const val CLEAR_ROW_DELAY = 0.04f
         private const val MAX_LOT_TRAVEL = 60f
         private const val HIT_STEP = 0.1f
         private const val REVERSE_ROOM = 9f

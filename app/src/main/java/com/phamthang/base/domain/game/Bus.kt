@@ -1,9 +1,15 @@
 package com.phamthang.base.domain.game
 
-enum class BusState { PARKED, CRASHING, ARRIVING, DOCKED, LEAVING, GONE }
+/**
+ * [TOWED]: đang bị kéo từ bến ra ô chờ. [WAITING]: nằm ở ô chờ. [RETURNING]: đang lùi khỏi ô chờ để chạy về bến.
+ */
+enum class BusState { PARKED, CRASHING, ARRIVING, DOCKED, TOWED, WAITING, RETURNING, LEAVING, GONE }
 
 class Bus(val id: Int, val spec: BusSpec) {
-    val color: BusColor get() = spec.color
+
+    /** Màu hiện tại; skill REFRESH có thể đổi khác màu ban đầu. */
+    var color = spec.color
+        internal set
     val size: BusSize get() = spec.size
     var angle = spec.angle
     var x = spec.x
@@ -44,6 +50,12 @@ class Bus(val id: Int, val spec: BusSpec) {
     internal var reversing = false
     internal var waited = 0f
     internal var order = 0
+
+    /** Đang trên đường từ ô chờ về bến. */
+    internal var isComingBack = false
+
+    /** Còn chiếm chỗ trong bãi. */
+    internal val isInLot: Boolean get() = state == BusState.PARKED || state == BusState.CRASHING
 
     internal val isMoving: Boolean get() = state == BusState.ARRIVING || state == BusState.LEAVING
 

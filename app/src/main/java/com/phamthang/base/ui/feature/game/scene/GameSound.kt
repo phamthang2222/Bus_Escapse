@@ -27,6 +27,8 @@ val BusSkin.launchSound: GameSound
 /** Âm thanh của một sự kiện trong sân chơi, hoặc null khi sự kiện không có tiếng. */
 internal fun GameEvent.toSound(skin: BusSkin): GameSound? = when (this) {
     is GameEvent.Launched -> skin.launchSound
+    is GameEvent.Towed -> GameSound.LAUNCH_HEAVY
+    is GameEvent.Refreshed -> GameSound.SKIN_SELECT
     is GameEvent.Crashed -> GameSound.CRASH
     is GameEvent.DocksFull -> GameSound.BLOCKED
     is GameEvent.Boarded -> GameSound.BOARD
@@ -35,5 +37,5 @@ internal fun GameEvent.toSound(skin: BusSkin): GameSound? = when (this) {
     is GameEvent.FenceOpened -> GameSound.FENCE_OPEN
     is GameEvent.StillFrozen -> GameSound.ICE_KNOCK
     is GameEvent.Thawed -> GameSound.ICE_BREAK
-    is GameEvent.DockLocked -> null
+    is GameEvent.DockLocked, is GameEvent.TowedBusReturned -> null
 }
