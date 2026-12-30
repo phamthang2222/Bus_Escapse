@@ -7,6 +7,7 @@ import com.phamthang.base.ui.feature.game.GameViewModel
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.LoseReason
+import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.SceneProgress
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -36,6 +37,8 @@ class GameViewModelTest {
         coEvery { repository.saveCurrentLevel(any()) } returns Result.success(Unit)
         coEvery { repository.isSoundOn() } returns Result.success(true)
         coEvery { repository.setSoundOn(any()) } returns Result.success(Unit)
+        coEvery { repository.getSkillCounts() } returns Result.success(Skill.entries.associateWith { 1 })
+        coEvery { repository.saveSkillCount(any(), any()) } returns Result.success(Unit)
         coEvery { repository.getLevel(any()) } answers { Result.success(TestLevels.all[firstArg<Int>() - 1]) }
     }
 
@@ -163,5 +166,40 @@ class GameViewModelTest {
         viewModel.restart()
         advanceUntilIdle()
         assertEquals(false, viewModel.success.isSoundOn)
+    }
+
+    @Test
+    fun `dung skill thi tru mot luot va luu lai`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.success.skillCount(Skill.CLEAR))
+
+        viewModel.onSkillUsed(Skill.CLEAR)
+        advanceUntilIdle()
+        assertEquals(0, viewModel.success.skillCount(Skill.CLEAR))
+        assertEquals(1, viewModel.success.skillCount(Skill.TOW_TRUCK))
+        assertEquals(setOf(Skill.CLEAR), viewModel.success.usedSkills)
+        coVerify { repository.saveSkillCount(Skill.CLEAR, 0) }
+    }
+
+    @Test
+    fun `xem quang cao thi them mot luot`() = runTest {
+        coEvery { repository.getSkillCounts() } returns Result.success(emptyMap())
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.addSkill(Skill.REFRESH)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.success.skillCount(Skill.REFRESH))
+        coVerify { repository.saveSkillCount(Skill.REFRESH, 1) }
+    }
+
+    @Test
+    fun `choi lai thi moi skill dung duoc lan nua`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.onSkillUsed(Skill.REFRESH)
+        viewModel.restart()
+        advanceUntilIdle()
+        assertTrue(viewModel.success.usedSkills.isEmpty())
     }
 }

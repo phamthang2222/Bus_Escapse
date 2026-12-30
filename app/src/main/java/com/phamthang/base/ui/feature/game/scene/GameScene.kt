@@ -28,19 +28,22 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.tan
 
 /** Tiến trình ván chơi mà màn hình cần biết. [attempt] cho biết số liệu thuộc lượt chơi nào. */
 data class SceneProgress(
     val attempt: Int,
     val crashes: Int,
     val passengersLeft: Int,
-    val status: GameStatus
+    val status: GameStatus,
+    val isAlmostLost: Boolean = false
 )
 
-/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast], [skin] và [slots] dùng được từ luồng giao diện. */
+/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast], [skin], [slots] và [skills] dùng được từ luồng giao diện. */
 class GameScene(
     private val slots: SlotController = SlotController(),
-    private val sounds: MutableSharedFlow<GameSound> = MutableSharedFlow()
+    private val sounds: MutableSharedFlow<GameSound> = MutableSharedFlow(),
+    private val skills: SkillController = SkillController()
 ) : ApplicationAdapter() {
     private val _progress = MutableStateFlow<SceneProgress?>(null)
     val progress: StateFlow<SceneProgress?> = _progress.asStateFlow()
@@ -58,6 +61,15 @@ class GameScene(
     var skin = BusSkin.CLASSIC
     private var loadedSkin = BusSkin.CLASSIC
 
+    /** Còn skill để cứu ván không. Còn thì khi kẹt sẽ chờ lâu hơn trước khi thua. */
+    @Volatile
+    var hasSkillLeft = false
+
+    /** Số điểm ảnh ở đáy màn hình bị thanh skill che; bãi xe được đẩy lên khỏi phần này. */
+    @Volatile
+    var bottomInset = 0
+    private var loadedInset = 0
+
     private class Request(val level: Level, val attempt: Int)
 
     @Volatile
@@ -71,6 +83,8 @@ class GameScene(
     private lateinit var ground: Batch
     private lateinit var openDocks: Batch
     private lateinit var lockedDocks: Batch
+    private lateinit var waitingSlot: Batch
+    private lateinit var towTruck: Batch
     private lateinit var people: Batch
     private lateinit var busBatches: Map<BusSize, Batch>
     private lateinit var particles: Batch
@@ -86,6 +100,7 @@ class GameScene(
     private val cameraHome = Vector3()
     private val corner = Vector3()
     private var pixelsPerUnit = 1f
+    private var rightEdge = 0f
     private var time = 0f
     private var cameraShake = 0f
 
@@ -102,6 +117,8 @@ class GameScene(
         ground = Batch(Models.ground(), 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
         openDocks = Batch(Models.openDock(), Layout.DOCK_COUNT)
         lockedDocks = Batch(Models.lockedDock(), Layout.DOCK_COUNT)
+        waitingSlot = Batch(Models.waitingSlot(), 1)
+        towTruck = Batch(Models.towTruck(), 1)
         people = Batch(Models.person(), Batch.MAX_COPIES)
         busBatches = buildBuses(skin)
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
@@ -126,36 +143,48 @@ class GameScene(
     /** Lùi camera vừa đủ để thấy trọn đường chờ, bến và bãi xe ở mọi tỉ lệ màn hình. */
     override fun resize(width: Int, height: Int) {
         if (width == 0 || height == 0) return
+        loadedInset = bottomInset
+        val covered = 2f * loadedInset / height
         camera.viewportWidth = width.toFloat()
         camera.viewportHeight = height.toFloat()
         var near = 40f
         var far = 600f
         repeat(24) {
             val middle = (near + far) / 2
-            placeCamera(middle)
-            if (seesWholeBoard()) far = middle else near = middle
+            placeCamera(middle, covered)
+            if (seesWholeBoard(covered)) far = middle else near = middle
         }
-        placeCamera(far)
+        placeCamera(far, covered)
         cameraHome.set(camera.position)
         val left = camera.project(corner.set(0f, 0f, Layout.DOCK_Z)).x
+        rightEdge = findRightEdge(width.toFloat())
         pixelsPerUnit = camera.project(corner.set(1f, 0f, Layout.DOCK_Z)).x - left
         labels.resize(width, height)
         badges.resize(width, height)
     }
 
-    private fun placeCamera(distance: Float) {
+    /** Mép phải màn hình ở hàng ô bến, tính ở lưng chừng thân xe. */
+    private fun findRightEdge(width: Float): Float {
+        val left = camera.project(corner.set(0f, BUS_TAP_HEIGHT, Layout.DOCK_Z)).x
+        val unit = camera.project(corner.set(1f, BUS_TAP_HEIGHT, Layout.DOCK_Z)).x - left
+        return (width - left) / unit
+    }
+
+    /** [covered] là phần đáy màn hình bị che, trên thang -1..1 của màn hình. */
+    private fun placeCamera(distance: Float, covered: Float) {
         val tilt = CAMERA_TILT * MathUtils.degreesToRadians
-        camera.position.set(0f, distance * cos(tilt), CENTER_Z + distance * sin(tilt))
+        val center = CENTER_Z + distance * tan(FIELD_OF_VIEW / 2 * MathUtils.degreesToRadians) * covered / 2
+        camera.position.set(0f, distance * cos(tilt), center + distance * sin(tilt))
         camera.up.set(0f, 0f, -1f)
-        camera.lookAt(0f, 0f, CENTER_Z)
+        camera.lookAt(0f, 0f, center)
         camera.near = distance * 0.5f
         camera.far = distance * 2f
         camera.update()
     }
 
-    private fun seesWholeBoard(): Boolean = BOARD_CORNERS.all { (x, z) ->
+    private fun seesWholeBoard(covered: Float): Boolean = BOARD_CORNERS.all { (x, z) ->
         corner.set(x, 0f, z).prj(camera.combined)
-        corner.x in -1f..1f && corner.y in -1f..1f
+        corner.x in -1f..1f && corner.y in -1f + covered..1f
     }
 
     private fun tap(screenX: Float, screenY: Float) {
@@ -180,6 +209,11 @@ class GameScene(
         }
         val roadX = groundX(0f)
         if (groundZ(0f) in Layout.DOCK_Z - 4f..Layout.DOCK_Z + 4f) {
+            val towed = engine.towTruck.bus
+            if (towed != null && roadX > engine.towTruck.noseX - WAITING_TAP_MARGIN) {
+                engine.tapBus(towed)
+                return
+            }
             for (i in 0 until Layout.DOCK_COUNT) {
                 if (roadX in Layout.dockX(i) - Layout.DOCK_GAP / 2..Layout.dockX(i) + Layout.DOCK_GAP / 2) clickSlot(engine, i)
             }
@@ -194,10 +228,12 @@ class GameScene(
         request?.let {
             request = null
             engine = GameEngine(it.level).also(slots::onLevelLoaded)
+            skills.onLevelLoaded()
             attempt = it.attempt
             effects.clear()
             cameraShake = 0f
         }
+        if (bottomInset != loadedInset) resize(Gdx.graphics.width, Gdx.graphics.height)
         val wantedSkin = skin
         if (wantedSkin != loadedSkin) {
             busBatches.values.forEach(Batch::dispose)
@@ -208,11 +244,17 @@ class GameScene(
         val engine = engine
         if (engine != null) {
             slots.runCommands(engine)
+            skills.runCommands(engine)
+            engine.towTruck.rightEdge = rightEdge
+            // Tính theo giờ thật, không theo tốc độ x2
+            engine.stuckDelay = (if (hasSkillLeft) STUCK_DELAY_WITH_SKILL else STUCK_DELAY) * if (fast) 2f else 1f
             val before = engine.status
             if (!slots.isPaused) engine.update(dt)
             engine.drainEvents(::onEvent)
             if (before == GameStatus.Playing) playResult(engine.status)
-            _progress.value = SceneProgress(attempt, engine.crashes, engine.passengersLeft, engine.status)
+            _progress.value = SceneProgress(
+                attempt, engine.crashes, engine.passengersLeft, engine.status, engine.isAlmostLost
+            )
         }
         effects.update(dt)
         cameraShake = (cameraShake - dt * 3f).coerceAtLeast(0f)
@@ -229,9 +271,12 @@ class GameScene(
 
     private fun onEvent(event: GameEvent) {
         slots.onGameEvent(event)
+        skills.onGameEvent(event)
         event.toSound(loadedSkin)?.let(sounds::tryEmit)
         when (event) {
             is GameEvent.Launched -> effects.smoke(event.bus.x, event.bus.z, 8)
+            is GameEvent.TowedBusReturned -> effects.smoke(event.bus.x, event.bus.z, 6)
+            is GameEvent.Refreshed -> event.buses.forEach { effects.confetti(it.x, it.z, 5) }
             is GameEvent.Crashed -> {
                 val other = event.other
                 if (other != null) effects.crash((event.bus.x + other.x) / 2, (event.bus.z + other.z) / 2)
@@ -247,7 +292,7 @@ class GameScene(
                 effects.confetti(event.fence.x, event.fence.z, 14)
             }
             is GameEvent.Thawed -> effects.smoke(event.bus.x, event.bus.z, 14)
-            is GameEvent.DocksFull, is GameEvent.StillFrozen, is GameEvent.Boarded -> Unit
+            is GameEvent.Towed, is GameEvent.DocksFull, is GameEvent.StillFrozen, is GameEvent.Boarded -> Unit
         }
     }
 
@@ -264,8 +309,10 @@ class GameScene(
         shader.drawGround(ground)
         if (engine == null) return
         collectDocks(engine)
+        collectTowing(engine)
         shader.drawGround(openDocks)
         shader.drawGround(lockedDocks)
+        shader.drawGround(waitingSlot)
 
         collectPeople(engine)
         collectBuses(engine)
@@ -276,11 +323,13 @@ class GameScene(
         shader.beginShadows()
         shader.drawShadow(people)
         busBatches.values.forEach(shader::drawShadow)
+        shader.drawShadow(towTruck)
         shader.drawShadow(keyFences)
         shader.drawShadow(countdownFences)
         shader.endShadows()
         busBatches.values.forEach { shader.drawSolid(it, 0.07f) }
         iceBatches.values.forEach { shader.drawSolid(it, 0.05f) }
+        shader.drawSolid(towTruck, 0.07f)
         shader.drawSolid(keyFences, 0.07f)
         shader.drawSolid(countdownFences, 0.07f)
         shader.drawSolid(people, 0.075f)
@@ -294,6 +343,9 @@ class GameScene(
 
         labels.begin()
         for (bus in engine.buses) {
+            if (bus.state == BusState.WAITING) {
+                labels.drawSeats(camera, bus, rightEdge - WAITING_LABEL_INSET, Layout.DOCK_Z - WAITING_LABEL_OFFSET, pixelsPerUnit)
+            }
             if (bus.state == BusState.DOCKED) {
                 labels.drawSeats(camera, bus, Layout.dockX(bus.dock) + 1.5f, Layout.DOCK_Z + LABEL_OFFSET, pixelsPerUnit)
             }
@@ -342,6 +394,17 @@ class GameScene(
             val batch = if (engine.isDockUnlocked(i)) openDocks else lockedDocks
             batch.add(Layout.dockX(i), 0f, Layout.DOCK_Z, Layout.DOCK_ANGLE * Layout.DEG, 1f, 1f, 1f)
         }
+    }
+
+    /** Ô chờ chỉ hiện khi có xe đang nằm hoặc đang được kéo tới. */
+    private fun collectTowing(engine: GameEngine) {
+        waitingSlot.clear()
+        towTruck.clear()
+        val truck = engine.towTruck
+        if (truck.bus == null) return
+        val center = truck.noseX - WAITING_SLOT_GAP + Models.WAITING_SLOT_HALF
+        waitingSlot.add(center, 0f, Layout.DOCK_Z, -90f * Layout.DEG, 1f, 1f, 1f)
+        if (truck.isVisible) towTruck.add(truck.x, 0f, truck.z, truck.angle * Layout.DEG, 1f, 1f, 1f)
     }
 
     private fun collectBuses(engine: GameEngine) {
@@ -418,7 +481,7 @@ class GameScene(
         shader.dispose()
         labels.dispose()
         badges.dispose()
-        listOf(ground, openDocks, lockedDocks, people, particles, keyFences, countdownFences).forEach(Batch::dispose)
+        listOf(ground, openDocks, lockedDocks, waitingSlot, towTruck, people, particles, keyFences, countdownFences).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
         iceBatches.values.forEach(Batch::dispose)
     }
@@ -433,6 +496,14 @@ class GameScene(
         const val ROOF_HEIGHT = 3.3f
         const val FENCE_HEIGHT = 1.9f
         const val MARK_FROM_TAIL = 1.05f
+        const val WAITING_TAP_MARGIN = 1f
+        const val WAITING_SLOT_GAP = 0.4f
+        const val WAITING_LABEL_INSET = 1.9f
+        const val WAITING_LABEL_OFFSET = 3.9f
+
+        /** Số giây kẹt trước khi thua; còn skill thì chờ lâu hơn cho kịp bấm. */
+        const val STUCK_DELAY = 1.5f
+        const val STUCK_DELAY_WITH_SKILL = 6f
 
         /** Màu xám của xe giấu màu. */
         const val HIDDEN_R = 0.62f

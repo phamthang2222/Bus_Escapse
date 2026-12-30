@@ -19,6 +19,10 @@ class SharePrefApp @Inject constructor(
         const val GAME_SKIN = "GAME_SKIN"
         const val GAME_SKINS_UNLOCKED = "GAME_SKINS_UNLOCKED"
         const val GAME_SOUND_ON = "GAME_SOUND_ON"
+        const val GAME_SKILL_COUNT = "GAME_SKILL_COUNT_"
+
+        /** Số lượt tặng sẵn của mỗi skill. */
+        const val FREE_SKILL_COUNT = 1
 
     }
 
@@ -67,4 +71,9 @@ class SharePrefApp @Inject constructor(
     var isGameSoundOn : Boolean
         get() = sharePref.getBoolean(GAME_SOUND_ON, true)
         set(value) = sharePref.edit { putBoolean(GAME_SOUND_ON, value) }
+
+    // Số lượt còn lại của một skill, lưu theo tên trong Skill
+    fun getGameSkillCount(name: String): Int = sharePref.getInt(GAME_SKILL_COUNT + name, FREE_SKILL_COUNT)
+
+    fun setGameSkillCount(name: String, count: Int) = sharePref.edit { putInt(GAME_SKILL_COUNT + name, count) }
 }

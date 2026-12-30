@@ -78,7 +78,7 @@ class Path(corners: List<Vec>, cornerRadius: Float = 3.2f) {
         pointAt(s - axle, rear)
         bus.x = (front.x + rear.x) / 2f
         bus.z = (front.z + rear.z) / 2f
-        bus.angle = atan2(front.x - rear.x, -(front.z - rear.z)) / Layout.DEG
+        bus.angle = headingOf(front.x - rear.x, front.z - rear.z)
     }
 
     private val front = Vec()
@@ -88,3 +88,6 @@ class Path(corners: List<Vec>, cornerRadius: Float = 3.2f) {
         const val CORNER_STEPS = 8
     }
 }
+
+/** Góc của hướng (dx, dz): 0 = lên, 90 = phải. */
+internal fun headingOf(dx: Float, dz: Float) = atan2(dx, -dz) / Layout.DEG

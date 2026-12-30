@@ -2,6 +2,7 @@ package com.phamthang.base.ui.feature.game.scene
 
 import com.badlogic.gdx.math.MathUtils.PI
 import com.phamthang.base.domain.game.Layout
+import com.phamthang.base.domain.game.TowTruck
 import com.phamthang.base.domain.game.forwardX
 import com.phamthang.base.domain.game.forwardZ
 
@@ -10,6 +11,9 @@ internal object Models {
     private const val GLASS = "2B3350"
     private const val ROAD = "6C6A7E"
     private const val FENCE_STRIPES = 6
+
+    /** Nửa chiều dài ô chờ; dài hơn mọi xe nên đuôi ô luôn nằm ngoài màn hình. */
+    const val WAITING_SLOT_HALF = 9f
 
     fun person() = MeshBuilder().apply {
         paint(0.8f)
@@ -143,6 +147,34 @@ internal object Models {
         solid("55546A").rect(-1.75f, -3.2f, 1.75f, 3.2f)
         solid("FFFFFF")
         dashes(1.75f, 3.2f)
+    }
+
+    /** Ô chờ của skill kéo xe, viền vàng; nằm ngang, đầu quay sang trái. */
+    fun waitingSlot() = MeshBuilder().apply {
+        solid("7A788F").rect(-1.95f, -WAITING_SLOT_HALF, 1.95f, WAITING_SLOT_HALF)
+        solid("FFC83D")
+        dashes(1.95f, WAITING_SLOT_HALF)
+    }
+
+    /** Xe kéo màu trắng để không lẫn với màu xe nào, đuôi có cần cẩu và móc. */
+    fun towTruck() = MeshBuilder().apply {
+        val half = TowTruck.LENGTH / 2
+        val w = 2.6f
+        solid("33364A").roundedBox(0f, 0.6f, 0f, w - 0.1f, 0.5f, TowTruck.LENGTH - 0.1f, 0.15f, 1)
+        // Đầu xe, kính, thùng sau
+        solid("F4F6FC").roundedBox(0f, 1.35f, -half + 1.1f, w, 1.3f, 2.1f, 0.34f)
+        solid(GLASS).roundedBox(0f, 2.15f, -half + 1.25f, w - 0.15f, 0.95f, 1.6f, 0.28f)
+        solid("FFFFFF").roundedBox(0f, 2.7f, -half + 1.3f, w - 0.1f, 0.4f, 1.6f, 0.18f)
+        solid("F4F6FC").roundedBox(0f, 1.15f, 1.1f, w, 0.6f, 2.3f, 0.16f, 1)
+        // Đèn quay, cần cẩu, móc
+        solid("FF8A1F").roundedBox(0f, 3.02f, -half + 1.3f, 1.5f, 0.3f, 0.45f, 0.12f, 1)
+        solid("F2473C").roundedBox(0f, 1.95f, 0.5f, 0.6f, 1.2f, 0.6f, 0.12f, 1)
+        roundedBox(0f, 2.55f, 1.45f, 0.5f, 0.35f, 2.4f, 0.12f, 1)
+        solid("454960").roundedBox(0f, 1.8f, half + 0.2f, 0.2f, 1.3f, 0.2f, 0.06f, 1)
+        for (side in intArrayOf(-1, 1)) {
+            solid("FFF6C8").roundedBox(side * (w / 2 - 0.45f), 1.15f, -half, 0.5f, 0.34f, 0.2f, 0.09f, 1)
+            for (z in floatArrayOf(-half + 1f, half - 0.9f)) solid("22242F").wheel(side * (w / 2 - 0.08f), 0.55f, z, 0.55f, 0.42f)
+        }
     }
 
     fun lockedDock() = MeshBuilder().apply {

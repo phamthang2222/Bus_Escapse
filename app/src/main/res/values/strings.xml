@@ -89,6 +89,16 @@
     <string name="game_skin_reward_title">Unlock this skin</string>
     <string name="game_skin_reward_content">Watch an ad to keep this skin forever.</string>
     <string name="game_skin_not_unlocked">The skin is still locked. Watch the full ad to unlock it.</string>
+    <string name="game_skill_refresh">Refresh</string>
+    <string name="game_skill_clear">Clear</string>
+    <string name="game_skill_tow">Tow</string>
+    <string name="game_skill_used">You can use each skill once per try.</string>
+    <string name="game_skill_nothing_to_refresh">Every vehicle already has its passengers waiting.</string>
+    <string name="game_skill_no_docked_bus">No vehicle is parked in a bay yet.</string>
+    <string name="game_skill_waiting_slot_busy">A towed vehicle is still waiting. Tap it to bring it back.</string>
+    <string name="game_skill_reward_title">Get this skill</string>
+    <string name="game_skill_reward_content">Watch an ad to use this skill once.</string>
+    <string name="game_skill_not_received">Watch the full ad to use this skill.</string>
     <string name="game_sound_on">Turn sound on</string>
     <string name="game_sound_off">Turn sound off</string>
     <string name="game_close">Close</string>

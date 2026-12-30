@@ -2,6 +2,7 @@ package com.phamthang.base.repository
 
 import android.content.Context
 import com.phamthang.base.domain.game.Level
+import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.share_pref.SharePrefApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,14 @@ class GameRepositoryImpl @Inject constructor(
     override suspend fun isSoundOn(): Result<Boolean> = onIo { sharePrefApp.isGameSoundOn }
 
     override suspend fun setSoundOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameSoundOn = isOn }
+
+    override suspend fun getSkillCounts(): Result<Map<Skill, Int>> = onIo {
+        Skill.entries.associateWith { sharePrefApp.getGameSkillCount(it.name) }
+    }
+
+    override suspend fun saveSkillCount(skill: Skill, count: Int): Result<Unit> = onIo {
+        sharePrefApp.setGameSkillCount(skill.name, count)
+    }
 
     private suspend fun <T> onIo(block: () -> T): Result<T> = withContext(Dispatchers.IO) { runCatching(block) }
 
