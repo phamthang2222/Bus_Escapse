@@ -32,9 +32,10 @@ enum class LevelBot {
 
     private fun choose(engine: GameEngine, level: Level, random: Random): Bus? {
         val docked = engine.buses.filter { it.state == BusState.ARRIVING || it.state == BusState.DOCKED }
-        if (docked.size >= level.openDocks) return null
+        val freeDocks = level.openDocks - docked.size
         val ready = engine.buses.filter {
-            it.state == BusState.PARKED && engine.iceLeft(it) == 0 && !engine.isBlocked(it)
+            it.state == BusState.PARKED && engine.iceLeft(it) == 0 && !engine.isBlocked(it) &&
+                freeDocks >= if (engine.partnerOf(it) == null) 1 else 2
         }
         if (this == CARELESS) return if (random.nextBoolean()) ready.randomOrNull(random) else null
 

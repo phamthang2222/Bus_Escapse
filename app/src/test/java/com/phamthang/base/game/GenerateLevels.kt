@@ -66,7 +66,8 @@ class GenerateLevels {
         val buses = level.buses.joinToString(", ") { bus ->
             val size = if (bus.size == BusSize.BIG) 'B' else 'S'
             val extras = listOfNotNull(
-                "?".takeIf { bus.isHidden }, "*${bus.frozenFor}".takeIf { bus.frozenFor > 0 }, "key".takeIf { bus.hasKey }
+                "?".takeIf { bus.isHidden }, "*${bus.frozenFor}".takeIf { bus.frozenFor > 0 }, "key".takeIf { bus.hasKey },
+                "spin".takeIf { bus.isSpinner }, "=${bus.link}".takeIf { bus.link != 0 }
             )
             (listOf("${bus.color.name[0]}$size", number(bus.angle), number(bus.x), number(bus.z)) + extras)
                 .joinToString(" ", "\"", "\"")

@@ -11,7 +11,8 @@ import com.phamthang.base.domain.game.Level
 /**
  * Đọc assets/game/levels.json. Mỗi màn viết gọn như sau, màu là chữ cái đầu của [BusColor]:
  * - Xe "YB 90 -3 12": màu Y, cỡ B (lớn) hoặc S (nhỏ), hướng, x, z. Thêm "?" là giấu màu,
- *   "*4" là đóng băng tới khi chở đầy 4 xe, "key" là có chìa khóa.
+ *   "*4" là đóng băng tới khi chở đầy 4 xe, "key" là có chìa khóa,
+ *   "spin" là xe đổi hướng, "=1" là nối xích với xe cùng số.
  * - Rào "90 0 6 5": hướng, x, z, mở sau 5 xe. Số cuối bằng 0 là rào khóa.
  * - Khách "C12 Y6": 12 hàng CYAN rồi 6 hàng YELLOW, mỗi hàng 4 người.
  */
@@ -44,7 +45,9 @@ object LevelJson {
             z = parts[3].toFloat(),
             isHidden = "?" in extras,
             frozenFor = extras.firstOrNull { it.startsWith("*") }?.drop(1)?.toInt() ?: 0,
-            hasKey = "key" in extras
+            hasKey = "key" in extras,
+            isSpinner = "spin" in extras,
+            link = extras.firstOrNull { it.startsWith("=") }?.drop(1)?.toInt() ?: 0
         )
     }
 

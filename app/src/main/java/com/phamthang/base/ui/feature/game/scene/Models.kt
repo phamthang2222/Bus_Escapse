@@ -177,6 +177,25 @@ internal object Models {
         }
     }
 
+    /** Một mắt xích dài theo trục z. Mắt nằm ngang và mắt dựng đứng xếp xen nhau thành dây xích. */
+    fun chainLink(isFlat: Boolean) = MeshBuilder().apply {
+        solid("F1F3FA")
+        if (!isFlat) {
+            roundedBox(0f, 0.06f, 0f, 0.28f, 0.65f, 1.04f, 0.13f, 1)
+            return@apply
+        }
+        for (side in intArrayOf(-1, 1)) {
+            roundedBox(side * 0.4f, 0f, 0f, 0.26f, 0.26f, 1.24f, 0.1f, 1)
+            roundedBox(0f, 0f, side * 0.55f, 0.9f, 0.26f, 0.26f, 0.1f, 1)
+        }
+    }
+
+    /** Khoen vàng giữ đầu dây xích trên mái xe. */
+    fun chainHook() = MeshBuilder().apply {
+        solid("33364A").sphere(0f, 0f, 0f, 0.8f, 0.22f, 0.8f, 4, 16)
+        solid("FFC83D").sphere(0f, 0.14f, 0f, 0.55f, 0.22f, 0.55f, 4, 16)
+    }
+
     fun lockedDock() = MeshBuilder().apply {
         solid("8886A0").rect(-1.75f, -3.2f, 1.75f, 3.2f)
         solid("B4B3C9")

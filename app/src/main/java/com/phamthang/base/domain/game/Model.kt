@@ -20,6 +20,8 @@ enum class BusSize(val length: Float, val seats: Int) {
  * - [isHidden]: giấu màu cho tới khi đường trước xe trống.
  * - [frozenFor]: đóng băng cho tới khi đã chở đầy ngần ấy xe; 0 là không đóng băng.
  * - [hasKey]: rời bãi thì mở mọi rào khóa.
+ * - [isSpinner]: quay 180° tại chỗ mỗi khi có xe khác rời bãi.
+ * - [link]: hai xe cùng số khác 0 được nối xích, chạm một xe thì cả hai cùng đi.
  */
 data class BusSpec(
     val color: BusColor,
@@ -29,7 +31,9 @@ data class BusSpec(
     val z: Float,
     val isHidden: Boolean = false,
     val frozenFor: Int = 0,
-    val hasKey: Boolean = false
+    val hasKey: Boolean = false,
+    val isSpinner: Boolean = false,
+    val link: Int = 0
 )
 
 /**

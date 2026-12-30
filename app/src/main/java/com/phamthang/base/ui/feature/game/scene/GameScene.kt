@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.PerspectiveCamera
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
+import com.phamthang.base.domain.game.Bus
 import com.phamthang.base.domain.game.BusColor
 import com.phamthang.base.domain.game.BusSize
 import com.phamthang.base.domain.game.BusSkin
@@ -28,6 +29,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /** Tiến trình ván chơi mà màn hình cần biết. [attempt] cho biết số liệu thuộc lượt chơi nào. */
@@ -85,6 +87,9 @@ class GameScene(
     private lateinit var lockedDocks: Batch
     private lateinit var waitingSlot: Batch
     private lateinit var towTruck: Batch
+    private lateinit var flatLinks: Batch
+    private lateinit var uprightLinks: Batch
+    private lateinit var chainHooks: Batch
     private lateinit var people: Batch
     private lateinit var busBatches: Map<BusSize, Batch>
     private lateinit var particles: Batch
@@ -119,6 +124,9 @@ class GameScene(
         lockedDocks = Batch(Models.lockedDock(), Layout.DOCK_COUNT)
         waitingSlot = Batch(Models.waitingSlot(), 1)
         towTruck = Batch(Models.towTruck(), 1)
+        flatLinks = Batch(Models.chainLink(isFlat = true), 16)
+        uprightLinks = Batch(Models.chainLink(isFlat = false), 16)
+        chainHooks = Batch(Models.chainHook(), 8)
         people = Batch(Models.person(), Batch.MAX_COPIES)
         busBatches = buildBuses(skin)
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
@@ -274,7 +282,11 @@ class GameScene(
         skills.onGameEvent(event)
         event.toSound(loadedSkin)?.let(sounds::tryEmit)
         when (event) {
-            is GameEvent.Launched -> effects.smoke(event.bus.x, event.bus.z, 8)
+            is GameEvent.Launched -> {
+                effects.smoke(event.bus.x, event.bus.z, 8)
+                // Xích bung ra ngay lúc cặp xe xuất phát
+                if (event.bus.spec.link != 0) effects.confetti(event.bus.x, event.bus.z, 6)
+            }
             is GameEvent.TowedBusReturned -> effects.smoke(event.bus.x, event.bus.z, 6)
             is GameEvent.Refreshed -> event.buses.forEach { effects.confetti(it.x, it.z, 5) }
             is GameEvent.Crashed -> {
@@ -317,6 +329,7 @@ class GameScene(
         collectPeople(engine)
         collectBuses(engine)
         collectFences(engine)
+        collectChains(engine)
         particles.clear()
         effects.addTo(particles)
 
@@ -330,6 +343,9 @@ class GameScene(
         busBatches.values.forEach { shader.drawSolid(it, 0.07f) }
         iceBatches.values.forEach { shader.drawSolid(it, 0.05f) }
         shader.drawSolid(towTruck, 0.07f)
+        shader.drawSolid(chainHooks, 0.05f)
+        shader.drawSolid(uprightLinks, 0.06f)
+        shader.drawSolid(flatLinks, 0.06f)
         shader.drawSolid(keyFences, 0.07f)
         shader.drawSolid(countdownFences, 0.07f)
         shader.drawSolid(people, 0.075f)
@@ -354,7 +370,7 @@ class GameScene(
         labels.end()
     }
 
-    /** Dấu hỏi, chìa khóa và số đếm ngược, đặt ở đuôi xe để không che mũi tên. */
+    /** Dấu hỏi, chìa khóa, dấu xoay và số đếm ngược, đặt ở đuôi xe để không che mũi tên. */
     private fun drawMarks(engine: GameEngine) {
         for (bus in engine.buses) {
             if (bus.state != BusState.PARKED && bus.state != BusState.CRASHING) continue
@@ -364,6 +380,7 @@ class GameScene(
             val ice = engine.iceLeft(bus)
             when {
                 ice > 0 -> labels.drawCountdown(camera, x, ROOF_HEIGHT, z, pixelsPerUnit, ice, isIce = true)
+                bus.spec.isSpinner -> labels.drawSpin(camera, x, ROOF_HEIGHT + bus.lift, z, pixelsPerUnit)
                 bus.spec.hasKey -> labels.drawKey(camera, x, ROOF_HEIGHT, z, pixelsPerUnit)
                 engine.isColorHidden(bus) -> labels.drawQuestion(camera, x, ROOF_HEIGHT, z, pixelsPerUnit)
             }
@@ -385,6 +402,36 @@ class GameScene(
             val batch = if (fence.openAfter == 0) keyFences else countdownFences
             batch.add(fence.x, 0f, fence.z, fence.angle * Layout.DEG, 1f, 1f, 1f)
         }
+    }
+
+    private fun collectChains(engine: GameEngine) {
+        flatLinks.clear()
+        uprightLinks.clear()
+        chainHooks.clear()
+        for (bus in engine.buses) {
+            val partner = engine.partnerOf(bus) ?: continue
+            if (!bus.isInLot || partner.id < bus.id) continue
+            chainHookOf(bus, a)
+            chainHookOf(partner, b)
+            chainHooks.add(a.x, CHAIN_HEIGHT, a.z, 0f, 1f, 1f, 1f)
+            chainHooks.add(b.x, CHAIN_HEIGHT, b.z, 0f, 1f, 1f, 1f)
+            val dx = b.x - a.x
+            val dz = b.z - a.z
+            // Số mắt lẻ để hai đầu dây đều là mắt nằm ngang
+            val count = (sqrt(dx * dx + dz * dz) / CHAIN_LINK_LENGTH).toInt() or 1
+            for (i in 0 until count) {
+                val t = (i + 0.5f) / count
+                val y = CHAIN_HEIGHT + CHAIN_ABOVE_HOOK - sin(t * PI.toFloat()) * CHAIN_SAG
+                val batch = if (i % 2 == 0) flatLinks else uprightLinks
+                batch.add(a.x + dx * t, y, a.z + dz * t, atan2(dx, -dz), 1f, 1f, 1f)
+            }
+        }
+    }
+
+    /** Khoen xích nằm ở đuôi xe để không che mũi tên. */
+    private fun chainHookOf(bus: Bus, out: Vec) {
+        val back = bus.size.length / 2 - HOOK_FROM_TAIL
+        out.set(bus.x - sin(bus.angle * Layout.DEG) * back, bus.z + cos(bus.angle * Layout.DEG) * back)
     }
 
     private fun collectDocks(engine: GameEngine) {
@@ -415,7 +462,7 @@ class GameScene(
             val roll = sin(bus.shake * 26f) * bus.shake * 0.14f
             val isHidden = engine.isColorHidden(bus)
             busBatches[bus.size]?.add(
-                bus.x, 0f, bus.z, bus.angle * Layout.DEG,
+                bus.x, bus.lift, bus.z, bus.angle * Layout.DEG,
                 if (isHidden) HIDDEN_R else bus.color.r,
                 if (isHidden) HIDDEN_G else bus.color.g,
                 if (isHidden) HIDDEN_B else bus.color.b,
@@ -481,7 +528,10 @@ class GameScene(
         shader.dispose()
         labels.dispose()
         badges.dispose()
-        listOf(ground, openDocks, lockedDocks, waitingSlot, towTruck, people, particles, keyFences, countdownFences).forEach(Batch::dispose)
+        listOf(
+            ground, openDocks, lockedDocks, waitingSlot, towTruck, people, particles, keyFences, countdownFences,
+            flatLinks, uprightLinks, chainHooks
+        ).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
         iceBatches.values.forEach(Batch::dispose)
     }
@@ -496,6 +546,11 @@ class GameScene(
         const val ROOF_HEIGHT = 3.3f
         const val FENCE_HEIGHT = 1.9f
         const val MARK_FROM_TAIL = 1.05f
+        const val HOOK_FROM_TAIL = 0.75f
+        const val CHAIN_HEIGHT = 3.4f
+        const val CHAIN_ABOVE_HOOK = 0.22f
+        const val CHAIN_SAG = 0.25f
+        const val CHAIN_LINK_LENGTH = 0.8f
         const val WAITING_TAP_MARGIN = 1f
         const val WAITING_SLOT_GAP = 0.4f
         const val WAITING_LABEL_INSET = 1.9f

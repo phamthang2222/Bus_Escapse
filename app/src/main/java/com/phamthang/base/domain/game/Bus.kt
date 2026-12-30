@@ -1,5 +1,8 @@
 package com.phamthang.base.domain.game
 
+import kotlin.math.PI
+import kotlin.math.sin
+
 /**
  * [TOWED]: đang bị kéo từ bến ra ô chờ. [WAITING]: nằm ở ô chờ. [RETURNING]: đang lùi khỏi ô chờ để chạy về bến.
  */
@@ -40,7 +43,10 @@ class Bus(val id: Int, val spec: BusSpec) {
 
     internal val parkX = x
     internal val parkZ = z
-    internal val parkAngle = angle
+
+    /** Hướng đậu trong bãi; đổi ngay khi xe bắt đầu quay đầu. */
+    internal var parkAngle = angle
+        private set
     internal var path: Path? = null
     internal var travelled = 0f
     internal var speed = 0f
@@ -50,6 +56,44 @@ class Bus(val id: Int, val spec: BusSpec) {
     internal var reversing = false
     internal var waited = 0f
     internal var order = 0
+
+    private var spinTime = SPIN_TIME
+    private var spinFrom = angle
+    private var liftFrom = 0f
+
+    /** Có xe khác rời bãi lúc xe này đang nảy lại sau cú đâm, nên phải chờ nảy xong mới quay. */
+    internal var waitsToSpin = false
+
+    /** Đang quay đầu tại chỗ. */
+    val isSpinning: Boolean get() = spinTime < SPIN_TIME
+
+    /** Độ cao xe nhấc lên lúc quay đầu, để không quệt vào xe bên cạnh. */
+    val lift: Float
+        get() {
+            if (!isSpinning) return 0f
+            val t = spinTime / SPIN_TIME
+            return liftFrom * (1f - t) + SPIN_LIFT * sin(t * PI.toFloat())
+        }
+
+    internal fun spin() {
+        liftFrom = lift
+        spinFrom = angle
+        spinTime = 0f
+        parkAngle += 180f
+    }
+
+    internal fun updateSpin(dt: Float) {
+        if (!isSpinning) return
+        spinTime += dt
+        if (isSpinning) {
+            val t = spinTime / SPIN_TIME
+            angle = spinFrom + (parkAngle - spinFrom) * t * t * (3f - 2f * t)
+        } else {
+            parkAngle %= 360f
+            angle = parkAngle
+            bounce = 1f
+        }
+    }
 
     /** Đang trên đường từ ô chờ về bến. */
     internal var isComingBack = false
@@ -75,6 +119,11 @@ class Bus(val id: Int, val spec: BusSpec) {
         Layout.BUS_WIDTH / 2,
         size.length / 2
     )
+
+    private companion object {
+        const val SPIN_TIME = 0.5f
+        const val SPIN_LIFT = 3.4f
+    }
 }
 
 /** Một hàng khách cùng màu trong vòng tròn. [side] là đường chờ mà hàng đi ra: -1 trái, 1 phải, 0 đứng sẵn. */
