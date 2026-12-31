@@ -30,6 +30,10 @@ class GameRepositoryImpl @Inject constructor(
 
     override suspend fun setSoundOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameSoundOn = isOn }
 
+    override suspend fun isGuideDone(): Result<Boolean> = onIo { sharePrefApp.isGameGuideDone }
+
+    override suspend fun setGuideDone(): Result<Unit> = onIo { sharePrefApp.isGameGuideDone = true }
+
     override suspend fun getSkillCounts(): Result<Map<Skill, Int>> = onIo {
         Skill.entries.associateWith { sharePrefApp.getGameSkillCount(it.name) }
     }

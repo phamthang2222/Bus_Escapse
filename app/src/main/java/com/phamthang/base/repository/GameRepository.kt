@@ -12,6 +12,10 @@ interface GameRepository {
     suspend fun isSoundOn(): Result<Boolean>
     suspend fun setSoundOn(isOn: Boolean): Result<Unit>
 
+    /** Người chơi đã làm theo hướng dẫn chạm ở màn đầu chưa. */
+    suspend fun isGuideDone(): Result<Boolean>
+    suspend fun setGuideDone(): Result<Unit>
+
     /** Số lượt còn lại của từng skill. */
     suspend fun getSkillCounts(): Result<Map<Skill, Int>>
     suspend fun saveSkillCount(skill: Skill, count: Int): Result<Unit>

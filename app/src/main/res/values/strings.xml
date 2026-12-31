@@ -68,13 +68,19 @@
     <string name="game_speed_fast">x2</string>
     <string name="game_back">Back</string>
     <string name="game_restart">Restart level</string>
+    <string name="game_guide_tap_bus">Tap the %1$s bus to park it.</string>
+    <string name="game_color_yellow">yellow</string>
+    <string name="game_color_pink">pink</string>
+    <string name="game_color_cyan">cyan</string>
+    <string name="game_color_green">green</string>
+    <string name="game_color_orange">orange</string>
+    <string name="game_color_violet">purple</string>
     <string name="game_won_title">Level complete!</string>
     <string name="game_won_message">Every bus has left and every passenger is on board.</string>
     <string name="game_won_all_message">You finished every level in this demo.</string>
     <string name="game_lost_title">Game over</string>
     <string name="game_lost_crash">You ran out of hearts.</string>
     <string name="game_lost_stuck">All bays are full and nobody waiting can board.</string>
-    <string name="game_level_pickable" translatable="false">%1$s ▾</string>
     <string name="game_pick_level">Pick a level (debug)</string>
     <string name="game_next_level">Next level</string>
     <string name="game_play_from_start">Play from level 1</string>
@@ -91,7 +97,7 @@
     <string name="game_skin_not_unlocked">The skin is still locked. Watch the full ad to unlock it.</string>
     <string name="game_skill_refresh">Refresh</string>
     <string name="game_skill_clear">Clear</string>
-    <string name="game_skill_tow">Tow</string>
+    <string name="game_skill_tow">Tow Truck</string>
     <string name="game_skill_used">You can use each skill once per try.</string>
     <string name="game_skill_nothing_to_refresh">Every vehicle already has its passengers waiting.</string>
     <string name="game_skill_no_docked_bus">No vehicle is parked in a bay yet.</string>

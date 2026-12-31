@@ -59,6 +59,13 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch { gameRepository.setSoundOn(isOn) }
     }
 
+    /** Người chơi đã chạm đúng xe được chỉ; từ giờ không hướng dẫn nữa. */
+    fun finishGuide() {
+        if ((_uiState.value as? GameUiState.Success)?.isGuiding != true) return
+        updateSuccess { it.copy(isGuiding = false) }
+        viewModelScope.launch { gameRepository.setGuideDone() }
+    }
+
     /** Tặng thêm một lượt, ví dụ sau khi xem hết quảng cáo. */
     fun addSkill(skill: Skill) = changeSkillCount(skill, 1)
 
@@ -97,6 +104,7 @@ class GameViewModel @Inject constructor(
             val levelNumber = number()
             val isSoundOn = gameRepository.isSoundOn().getOrDefault(true)
             val skillCounts = gameRepository.getSkillCounts().getOrDefault(emptyMap())
+            val isGuiding = levelNumber == FIRST_LEVEL && !gameRepository.isGuideDone().getOrDefault(true)
             val levelCount = gameRepository.getLevelCount().getOrDefault(levelNumber)
             _uiState.value = gameRepository.getLevel(levelNumber).fold(
                 onSuccess = { level ->
@@ -110,7 +118,8 @@ class GameViewModel @Inject constructor(
                         isSoundOn = isSoundOn,
                         levelCount = levelCount,
                         status = GameStatus.Playing,
-                        skillCounts = skillCounts
+                        skillCounts = skillCounts,
+                        isGuiding = isGuiding
                     )
                 },
                 onFailure = { GameUiState.Error }

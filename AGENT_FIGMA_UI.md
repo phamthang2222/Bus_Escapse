@@ -61,6 +61,9 @@ Khi người dùng cung cấp link Figma (ví dụ: `https://www.figma.com/desig
      | **Poppins** | `@font/poppins_regular` | `@font/poppins_medium` | `@font/poppins_semi_bold` | `@font/poppins_bold` | - |
      | **Inter** | `@font/inter_24pt_regular` | `@font/inter_24pt_medium` | `@font/inter_24pt_semibold` | `@font/inter_24pt_bold` | - |
      | **Lato** | `@font/lato_regular` | `@font/lato_medium` | `@font/lato_semibold` | `@font/lato_bold` | `@font/lato_black` |
+     | **Lilita One** (game) | `@font/lilita_one` | - | - | - | - |
+     | **Nunito** (game) | - | - | - | - | `@font/nunito_black` |
+   - Màn game dùng style có sẵn trong `res/values/styles_game.xml` (`Text.Game.*`, `Widget.Game.IconButton`), không đặt lại font hay màu chữ trong layout.
    - Luôn thêm `android:includeFontPadding="false"` vào `TextView` khi cần căn chỉnh khoảng cách dòng sát với thiết kế Figma.
 4. **Chuỗi Văn bản (`app/src/main/res/values/strings.xml`)**:
    - Tách toàn bộ nội dung chữ tĩnh trên Figma vào `res/values/strings.xml` và gọi qua `@string/<ten_key>` (tuân thủ quy tắc không hardcode string trong `AGENTS.md`).

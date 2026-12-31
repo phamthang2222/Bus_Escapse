@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <TextView
+        android:id="@+id/tvGuide"
+        style="@style/Text.Game.Body.Message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="17dp"
+        android:background="@drawable/bg_game_guide_message"
+        android:elevation="3dp"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp"
+        tools:text="@string/game_guide_tap_bus" />
+
+    <ImageView
+        android:id="@+id/ivHand"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:elevation="3dp"
+        android:importantForAccessibility="no"
+        android:rotation="-22"
+        android:src="@drawable/img_game_guide_hand" />
+</merge>

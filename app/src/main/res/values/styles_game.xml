@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Kiểu chữ dùng chung của game, theo Figma. Đặt style="@style/Text.Game..." cho TextView,
+        không đặt lại font hay màu trong layout. Muốn đổi font hoặc màu toàn game thì sửa ở đây.
+        Tiêu đề và nút dùng Lilita One, câu thông báo dùng Nunito Black.
+    -->
+    <style name="Text.Game" parent="">
+        <item name="android:fontFamily">@font/lilita_one</item>
+        <item name="android:textColor">@color/game_text_light</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Tiêu đề hộp thoại, trên nền sáng -->
+    <style name="Text.Game.Title">
+        <item name="android:textColor">@color/game_text</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+
+    <!-- Chữ trên nút hành động -->
+    <style name="Text.Game.Button">
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <!-- Số lượt, nhãn Ads nhỏ -->
+    <style name="Text.Game.Badge">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Các kiểu có viền và bóng dưới đây cần dùng với GradientStrokeTextView -->
+    <style name="Text.Game.Play">
+        <item name="android:letterSpacing">0.017</item>
+        <item name="android:padding">3dp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textSize">41sp</item>
+        <item name="strokeColor">@color/game_text_outline_play</item>
+        <item name="strokeWidth">2.3dp</item>
+        <item name="textShadowColor">@color/game_text_outline_play</item>
+        <item name="textShadowDy">2.3dp</item>
+    </style>
+
+    <style name="Text.Game.HomeLevel">
+        <item name="android:letterSpacing">0.0125</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Text.Game.Level">
+        <item name="android:padding">3dp</item>
+        <item name="android:textColor">@color/game_text_cream</item>
+        <item name="android:textSize">25sp</item>
+        <item name="strokeColor">@color/game_text_outline_level</item>
+        <item name="strokeWidth">1.1dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_level</item>
+        <item name="textShadowDy">1.6dp</item>
+    </style>
+
+    <style name="Text.Game.Speed">
+        <item name="android:textSize">24sp</item>
+        <item name="strokeColor">@color/game_text_outline_speed</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="textShadowColor">@color/game_text_outline_speed</item>
+        <item name="textShadowDy">1.5dp</item>
+    </style>
+
+    <style name="Text.Game.Skill">
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/game_text_cream</item>
+        <item name="android:textSize">15sp</item>
+        <item name="strokeColor">@color/game_text_outline_skill</item>
+        <item name="strokeWidth">0.6dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_skill</item>
+        <item name="textShadowDy">1dp</item>
+    </style>
+
+    <!-- Câu thông báo và chữ thường -->
+    <style name="Text.Game.Body">
+        <item name="android:fontFamily">@font/nunito_black</item>
+        <item name="android:textColor">@color/game_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Small">
+        <item name="android:letterSpacing">-0.018</item>
+        <item name="android:textSize">12.6sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Message">
+        <item name="android:textColor">@color/game_text_light</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Nút tròn 48dp ở Home và trong màn chơi -->
+    <style name="Widget.Game.IconButton" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_game_icon_button</item>
+        <item name="android:paddingBottom">1dp</item>
+        <item name="android:scaleType">center</item>
+    </style>
+</resources>

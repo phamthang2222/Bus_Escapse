@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/home_play_edge" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/home_play_outline" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item android:left="2.4dp" android:top="2.4dp" android:right="2.4dp" android:bottom="6.4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/home_play_bezel_center"
+                android:centerY="0.43"
+                android:endColor="@color/home_play_bezel_end"
+                android:startColor="@color/white" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item android:left="8.4dp" android:top="8.4dp" android:right="8.4dp" android:bottom="12.4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/home_play_shade" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <item android:left="8.4dp" android:top="8.4dp" android:right="8.4dp" android:bottom="17dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/home_play_highlight" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <item android:left="9.6dp" android:top="12dp" android:right="9.6dp" android:bottom="17dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/home_play_center"
+                android:centerY="0.45"
+                android:endColor="@color/game_orange_end"
+                android:startColor="@color/home_play_start" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+</layer-list>

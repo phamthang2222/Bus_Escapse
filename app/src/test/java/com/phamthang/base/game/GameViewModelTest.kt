@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -36,6 +37,8 @@ class GameViewModelTest {
         coEvery { repository.saveCurrentLevel(any()) } returns Result.success(Unit)
         coEvery { repository.isSoundOn() } returns Result.success(true)
         coEvery { repository.setSoundOn(any()) } returns Result.success(Unit)
+        coEvery { repository.isGuideDone() } returns Result.success(true)
+        coEvery { repository.setGuideDone() } returns Result.success(Unit)
         coEvery { repository.getSkillCounts() } returns Result.success(Skill.entries.associateWith { 1 })
         coEvery { repository.saveSkillCount(any(), any()) } returns Result.success(Unit)
         coEvery { repository.getLevel(any()) } answers { Result.success(TestLevels.all[firstArg<Int>() - 1]) }
@@ -200,5 +203,34 @@ class GameViewModelTest {
         viewModel.restart()
         advanceUntilIdle()
         assertTrue(viewModel.success.usedSkills.isEmpty())
+    }
+
+    @Test
+    fun `lan dau choi man 1 thi huong dan, cham xong thi thoi`() = runTest {
+        coEvery { repository.isGuideDone() } returns Result.success(false)
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertTrue(viewModel.success.isGuiding)
+
+        viewModel.finishGuide()
+        advanceUntilIdle()
+        assertFalse(viewModel.success.isGuiding)
+        coVerify(exactly = 1) { repository.setGuideDone() }
+    }
+
+    @Test
+    fun `da huong dan roi hoac dang o man khac thi khong huong dan`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertFalse(viewModel.success.isGuiding)
+
+        coEvery { repository.isGuideDone() } returns Result.success(false)
+        viewModel.openLevel(2)
+        advanceUntilIdle()
+        assertFalse(viewModel.success.isGuiding)
+
+        viewModel.finishGuide()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { repository.setGuideDone() }
     }
 }

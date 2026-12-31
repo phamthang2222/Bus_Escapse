@@ -11,6 +11,7 @@ sealed interface GameUiState {
     /**
      * [attempt] tăng mỗi lần vào màn hoặc chơi lại, để sân chơi biết khi nào phải dựng lại.
      * [usedSkills] là các skill đã dùng trong lượt chơi này; mỗi skill dùng được một lần mỗi lượt.
+     * [isGuiding]: lần đầu chơi màn 1, đang chỉ cho người chơi chạm vào một xe.
      */
     data class Success(
         val level: Level,
@@ -24,7 +25,8 @@ sealed interface GameUiState {
         val status: GameStatus,
         val skillCounts: Map<Skill, Int> = emptyMap(),
         val usedSkills: Set<Skill> = emptySet(),
-        val isAlmostLost: Boolean = false
+        val isAlmostLost: Boolean = false,
+        val isGuiding: Boolean = false
     ) : GameUiState {
         val hasNextLevel: Boolean get() = levelNumber < levelCount
 

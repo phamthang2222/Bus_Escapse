@@ -183,6 +183,11 @@ class GameEngine(private val level: Level) {
     /** Có đủ ô trống để [bus], cùng xe nối xích với nó nếu có, ra bến. */
     fun hasRoomFor(bus: Bus) = hasRoomFor(listOfNotNull(bus, partnerOf(bus)))
 
+    /** Xe nên chạm trước để làm mẫu: chạy ra được ngay và có nhiều khách cùng màu trên băng chuyền nhất. */
+    fun suggestedBus(): Bus? = buses
+        .filter { it.state == BusState.PARKED && iceLeft(it) == 0 && !isBlocked(it) && hasRoomFor(it) }
+        .maxByOrNull { bus -> ring.count { it?.color == bus.color } }
+
     private fun leaveLot(group: List<Bus>) {
         val closed = level.fences.filterNot(::isOpen)
         departed += group.size

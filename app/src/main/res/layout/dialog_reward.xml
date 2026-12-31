@@ -28,26 +28,22 @@
 
             <TextView
                 android:id="@+id/tvTitle"
+                style="@style/Text.Game.Title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:fontFamily="@font/inter_24pt_semibold"
                 android:gravity="center"
                 android:paddingTop="3dp"
-                android:text="@string/unlock_function"
-                android:textColor="@color/black_in_app"
-                android:textSize="20sp" />
+                android:text="@string/unlock_function" />
 
             <TextView
                 android:id="@+id/tvContent"
+                style="@style/Text.Game.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/inter_24pt_medium"
                 android:gravity="center"
                 android:paddingTop="3dp"
-                android:text="@string/main_reword"
-                android:textColor="@color/neutral_500"
-                android:textSize="14sp" />
+                android:text="@string/main_reword" />
 
             <LinearLayout
                 android:id="@+id/llWatch"
@@ -72,13 +68,12 @@
                     android:layout_height="0dp" />
 
                 <TextView
+                    style="@style/Text.Game.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/inter_24pt_medium"
                     android:orientation="horizontal"
                     android:paddingTop="3dp"
                     android:text="@string/watch_video"
-                    android:textColor="@color/white"
                     app:layout_constraintTop_toBottomOf="@+id/seekBar2" />
             </LinearLayout>
 
@@ -107,14 +102,13 @@
 
                 <TextView
                     android:id="@+id/tvWatchAll"
+                    style="@style/Text.Game.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/inter_24pt_medium"
                     android:gravity="center"
                     android:orientation="horizontal"
                     android:paddingTop="3dp"
                     android:text="@string/content_2_reward_1"
-                    android:textColor="@color/white"
                     app:layout_constraintTop_toBottomOf="@+id/seekBar2" />
             </LinearLayout>
 

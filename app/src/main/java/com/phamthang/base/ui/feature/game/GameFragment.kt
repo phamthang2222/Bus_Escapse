@@ -13,12 +13,16 @@ import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.GameScene
 import com.phamthang.base.ui.feature.game.scene.GameSound
+import com.phamthang.base.ui.feature.game.scene.GuideTarget
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SlotController
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 
 /** Chứa sân chơi 3D của libGDX và nối nó với [GameViewModel]. */
@@ -48,6 +52,11 @@ class GameFragment : AndroidFragmentApplication() {
     /** Các âm thanh sân chơi muốn phát. */
     val sounds: SharedFlow<GameSound> = _sounds.asSharedFlow()
 
+    private val _guideTarget = MutableStateFlow<GuideTarget?>(null)
+
+    /** Xe đang được chỉ cho người chơi chạm, hoặc null khi không hướng dẫn. */
+    val guideTarget: StateFlow<GuideTarget?> = _guideTarget.asStateFlow()
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val scene = GameScene(slots, _sounds, skills).also { this.scene = it }
         scene.bottomInset = bottomInset
@@ -71,6 +80,7 @@ class GameFragment : AndroidFragmentApplication() {
         collectLifecycleFlow(viewModel.uiState) { state ->
             if (state !is GameUiState.Success) return@collectLifecycleFlow
             scene.fast = state.isFast
+            scene.isGuiding = state.isGuiding
             scene.hasSkillLeft = state.usedSkills.size < Skill.entries.size
             if (state.attempt != loadedAttempt) {
                 loadedAttempt = state.attempt
@@ -81,6 +91,11 @@ class GameFragment : AndroidFragmentApplication() {
             if (BusSkin.IS_CHANGEABLE && state is SkinUiState.Success) scene.skin = state.selected
         }
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
+        collectLifecycleFlow(scene.guideTarget) { target ->
+            val wasGuiding = _guideTarget.value != null
+            _guideTarget.value = target
+            if (wasGuiding && target == null) viewModel.finishGuide()
+        }
         collectLifecycleFlow(scene.crashes) { context?.vibrate() }
         collectLifecycleFlow(slots.events) { slots.dispatch(it) }
         collectLifecycleFlow(skills.events) { skills.dispatch(it) }
@@ -89,5 +104,6 @@ class GameFragment : AndroidFragmentApplication() {
     override fun onDestroyView() {
         super.onDestroyView()
         scene = null
+        _guideTarget.value = null
     }
 }

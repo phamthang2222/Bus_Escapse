@@ -1,28 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/black1_in_app"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_home"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <TextView
+    <ImageView
+        android:id="@+id/ivLogo"
+        android:layout_width="237dp"
+        android:layout_height="124dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/img_home_logo"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.2" />
+
+    <ImageView
+        android:id="@+id/ivBus"
+        android:layout_width="333dp"
+        android:layout_height="239dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/img_home_bus"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.41"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.588" />
+
+    <ImageView
+        android:id="@+id/ivSettings"
+        style="@style/Widget.Game.IconButton"
+        android:layout_marginTop="40dp"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="@string/settings"
+        android:src="@drawable/ic_game_settings"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/btnPlay"
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_margin="24dp"
-        android:background="@drawable/bg_game_primary"
-        android:fontFamily="@font/poppins_bold"
-        android:gravity="center"
-        android:text="@string/game_play"
-        android:textColor="@color/white"
-        android:textSize="22sp" />
+        android:layout_width="223dp"
+        android:layout_height="97dp"
+        android:background="@drawable/bg_home_play"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.893">
 
-    <Button
-        android:id="@+id/btnReward"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="reward" />
-</LinearLayout>
+        <ImageView
+            android:layout_width="218dp"
+            android:layout_height="88dp"
+            android:layout_marginTop="2.4dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_home_play_decor"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <com.phamthang.base.custome_view.GradientStrokeTextView
+            style="@style/Text.Game.Play"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="-4dp"
+            android:text="@string/game_play"
+            app:layout_constraintBottom_toTopOf="@+id/tvLevel"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
+        <TextView
+            android:id="@+id/tvLevel"
+            style="@style/Text.Game.HomeLevel"
+            android:layout_width="wrap_content"
+            android:layout_height="26.6dp"
+            android:layout_marginTop="54dp"
+            android:background="@drawable/bg_home_level"
+            android:gravity="center"
+            android:minWidth="94.6dp"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="2dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Level 21" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

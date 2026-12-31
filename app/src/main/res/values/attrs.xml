@@ -19,6 +19,8 @@
     <declare-styleable name="StrokeTextView">
         <attr name="strokeColor" format="color" />
         <attr name="strokeWidth" format="dimension" />
+        <attr name="textShadowColor" format="color" />
+        <attr name="textShadowDy" format="dimension" />
     </declare-styleable>
 
     <declare-styleable name="PinCodeView">

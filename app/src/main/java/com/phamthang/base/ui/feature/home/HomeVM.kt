@@ -1,27 +1,31 @@
 package com.phamthang.base.ui.feature.home
 
-import android.content.Context
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import com.phamthang.base.R
-import com.phamthang.base.repository.WallpaperRepository
+import androidx.lifecycle.viewModelScope
+import com.phamthang.base.repository.GameRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeVM @Inject constructor(
-    @ApplicationContext context: Context,
-    private val wallpaperRepository: WallpaperRepository
+    private val gameRepository: GameRepository
 ) : ViewModel() {
-    private val _selectedNav = MutableLiveData(R.id.homeFragment)
-    val selectedNav: LiveData<Int> = _selectedNav
 
+    private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    fun setNavigation(destination: Int) {
-        if (_selectedNav.value != destination) {
-            _selectedNav.value = destination
+    /** Gọi mỗi lần Home hiện ra, vì người chơi có thể vừa qua màn. */
+    fun loadLevel() {
+        viewModelScope.launch {
+            _uiState.value = HomeUiState.Success(gameRepository.getCurrentLevel().getOrDefault(FIRST_LEVEL))
         }
+    }
+
+    private companion object {
+        const val FIRST_LEVEL = 1
     }
 }

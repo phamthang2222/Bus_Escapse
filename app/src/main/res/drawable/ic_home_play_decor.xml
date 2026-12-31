@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="218dp"
+    android:height="88dp"
+    android:viewportWidth="218"
+    android:viewportHeight="88">
+    <path
+        android:pathData="M22,9H196A13,13 0 0 1 209,22V43.2H9V22A13,13 0 0 1 22,9Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="@color/home_play_gloss_end"
+                android:endX="0"
+                android:endY="43.2"
+                android:startColor="@color/home_play_gloss_start"
+                android:startX="0"
+                android:startY="9"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <group android:translateY="1">
+        <path
+            android:fillColor="@color/home_play_trim_shadow"
+            android:pathData="M32,28h20a1.5,1.5 0 0 1 0,3h-20a1.5,1.5 0 0 1 0,-3ZM34.5,34h15a1.5,1.5 0 0 1 0,3h-15a1.5,1.5 0 0 1 0,-3ZM37,40h10a1.5,1.5 0 0 1 0,3h-10a1.5,1.5 0 0 1 0,-3ZM166,28h20a1.5,1.5 0 0 1 0,3h-20a1.5,1.5 0 0 1 0,-3ZM168.5,34h15a1.5,1.5 0 0 1 0,3h-15a1.5,1.5 0 0 1 0,-3ZM171,40h10a1.5,1.5 0 0 1 0,3h-10a1.5,1.5 0 0 1 0,-3Z" />
+    </group>
+    <path
+        android:fillColor="@color/home_play_trim"
+        android:pathData="M32,28h20a1.5,1.5 0 0 1 0,3h-20a1.5,1.5 0 0 1 0,-3ZM34.5,34h15a1.5,1.5 0 0 1 0,3h-15a1.5,1.5 0 0 1 0,-3ZM37,40h10a1.5,1.5 0 0 1 0,3h-10a1.5,1.5 0 0 1 0,-3ZM166,28h20a1.5,1.5 0 0 1 0,3h-20a1.5,1.5 0 0 1 0,-3ZM168.5,34h15a1.5,1.5 0 0 1 0,3h-15a1.5,1.5 0 0 1 0,-3ZM171,40h10a1.5,1.5 0 0 1 0,3h-10a1.5,1.5 0 0 1 0,-3Z" />
+    <group android:translateY="1.2">
+        <path
+            android:fillColor="@color/home_play_screw_border"
+            android:pathData="M15,19a3,3 0 1 1 6,0a3,3 0 1 1 -6,0ZM15,69a3,3 0 1 1 6,0a3,3 0 1 1 -6,0ZM197,19a3,3 0 1 1 6,0a3,3 0 1 1 -6,0ZM197,69a3,3 0 1 1 6,0a3,3 0 1 1 -6,0Z" />
+    </group>
+    <path
+        android:pathData="M15.3,19a2.7,2.7 0 1 1 5.4,0a2.7,2.7 0 1 1 -5.4,0ZM197.3,19a2.7,2.7 0 1 1 5.4,0a2.7,2.7 0 1 1 -5.4,0Z"
+        android:strokeWidth="0.65"
+        android:strokeColor="@color/home_play_screw_border">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="@color/home_play_screw_end"
+                android:endX="0"
+                android:endY="22"
+                android:startColor="@color/home_play_screw_start"
+                android:startX="0"
+                android:startY="16"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M15.3,69a2.7,2.7 0 1 1 5.4,0a2.7,2.7 0 1 1 -5.4,0ZM197.3,69a2.7,2.7 0 1 1 5.4,0a2.7,2.7 0 1 1 -5.4,0Z"
+        android:strokeWidth="0.65"
+        android:strokeColor="@color/home_play_screw_border">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="@color/home_play_screw_end"
+                android:endX="0"
+                android:endY="72"
+                android:startColor="@color/home_play_screw_start"
+                android:startX="0"
+                android:startY="66"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+</vector>

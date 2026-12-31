@@ -21,11 +21,13 @@ import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.tap
 import com.phamthang.base.extention.toast
 import com.phamthang.base.extention.visibleOrGone
+import com.phamthang.base.domain.game.BusColor
 import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.domain.game.SkillError
+import com.phamthang.base.ui.default_ui.setting.SettingActivity
 import com.phamthang.base.ui.feature.game.scene.GameSound
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SkillListener
@@ -71,7 +73,9 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         binding.ivSkin.visibleOrGone(BusSkin.IS_CHANGEABLE)
         binding.ivSkin.tapWithSound { openSkins() }
         binding.ivSound.tapWithSound { viewModel.toggleSound() }
-        if (BuildConfig.DEBUG) binding.llInfo.tap { pickLevel() }
+        binding.ivSettings.tapWithSound { showActivity(SettingActivity::class.java, null) }
+        binding.ivLevelDown.visibleOrGone(BuildConfig.DEBUG)
+        if (BuildConfig.DEBUG) binding.llLevel.tap { pickLevel() }
         setupReward()
         slots.listener = slotListener
         setupSkills()
@@ -154,7 +158,9 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private fun renderSkills(state: GameUiState.Success) {
         for ((skill, view) in skillViews) {
             val count = state.skillCount(skill)
-            view.tvCount.text = if (count > 0) count.toString() else getString(R.string.game_skin_ads)
+            view.tvCount.text = count.toString()
+            view.tvCount.visibleOrGone(count > 0)
+            view.ivAds.visibleOrGone(count == 0)
             view.root.alpha = if (skill in state.usedSkills) USED_SKILL_ALPHA else 1f
             val scale = if (state.isAlmostLost && skill !in state.usedSkills) ALERT_SCALE else 1f
             view.root.animate().scaleX(scale).scaleY(scale).start()
@@ -296,6 +302,10 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             }
         }
         collectLifecycleFlow(gameFragment.sounds) { soundPlayer.play(it) }
+        collectLifecycleFlow(gameFragment.guideTarget) { target ->
+            if (target == null) binding.guideView.hide()
+            else binding.guideView.show(target, getString(R.string.game_guide_tap_bus, getString(target.color.nameRes)))
+        }
         collectLifecycleFlow(skinViewModel.events) { event ->
             when (event) {
                 is SkinEvent.Unlocked -> onSkinUnlocked(event.skin)
@@ -308,8 +318,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     override fun exit() = finish()
 
     private fun render(state: GameUiState.Success) = with(binding) {
-        val levelName = getString(R.string.game_level, state.levelNumber)
-        tvLevel.text = if (BuildConfig.DEBUG) getString(R.string.game_level_pickable, levelName) else levelName
+        tvLevel.text = getString(R.string.game_level, state.levelNumber)
         tvPassengers.text = getString(R.string.game_passengers_left, state.passengersLeft)
         tvSpeed.text = getString(if (state.isFast) R.string.game_speed_fast else R.string.game_speed_normal)
         soundPlayer.isEnabled = state.isSoundOn
@@ -327,6 +336,16 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             is GameStatus.Lost -> showLost(status.reason)
         }
     }
+
+    private val BusColor.nameRes: Int
+        @StringRes get() = when (this) {
+            BusColor.YELLOW -> R.string.game_color_yellow
+            BusColor.PINK -> R.string.game_color_pink
+            BusColor.CYAN -> R.string.game_color_cyan
+            BusColor.GREEN -> R.string.game_color_green
+            BusColor.ORANGE -> R.string.game_color_orange
+            BusColor.VIOLET -> R.string.game_color_violet
+        }
 
     private fun showWon(hasNextLevel: Boolean) = showResult(
         title = getString(R.string.game_won_title),

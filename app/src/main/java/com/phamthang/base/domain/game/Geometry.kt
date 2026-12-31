@@ -20,6 +20,13 @@ class Box(val x: Float, val z: Float, val angle: Float, val halfWidth: Float, va
         return abs(dx * fx + dz * fz) <= halfLength + margin && abs(dx * -fz + dz * fx) <= halfWidth + margin
     }
 
+    /** Bốn góc trên mặt đất, đi vòng quanh hình. */
+    fun corners(): List<Vec> = listOf(1f to 1f, 1f to -1f, -1f to -1f, -1f to 1f).map { (front, side) ->
+        val along = front * halfLength
+        val across = side * halfWidth
+        Vec(x + fx * along - fz * across, z + fz * along + fx * across)
+    }
+
     private fun separated(o: Box, ax: Float, az: Float): Boolean =
         abs((o.x - x) * ax + (o.z - z) * az) >= radius(ax, az) + o.radius(ax, az)
 
