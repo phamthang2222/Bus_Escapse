@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_scrim">
+
+    <FrameLayout style="@style/Widget.Game.Dialog">
+
+        <LinearLayout
+            style="@style/Widget.Game.Dialog.Panel"
+            android:paddingTop="60dp"
+            android:paddingBottom="34dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rcvLevel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:overScrollMode="never"
+                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+                app:spanCount="4"
+                tools:itemCount="20"
+                tools:listitem="@layout/item_game_level" />
+
+            <FrameLayout
+                android:id="@+id/flPages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <ImageView
+                    android:id="@+id/ivPrevious"
+                    style="@style/Widget.Game.IconButton"
+                    android:layout_gravity="start"
+                    android:contentDescription="@string/game_levels_previous"
+                    android:src="@drawable/ic_game_previous" />
+
+                <ImageView
+                    android:id="@+id/ivNext"
+                    style="@style/Widget.Game.IconButton"
+                    android:layout_gravity="end"
+                    android:contentDescription="@string/game_levels_next"
+                    android:src="@drawable/ic_game_next" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <FrameLayout style="@style/Widget.Game.Dialog.Title">
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                style="@style/Text.Game.DialogTitle"
+                android:text="@string/game_levels_title" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivClose"
+            style="@style/Widget.Game.Dialog.Close" />
+    </FrameLayout>
+</FrameLayout>

@@ -7,7 +7,7 @@ import com.phamthang.base.ads.AdsHelper
 import com.phamthang.base.base.BaseActivity
 import com.phamthang.base.databinding.ActivityHomeBinding
 import com.phamthang.base.extention.collectLifecycleFlow
-import com.phamthang.base.extention.tap
+import com.phamthang.base.extention.clickWithBounce
 import com.phamthang.base.ui.default_ui.setting.SettingActivity
 import com.phamthang.base.ui.feature.game.GameActivity
 import com.phamthang.base.utils.Constants
@@ -33,8 +33,8 @@ class HomeActivity : BaseActivity<HomeVM, ActivityHomeBinding>() {
             Constants.RemoteKeys.collapse_banner,
             binding.collapsibleBannerContainerView
         )
-        binding.btnPlay.tap { showActivity(GameActivity::class.java, null) }
-        binding.ivSettings.tap { showActivity(SettingActivity::class.java, null) }
+        binding.btnPlay.clickWithBounce { showActivity(GameActivity::class.java, null) }
+        binding.ivSettings.clickWithBounce { showActivity(SettingActivity::class.java, null) }
     }
 
     override fun bindViewModel() {

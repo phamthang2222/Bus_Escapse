@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_scrim">
+
+    <FrameLayout style="@style/Widget.Game.Dialog">
+
+        <LinearLayout
+            style="@style/Widget.Game.Dialog.Panel"
+            android:paddingTop="57dp"
+            android:paddingBottom="43dp">
+
+            <TextView
+                android:id="@+id/tvLevel"
+                style="@style/Text.Game.LevelPill"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:minWidth="100dp"
+                tools:text="Level 21" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="198dp"
+                android:layout_marginTop="5dp">
+
+                <ImageView
+                    android:layout_width="198dp"
+                    android:layout_height="198dp"
+                    android:layout_gravity="center_horizontal"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/img_dialog_win" />
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="86dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="34dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_game_sparkles_left" />
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="86dp"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_game_sparkles_right" />
+            </FrameLayout>
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                android:id="@+id/btnClaim"
+                style="@style/Widget.Game.Action"
+                android:layout_width="236dp"
+                android:layout_height="57dp"
+                android:layout_marginTop="19dp"
+                android:text="@string/game_claim" />
+        </LinearLayout>
+
+        <FrameLayout
+            style="@style/Widget.Game.Dialog.Title"
+            android:layout_width="254dp">
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                style="@style/Text.Game.DialogTitle.Plain"
+                android:text="@string/game_won_title" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <ImageView
+        android:layout_width="360dp"
+        android:layout_height="260dp"
+        android:layout_gravity="center"
+        android:layout_marginBottom="90dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_game_confetti" />
+</FrameLayout>

@@ -22,6 +22,12 @@ class GameRepositoryImpl @Inject constructor(
 
     override suspend fun saveCurrentLevel(number: Int): Result<Unit> = onIo { sharePrefApp.gameLevel = number }
 
+    override suspend fun getUnlockedLevel(): Result<Int> = onIo { sharePrefApp.gameUnlockedLevel }
+
+    override suspend fun unlockLevel(number: Int): Result<Unit> = onIo {
+        sharePrefApp.gameUnlockedLevel = maxOf(sharePrefApp.gameUnlockedLevel, number)
+    }
+
     override suspend fun getLevelCount(): Result<Int> = onIo { levels.size }
 
     override suspend fun getLevel(number: Int): Result<Level> = onIo { levels[number - 1] }
@@ -29,6 +35,14 @@ class GameRepositoryImpl @Inject constructor(
     override suspend fun isSoundOn(): Result<Boolean> = onIo { sharePrefApp.isGameSoundOn }
 
     override suspend fun setSoundOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameSoundOn = isOn }
+
+    override suspend fun isMusicOn(): Result<Boolean> = onIo { sharePrefApp.isGameMusicOn }
+
+    override suspend fun setMusicOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameMusicOn = isOn }
+
+    override suspend fun isVibrationOn(): Result<Boolean> = onIo { sharePrefApp.isGameVibrationOn }
+
+    override suspend fun setVibrationOn(isOn: Boolean): Result<Unit> = onIo { sharePrefApp.isGameVibrationOn = isOn }
 
     override suspend fun isGuideDone(): Result<Boolean> = onIo { sharePrefApp.isGameGuideDone }
 

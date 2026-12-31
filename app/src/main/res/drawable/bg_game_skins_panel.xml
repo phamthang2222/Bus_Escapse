@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Viền ở đáy nằm ngoài màn hình vì khung được kéo dài xuống dưới -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/game_skins_panel" />
+    <stroke
+        android:width="3dp"
+        android:color="@color/game_skins_panel_border" />
+    <corners
+        android:topLeftRadius="27dp"
+        android:topRightRadius="27dp" />
+</shape>

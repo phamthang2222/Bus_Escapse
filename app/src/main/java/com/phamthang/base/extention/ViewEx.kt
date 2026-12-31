@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -111,6 +112,8 @@ fun View.clickVibrate(action: (view: View?) -> Unit) {
     }
 }
 
+private const val BOUNCE_CLICK_GAP = 300L
+
 @SuppressLint("ClickableViewAccessibility")
 fun View.clickWithBounce(
     durationAnimation: Long = 50L,
@@ -118,6 +121,7 @@ fun View.clickWithBounce(
     scale: Float = 0.95f,
     onClickAction: () -> Unit
 ) {
+    var lastClickAt = 0L
     this.setOnTouchListener { v, event ->
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
@@ -136,7 +140,12 @@ fun View.clickWithBounce(
                     .setDuration(durationAnimation)
                     .setInterpolator(OvershootInterpolator())
                     .withEndAction {
-                        onClickAction.invoke()
+                        // Bấm đúp thì chỉ tính một lần, giống tap
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastClickAt > BOUNCE_CLICK_GAP) {
+                            lastClickAt = now
+                            onClickAction.invoke()
+                        }
                     }
                     .start()
                 true

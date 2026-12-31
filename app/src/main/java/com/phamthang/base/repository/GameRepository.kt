@@ -7,10 +7,20 @@ interface GameRepository {
     /** Màn đang chơi dở, bắt đầu từ 1. */
     suspend fun getCurrentLevel(): Result<Int>
     suspend fun saveCurrentLevel(number: Int): Result<Unit>
+
+    /** Màn cao nhất đã mở; bằng số màn cộng 1 khi đã qua hết. */
+    suspend fun getUnlockedLevel(): Result<Int>
+
+    /** Mở tới màn [number]. Không bao giờ khóa lại màn đã mở. */
+    suspend fun unlockLevel(number: Int): Result<Unit>
     suspend fun getLevelCount(): Result<Int>
     suspend fun getLevel(number: Int): Result<Level>
     suspend fun isSoundOn(): Result<Boolean>
     suspend fun setSoundOn(isOn: Boolean): Result<Unit>
+    suspend fun isMusicOn(): Result<Boolean>
+    suspend fun setMusicOn(isOn: Boolean): Result<Unit>
+    suspend fun isVibrationOn(): Result<Boolean>
+    suspend fun setVibrationOn(isOn: Boolean): Result<Unit>
 
     /** Người chơi đã làm theo hướng dẫn chạm ở màn đầu chưa. */
     suspend fun isGuideDone(): Result<Boolean>

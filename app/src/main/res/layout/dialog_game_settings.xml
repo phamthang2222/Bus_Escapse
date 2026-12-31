@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_scrim">
+
+    <FrameLayout style="@style/Widget.Game.Dialog">
+
+        <LinearLayout
+            style="@style/Widget.Game.Dialog.Panel"
+            android:paddingTop="57dp"
+            android:paddingBottom="49dp">
+
+            <TextView
+                android:id="@+id/tvLevel"
+                style="@style/Text.Game.LevelPill"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:minWidth="104dp"
+                tools:text="Level 21" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="17dp"
+                android:background="@drawable/bg_game_card"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/settingMusic"
+                    layout="@layout/item_game_setting" />
+
+                <View
+                    android:layout_width="202dp"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="54dp"
+                    android:background="@color/game_card_divider" />
+
+                <include
+                    android:id="@+id/settingSound"
+                    layout="@layout/item_game_setting" />
+
+                <View
+                    android:layout_width="202dp"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="54dp"
+                    android:background="@color/game_card_divider" />
+
+                <include
+                    android:id="@+id/settingVibration"
+                    layout="@layout/item_game_setting" />
+            </LinearLayout>
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                android:id="@+id/btnGoBack"
+                style="@style/Widget.Game.Action"
+                android:layout_width="236dp"
+                android:layout_height="57dp"
+                android:layout_marginTop="34dp"
+                android:text="@string/game_go_back" />
+        </LinearLayout>
+
+        <FrameLayout style="@style/Widget.Game.Dialog.Title">
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                style="@style/Text.Game.DialogTitle"
+                android:text="@string/setting" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivClose"
+            style="@style/Widget.Game.Dialog.Close" />
+    </FrameLayout>
+</FrameLayout>

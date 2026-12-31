@@ -5,7 +5,6 @@ import android.view.View
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
@@ -13,7 +12,6 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
-import com.phamthang.base.BuildConfig
 import com.phamthang.base.R
 import com.phamthang.base.ads.AdsHelper
 import com.phamthang.base.base.BaseActivity
@@ -22,21 +20,24 @@ import com.phamthang.base.databinding.ItemGameSkillBinding
 import com.phamthang.base.dialog.DialogReward
 import com.phamthang.base.extention.clickWithBounce
 import com.phamthang.base.extention.collectLifecycleFlow
-import com.phamthang.base.extention.tap
 import com.phamthang.base.extention.toast
 import com.phamthang.base.extention.visibleOrGone
 import com.phamthang.base.domain.game.BusColor
-import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.domain.game.SkillError
-import com.phamthang.base.ui.default_ui.setting.SettingActivity
+import com.phamthang.base.ui.feature.game.dialog.FailedDialog
 import com.phamthang.base.ui.feature.game.dialog.GameDialogAction
 import com.phamthang.base.ui.feature.game.dialog.GameDialogFragment
 import com.phamthang.base.ui.feature.game.dialog.GameDialogHost
+import com.phamthang.base.ui.feature.game.dialog.LevelsDialog
+import com.phamthang.base.ui.feature.game.dialog.MoreSlotDialog
+import com.phamthang.base.ui.feature.game.dialog.QuitDialog
+import com.phamthang.base.ui.feature.game.dialog.SettingsDialog
 import com.phamthang.base.ui.feature.game.dialog.SkillHelpDialog
 import com.phamthang.base.ui.feature.game.dialog.SkillHelpListener
+import com.phamthang.base.ui.feature.game.dialog.WinDialog
 import com.phamthang.base.ui.feature.game.scene.GameSound
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SkillListener
@@ -44,12 +45,14 @@ import com.phamthang.base.ui.feature.game.scene.SlotController
 import com.phamthang.base.ui.feature.game.scene.SlotListener
 import com.phamthang.base.ui.feature.game.scene.SlotState
 import com.phamthang.base.ui.feature.game.scene.TowChoice
+import com.phamthang.base.ui.feature.skin.BusSkinsActivity
+import com.phamthang.base.ui.feature.skin.SkinViewModel
 import com.phamthang.base.utils.Constants
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), AndroidFragmentApplication.Callbacks,
-    SkinListener, GameDialogHost, SkillHelpListener {
+    GameDialogHost, SkillHelpListener {
 
     // Không dùng @Inject: KSP của Hilt chưa thấy ActivityGameBinding khi xử lý field trong class này
     private val soundPlayer by lazy { GameSoundPlayer(applicationContext) }
@@ -64,7 +67,6 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
 
     private sealed interface Reward {
         data class Slot(val index: Int) : Reward
-        data class Skin(val skin: BusSkin) : Reward
         data class SkillUse(val skill: Skill) : Reward
     }
 
@@ -80,12 +82,9 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         volumeControlStream = AudioManager.STREAM_MUSIC
         binding.ivRestart.tapWithSound { viewModel.restart() }
         binding.tvSpeed.tapWithSound { viewModel.toggleSpeed() }
-        binding.ivSkin.visibleOrGone(BusSkin.IS_CHANGEABLE)
-        binding.ivSkin.tapWithSound { openSkins() }
-        binding.ivSound.tapWithSound { viewModel.toggleSound() }
-        binding.ivSettings.tapWithSound { showActivity(SettingActivity::class.java, null) }
-        binding.ivLevelDown.visibleOrGone(BuildConfig.DEBUG)
-        if (BuildConfig.DEBUG) binding.llLevel.tap { pickLevel() }
+        binding.ivSkin.tapWithSound { showActivity(BusSkinsActivity::class.java, null) }
+        binding.ivSettings.tapWithSound { openDialog(SettingsDialog()) }
+        binding.llLevel.tapWithSound { openDialog(LevelsDialog()) }
         setupReward()
         slots.listener = slotListener
         setupSkills()
@@ -99,28 +98,40 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
 
     override fun playTapSound() = soundPlayer.play(GameSound.TAP)
 
-    override fun onDialogAction(action: GameDialogAction) = when (action) {
-        GameDialogAction.QUIT_LEVEL -> finish()
-        else -> Unit
+    override fun onDialogAction(action: GameDialogAction) {
+        when (action) {
+            GameDialogAction.WATCH_AD -> watchAd()
+            GameDialogAction.ASK_QUIT -> QuitDialog().safeShow(supportFragmentManager)
+            GameDialogAction.QUIT_LEVEL -> finish()
+            GameDialogAction.REPLAY -> replay()
+            GameDialogAction.NEXT_LEVEL -> if (status == GameStatus.Won) viewModel.nextLevel()
+        }
     }
 
-    /** Chỉ có trong bản debug: chạm vào ô tên màn để nhảy tới màn bất kỳ. */
-    private fun pickLevel() {
-        val state = viewModel.uiState.value as? GameUiState.Success ?: return
-        val names = Array(state.levelCount) { getString(R.string.game_level, it + 1) }
+    private val status get() = (viewModel.uiState.value as? GameUiState.Success)?.status
+
+    private fun replay() {
+        when {
+            viewModel.uiState.value == GameUiState.Error -> viewModel.loadCurrentLevel()
+            status is GameStatus.Lost -> viewModel.restart()
+        }
+    }
+
+    /** Dừng game rồi mở [dialog]. Bỏ qua khi đã có hộp thoại khác, ví dụ do bấm nhanh hai nút. */
+    private fun openDialog(dialog: GameDialogFragment<*>) {
+        if (supportFragmentManager.fragments.any { it.isGameDialog }) return
         slots.pauseGame()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.game_pick_level)
-            .setItems(names) { _, index -> viewModel.openLevel(index + 1) }
-            .setOnDismissListener { slots.resumeGame() }
-            .show()
+        dialog.safeShow(supportFragmentManager)
     }
 
     // region Ô bến: sửa logic mở khóa ở đây
 
     private val slotListener = object : SlotListener {
         override fun onSlotClick(slot: SlotState) {
-            if (!slot.isUnlocked) showReward(Reward.Slot(slot.index), DialogReward.TYPE_DOCK)
+            if (slot.isUnlocked) return
+            pendingReward = Reward.Slot(slot.index)
+            isWaitingForAd = false
+            openDialog(MoreSlotDialog())
         }
     }
 
@@ -271,30 +282,12 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         llSkills.isInvisible = selection != null
     }
 
-    /** Đang chọn xe thì nút quay lại chỉ đóng phần chọn xe. */
-    override fun onBackPressCustom() {
-        if (towSelection != null) closeTowSelection() else super.onBackPressCustom()
+    /** Đang chọn xe thì nút quay lại chỉ đóng phần chọn xe; đang chơi dở thì hỏi lại trước khi thoát. */
+    override fun onBackPressCustom() = when {
+        towSelection != null -> closeTowSelection()
+        status == GameStatus.Playing -> openDialog(QuitDialog())
+        else -> super.onBackPressCustom()
     }
-
-    // endregion
-
-    // region Skin xe: sửa logic mở khóa ở đây
-
-    private fun openSkins() {
-        slots.pauseGame()
-        SkinDialog().safeShow(supportFragmentManager)
-    }
-
-    override fun onSkinClick(item: SkinItem) {
-        if (item.isUnlocked) {
-            soundPlayer.play(GameSound.SKIN_SELECT)
-            skinViewModel.selectSkin(item.skin)
-        } else {
-            showReward(Reward.Skin(item.skin), DialogReward.TYPE_SKIN)
-        }
-    }
-
-    override fun onSkinUnlocked(skin: BusSkin) = soundPlayer.play(GameSound.SKIN_UNLOCK)
 
     // endregion
 
@@ -302,14 +295,9 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
 
     private fun setupReward() {
         AdsHelper.loadReward(this, Constants.AdsKey.rewarded_items, Constants.RemoteKeys.rewarded_items)
-        AdsHelper.loadReward(this, Constants.AdsKey.rewarded_all, Constants.RemoteKeys.rewarded_all)
 
         supportFragmentManager.setFragmentResultListener(DialogReward.REQUEST_KEY, this) { _, bundle ->
-            isWaitingForAd = true
-            when (bundle.getString(DialogReward.KEY_ACTION_TYPE)) {
-                DialogReward.ACTION_WATCH -> watchAd()
-                DialogReward.ACTION_WATCH_ALL -> watchAdsForAllSlots()
-            }
+            if (bundle.getString(DialogReward.KEY_ACTION_TYPE) == DialogReward.ACTION_WATCH) watchAd()
         }
         // Đóng hết dialog mà không xem quảng cáo thì game chạy tiếp
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
@@ -319,7 +307,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         }, false)
     }
 
-    private val Fragment.isGameDialog get() = this is GameDialogFragment<*> || this is DialogReward || this is SkinDialog
+    private val Fragment.isGameDialog get() = this is GameDialogFragment<*> || this is DialogReward
 
     private fun resumeIfNoDialog(closing: Fragment? = null) {
         if (towSelection != null || pendingHelp != null) return
@@ -334,6 +322,8 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     }
 
     private fun watchAd() {
+        if (isWaitingForAd) return
+        isWaitingForAd = true
         val reward = pendingReward ?: return onRewardNotEarned()
         AdsHelper.showReward(
             activity = this,
@@ -345,7 +335,6 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             isWaitingForAd = false
             when (reward) {
                 is Reward.Slot -> slots.unlockSlot(reward.index)
-                is Reward.Skin -> skinViewModel.unlockSkin(reward.skin)
                 is Reward.SkillUse -> {
                     // Cộng lượt trước: đóng hộp thoại mà chưa dùng thì lượt vẫn còn
                     viewModel.addSkill(reward.skill)
@@ -356,24 +345,10 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         }
     }
 
-    private fun watchAdsForAllSlots() {
-        AdsHelper.showDoubleReward(
-            activity = this,
-            adsKey = Constants.AdsKey.rewarded_all,
-            remoteKey = Constants.RemoteKeys.rewarded_all,
-            onNotEarned = ::onRewardNotEarned
-        ) {
-            isWaitingForAd = false
-            slots.unlockAllSlots()
-            resumeIfNoDialog()
-        }
-    }
-
     private fun onRewardNotEarned() {
         isWaitingForAd = false
         resumeIfNoDialog()
         val message = when (pendingReward) {
-            is Reward.Skin -> R.string.game_skin_not_unlocked
             is Reward.SkillUse -> R.string.game_skill_not_received
             else -> R.string.game_dock_not_opened
         }
@@ -385,6 +360,8 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         // Quay lại từ quảng cáo; nếu dialog vẫn mở thì game tiếp tục dừng
         resumeIfNoDialog()
         soundPlayer.resume()
+        // Có thể vừa đổi skin ở màn Bus skins
+        skinViewModel.loadSkins()
     }
 
     override fun onPause() {
@@ -402,12 +379,8 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     override fun bindViewModel() {
         collectLifecycleFlow(viewModel.uiState) { state ->
             when (state) {
-                GameUiState.Loading -> binding.flResult.visibleOrGone(false)
-                GameUiState.Error -> showResult(
-                    title = getString(R.string.game_lost_title),
-                    message = getString(R.string.game_load_error),
-                    button = getString(R.string.game_try_again)
-                ) { viewModel.loadCurrentLevel() }
+                GameUiState.Loading -> hideResult()
+                GameUiState.Error -> showResult { FailedDialog.newInstance(getString(R.string.game_load_error)) }
                 is GameUiState.Success -> render(state)
             }
         }
@@ -417,12 +390,6 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             else binding.guideView.show(target, getString(R.string.game_guide_tap_bus, getString(target.color.nameRes)))
         }
         collectLifecycleFlow(gameFragment.towChoices) { binding.towSelectView.choices = it }
-        collectLifecycleFlow(skinViewModel.events) { event ->
-            when (event) {
-                is SkinEvent.Unlocked -> onSkinUnlocked(event.skin)
-                is SkinEvent.Selected -> onSkinSelected(event.skin)
-            }
-        }
     }
 
     /** libGDX gọi khi sân chơi muốn đóng. */
@@ -433,8 +400,6 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         tvPassengers.text = getString(R.string.game_passengers_left, state.passengersLeft)
         tvSpeed.text = getString(if (state.isFast) R.string.game_speed_fast else R.string.game_speed_normal)
         soundPlayer.isEnabled = state.isSoundOn
-        ivSound.setImageResource(if (state.isSoundOn) R.drawable.ic_game_sound_on else R.drawable.ic_game_sound_off)
-        ivSound.contentDescription = getString(if (state.isSoundOn) R.string.game_sound_off else R.string.game_sound_on)
         llLives.contentDescription = getString(R.string.game_lives_left, state.livesLeft)
         listOf(ivHeart1, ivHeart2, ivHeart3).forEachIndexed { index, heart ->
             heart.visibleOrGone(index < state.level.lives)
@@ -443,11 +408,17 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         renderSkills(state)
         renderTowSelection(state.towSelection)
         when (val status = state.status) {
-            GameStatus.Playing -> flResult.visibleOrGone(false)
-            GameStatus.Won -> showWon(state.hasNextLevel)
-            is GameStatus.Lost -> showLost(status.reason)
+            GameStatus.Playing -> hideResult()
+            GameStatus.Won -> showResult { WinDialog.newInstance(state.levelNumber) }
+            is GameStatus.Lost -> showResult { FailedDialog.newInstance(getString(status.reason.messageRes)) }
         }
     }
+
+    private val LoseReason.messageRes: Int
+        @StringRes get() = when (this) {
+            LoseReason.TOO_MANY_CRASHES -> R.string.game_lost_crash
+            LoseReason.DOCKS_STUCK -> R.string.game_lost_stuck
+        }
 
     private val BusColor.nameRes: Int
         @StringRes get() = when (this) {
@@ -459,32 +430,26 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             BusColor.VIOLET -> R.string.game_color_violet
         }
 
-    private fun showWon(hasNextLevel: Boolean) = showResult(
-        title = getString(R.string.game_won_title),
-        message = getString(if (hasNextLevel) R.string.game_won_message else R.string.game_won_all_message),
-        button = getString(if (hasNextLevel) R.string.game_next_level else R.string.game_play_from_start)
-    ) { viewModel.nextLevel() }
+    private var resultDialog: GameDialogFragment<*>? = null
 
-    private fun showLost(reason: LoseReason) = showResult(
-        title = getString(R.string.game_lost_title),
-        message = when (reason) {
-            LoseReason.TOO_MANY_CRASHES -> getString(R.string.game_lost_crash)
-            LoseReason.DOCKS_STUCK -> getString(R.string.game_lost_stuck)
-        },
-        button = getString(R.string.game_try_again)
-    ) { viewModel.restart() }
+    /** Hiện hộp thoại thắng hoặc thua. Trạng thái còn đổi tiếp khi hộp thoại đang mở nên chỉ mở một lần. */
+    private inline fun <reified T : GameDialogFragment<*>> showResult(create: () -> T) {
+        val current = resultDialog ?: supportFragmentManager.findFragmentByTag(RESULT_TAG)
+        if (current is T) return
+        hideResult()
+        resultDialog = create().also { it.safeShow(supportFragmentManager, RESULT_TAG) }
+    }
 
-    private fun showResult(title: String, message: String, button: String, action: () -> Unit) = with(binding) {
-        tvResultTitle.text = title
-        tvResultMessage.text = message
-        btnResult.text = button
-        btnResult.tapWithSound(action)
-        flResult.visibleOrGone(true)
+    private fun hideResult() {
+        val current = resultDialog ?: supportFragmentManager.findFragmentByTag(RESULT_TAG) as? GameDialogFragment<*>
+        current?.dismissDialog()
+        resultDialog = null
     }
 
     private companion object {
         const val USED_SKILL_ALPHA = 0.57f
         const val MESSAGE_MILLIS = 3500L
+        const val RESULT_TAG = "RESULT_TAG"
 
         /** Skill còn dùng được phóng to khi sắp thua. */
         const val ALERT_SCALE = 1.15f

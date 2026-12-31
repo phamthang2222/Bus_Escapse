@@ -39,6 +39,12 @@ class GameViewModelTest {
         coEvery { repository.saveCurrentLevel(any()) } returns Result.success(Unit)
         coEvery { repository.isSoundOn() } returns Result.success(true)
         coEvery { repository.setSoundOn(any()) } returns Result.success(Unit)
+        coEvery { repository.isMusicOn() } returns Result.success(true)
+        coEvery { repository.setMusicOn(any()) } returns Result.success(Unit)
+        coEvery { repository.isVibrationOn() } returns Result.success(true)
+        coEvery { repository.setVibrationOn(any()) } returns Result.success(Unit)
+        coEvery { repository.getUnlockedLevel() } returns Result.success(1)
+        coEvery { repository.unlockLevel(any()) } returns Result.success(Unit)
         coEvery { repository.isGuideDone() } returns Result.success(true)
         coEvery { repository.setGuideDone() } returns Result.success(Unit)
         coEvery { repository.getSkillCounts() } returns Result.success(Skill.entries.associateWith { 1 })
@@ -161,7 +167,7 @@ class GameViewModelTest {
         val viewModel = GameViewModel(repository)
         advanceUntilIdle()
         assertTrue(viewModel.success.isSoundOn)
-        viewModel.toggleSound()
+        viewModel.setSoundOn(false)
         assertEquals(false, viewModel.success.isSoundOn)
         advanceUntilIdle()
         coVerify(exactly = 1) { repository.setSoundOn(false) }
@@ -263,5 +269,37 @@ class GameViewModelTest {
         viewModel.restart()
         advanceUntilIdle()
         assertNull(viewModel.success.towSelection)
+    }
+
+    @Test
+    fun `nhac va rung luu rieng tung muc`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.setMusicOn(false)
+        viewModel.setVibrationOn(false)
+        advanceUntilIdle()
+        val state = viewModel.uiState.value as GameUiState.Success
+        assertEquals(listOf(false, true, false), listOf(state.isMusicOn, state.isSoundOn, state.isVibrationOn))
+        coVerify(exactly = 1) { repository.setMusicOn(false) }
+        coVerify(exactly = 1) { repository.setVibrationOn(false) }
+        coVerify(exactly = 0) { repository.setSoundOn(any()) }
+    }
+
+    @Test
+    fun `thang thi mo man ke tiep, choi lai man cu thi khong khoa bot`() = runTest {
+        coEvery { repository.getUnlockedLevel() } returns Result.success(1)
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.onProgress(progress(attempt = 1, status = GameStatus.Won))
+        advanceUntilIdle()
+        assertEquals(2, (viewModel.uiState.value as GameUiState.Success).unlockedLevel)
+        coVerify(exactly = 1) { repository.unlockLevel(2) }
+
+        coEvery { repository.getUnlockedLevel() } returns Result.success(3)
+        viewModel.openLevel(1)
+        advanceUntilIdle()
+        viewModel.onProgress(progress(attempt = 2, status = GameStatus.Won))
+        advanceUntilIdle()
+        assertEquals(3, (viewModel.uiState.value as GameUiState.Success).unlockedLevel)
     }
 }

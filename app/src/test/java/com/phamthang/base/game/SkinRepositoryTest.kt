@@ -40,4 +40,12 @@ class SkinRepositoryTest {
         repository.unlockSkin(BusSkin.TANK)
         verify { prefs.gameSkinsUnlocked = setOf("CAT", "TANK") }
     }
+
+    @Test
+    fun `skin da chon ma chua du dang thi dung xe thuong, van giu la da mo`() = runTest {
+        saved("TANK", "TANK")
+        val skins = repository.getSkins().getOrThrow()
+        assertEquals(BusSkin.CLASSIC, skins.selected)
+        assertEquals(setOf(BusSkin.CLASSIC, BusSkin.TANK), skins.unlocked)
+    }
 }

@@ -52,11 +52,20 @@ class GameViewModel @Inject constructor(
         updateSuccess { it.copy(isFast = isFast) }
     }
 
-    fun toggleSound() {
-        val state = _uiState.value as? GameUiState.Success ?: return
-        val isOn = !state.isSoundOn
+    fun setSoundOn(isOn: Boolean) {
         updateSuccess { it.copy(isSoundOn = isOn) }
         viewModelScope.launch { gameRepository.setSoundOn(isOn) }
+    }
+
+    /** Game chưa có nhạc nền, nên hiện tại chỉ lưu lựa chọn. */
+    fun setMusicOn(isOn: Boolean) {
+        updateSuccess { it.copy(isMusicOn = isOn) }
+        viewModelScope.launch { gameRepository.setMusicOn(isOn) }
+    }
+
+    fun setVibrationOn(isOn: Boolean) {
+        updateSuccess { it.copy(isVibrationOn = isOn) }
+        viewModelScope.launch { gameRepository.setVibrationOn(isOn) }
     }
 
     /** Người chơi đã chạm đúng xe được chỉ; từ giờ không hướng dẫn nữa. */
@@ -105,7 +114,12 @@ class GameViewModel @Inject constructor(
             )
         }
         if (progress.status == GameStatus.Won && before.status != GameStatus.Won) {
-            viewModelScope.launch { gameRepository.saveCurrentLevel(followingLevel(before)) }
+            val unlockedLevel = maxOf(before.unlockedLevel, before.levelNumber + 1)
+            updateSuccess { it.copy(unlockedLevel = unlockedLevel) }
+            viewModelScope.launch {
+                gameRepository.saveCurrentLevel(followingLevel(before))
+                gameRepository.unlockLevel(unlockedLevel)
+            }
         }
     }
 
@@ -114,6 +128,9 @@ class GameViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             val levelNumber = number()
             val isSoundOn = gameRepository.isSoundOn().getOrDefault(true)
+            val isMusicOn = gameRepository.isMusicOn().getOrDefault(true)
+            val isVibrationOn = gameRepository.isVibrationOn().getOrDefault(true)
+            val unlockedLevel = gameRepository.getUnlockedLevel().getOrDefault(levelNumber)
             val skillCounts = gameRepository.getSkillCounts().getOrDefault(emptyMap())
             val isGuiding = levelNumber == FIRST_LEVEL && !gameRepository.isGuideDone().getOrDefault(true)
             val levelCount = gameRepository.getLevelCount().getOrDefault(levelNumber)
@@ -127,7 +144,10 @@ class GameViewModel @Inject constructor(
                         passengersLeft = level.passengerCount,
                         isFast = isFast,
                         isSoundOn = isSoundOn,
+                        isMusicOn = isMusicOn,
+                        isVibrationOn = isVibrationOn,
                         levelCount = levelCount,
+                        unlockedLevel = unlockedLevel,
                         status = GameStatus.Playing,
                         skillCounts = skillCounts,
                         isGuiding = isGuiding

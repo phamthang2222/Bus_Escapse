@@ -12,6 +12,7 @@ sealed interface GameUiState {
      * [attempt] tăng mỗi lần vào màn hoặc chơi lại, để sân chơi biết khi nào phải dựng lại.
      * [usedSkills] là các skill đã dùng trong lượt chơi này; mỗi skill dùng được một lần mỗi lượt.
      * [isGuiding]: lần đầu chơi màn 1, đang chỉ cho người chơi chạm vào một xe.
+     * [unlockedLevel] là màn cao nhất đã mở; bằng số màn cộng 1 khi đã qua hết.
      * [towSelection] khác null khi người chơi đang chọn xe để kéo; lúc này sân chơi dừng.
      */
     data class Success(
@@ -23,12 +24,15 @@ sealed interface GameUiState {
         val isFast: Boolean,
         val isSoundOn: Boolean,
         val levelCount: Int,
+        val unlockedLevel: Int,
         val status: GameStatus,
         val skillCounts: Map<Skill, Int> = emptyMap(),
         val usedSkills: Set<Skill> = emptySet(),
         val isAlmostLost: Boolean = false,
         val isGuiding: Boolean = false,
-        val towSelection: TowSelection? = null
+        val towSelection: TowSelection? = null,
+        val isMusicOn: Boolean = true,
+        val isVibrationOn: Boolean = true
     ) : GameUiState {
         val hasNextLevel: Boolean get() = levelNumber < levelCount
 

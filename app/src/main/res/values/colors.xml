@@ -107,11 +107,6 @@
     <color name="orange_in_app">#F56600</color>
 
     <!-- Game -->
-    <color name="game_primary">#5B5BD6</color>
-    <color name="game_primary_dark">#4343B0</color>
-    <color name="game_heart">#FF4B5C</color>
-    <color name="game_selected">#2FBF4A</color>
-    <color name="game_skin_background">#E7EAF8</color>
 
     <!-- Màu chữ dùng chung của game, lấy từ Figma. Dùng qua các style Text.Game trong styles_game.xml -->
     <color name="game_text">#12374F</color>
@@ -262,4 +257,27 @@
     <color name="game_text_shadow_action">#652207</color>
     <color name="game_text_outline_quit">#821931</color>
     <color name="game_text_shadow_quit">#092E47</color>
+    <!-- Màn Levels, Setting, thắng và thêm ô -->
+    <color name="game_text_outline_tile">#10354C</color>
+    <color name="game_level_lock">#EEF8FF</color>
+    <color name="game_level_done">#248832</color>
+    <color name="game_switch_off">#8298A9</color>
+    <color name="game_sparkle">#FFBA1A</color>
+    <color name="game_confetti_yellow">#FFBC28</color>
+    <color name="game_confetti_red">#FC4455</color>
+    <color name="game_confetti_green">#6FCE35</color>
+    <color name="game_confetti_pink">#F572DE</color>
+    <color name="game_confetti_cyan">#57E7FD</color>
+
+    <!-- Màn Bus skins -->
+    <color name="game_skins_panel">#FFF4D6</color>
+    <color name="game_skins_panel_border">#123C56</color>
+    <color name="game_skin_name">#103951</color>
+    <color name="game_skin_name_border">#FFCD63</color>
+    <color name="game_fleet">#D9F2FC</color>
+    <color name="game_fleet_border">#A9D2E6</color>
+    <color name="game_skin_selected">#FFE598</color>
+    <color name="game_skin_selected_border">#E76208</color>
+    <color name="game_text_outline_screen">#103C59</color>
+    <color name="game_text_shadow_screen">#0C3249</color>
 </resources>

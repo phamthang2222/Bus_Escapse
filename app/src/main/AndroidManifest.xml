@@ -76,6 +76,13 @@
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
+            android:name=".ui.feature.skin.BusSkinsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.MyApp.Game"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <activity
             android:name=".ui.default_ui.setting.SettingActivity"
             android:exported="false"
             android:screenOrientation="portrait"

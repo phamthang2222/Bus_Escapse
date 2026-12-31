@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_scrim">
+
+    <FrameLayout style="@style/Widget.Game.Dialog">
+
+        <LinearLayout
+            style="@style/Widget.Game.Dialog.Panel"
+            android:paddingTop="49dp"
+            android:paddingBottom="45dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="150dp">
+
+                <ImageView
+                    android:layout_width="150dp"
+                    android:layout_height="150dp"
+                    android:layout_gravity="center_horizontal"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/img_dialog_slot" />
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="86dp"
+                    android:layout_marginStart="13dp"
+                    android:layout_marginTop="25dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_game_sparkles_left" />
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="86dp"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="35dp"
+                    android:layout_marginEnd="13dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_game_sparkles_right" />
+            </FrameLayout>
+
+            <TextView
+                style="@style/Text.Game.Body.Dialog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:text="@string/game_slot_message"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:id="@+id/llWatch"
+                android:layout_width="230dp"
+                android:layout_height="57dp"
+                android:layout_marginTop="34dp"
+                android:background="@drawable/bg_game_action"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingBottom="5dp">
+
+                <ImageView
+                    android:layout_width="27dp"
+                    android:layout_height="27dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_game_watch_ad" />
+
+                <com.phamthang.base.custome_view.GradientStrokeTextView
+                    style="@style/Text.Game.Action"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:paddingVertical="3dp"
+                    android:text="@string/game_watch_ad" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout style="@style/Widget.Game.Dialog.Title">
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                style="@style/Text.Game.DialogTitle"
+                android:text="@string/game_slot_title" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivClose"
+            style="@style/Widget.Game.Dialog.Close" />
+    </FrameLayout>
+</FrameLayout>

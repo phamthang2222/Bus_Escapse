@@ -24,7 +24,7 @@ import com.vifarmer.ads.lib.ads.app_open_ads.AppOpenManager
 import com.google.android.play.core.install.model.InstallStatus
 import com.phamthang.base.custome_view.LoadingView
 import com.phamthang.base.extention.hideNavigation
-import com.phamthang.base.extention.tap
+import com.phamthang.base.extention.clickWithBounce
 
 import com.phamthang.base.utils.Constants
 import com.phamthang.base.utils.SystemUtil
@@ -188,7 +188,7 @@ abstract class BaseActivity<VM : ViewModel, T : ViewBinding> : AppCompatActivity
     private fun baseView() {
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
         val icBack = findViewById<View>(R.id.icBack)
-        icBack?.setOnClickListener {
+        icBack?.clickWithBounce {
             onBackPressCustom()
         }
     }

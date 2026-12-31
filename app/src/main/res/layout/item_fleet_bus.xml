@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="166dp"
+    android:layout_height="96dp"
+    android:background="@drawable/bg_game_fleet"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="4dp">
+
+    <ImageView
+        android:id="@+id/ivBus"
+        android:layout_width="130dp"
+        android:layout_height="66dp"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/img_fleet_classic_4" />
+
+    <TextView
+        android:id="@+id/tvSeats"
+        style="@style/Text.Game.Label.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="16sp"
+        tools:text="4 seats" />
+</LinearLayout>

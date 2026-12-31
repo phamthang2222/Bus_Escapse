@@ -141,9 +141,9 @@
     <style name="Text.Game.Action">
         <item name="android:textSize">24sp</item>
         <item name="strokeColor">@color/game_text_outline_action</item>
-        <item name="strokeWidth">1.4dp</item>
+        <item name="strokeWidth">@dimen/game_action_stroke</item>
         <item name="textShadowColor">@color/game_text_shadow_action</item>
-        <item name="textShadowDy">1.7dp</item>
+        <item name="textShadowDy">@dimen/game_action_shadow</item>
     </style>
 
     <!-- Tên mục trong hộp thoại và các ô chọn -->
@@ -224,5 +224,43 @@
         <item name="android:background">@drawable/bg_game_red</item>
         <item name="strokeColor">@color/game_text_outline_quit</item>
         <item name="textShadowColor">@color/game_text_shadow_quit</item>
+    </style>
+    <!-- Số màn trong hộp thoại Levels -->
+    <style name="Text.Game.LevelTile">
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">25sp</item>
+        <item name="strokeColor">@color/game_text_outline_tile</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Tên màn trên viên xanh đậm trong hộp thoại -->
+    <style name="Text.Game.LevelPill">
+        <item name="android:background">@drawable/bg_game_dialog_level</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:textColor">@color/game_text_cream</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Tiêu đề lớn của một màn hình, ví dụ Bus Skins -->
+    <style name="Text.Game.ScreenTitle">
+        <item name="android:padding">5dp</item>
+        <item name="android:textSize">35sp</item>
+        <item name="strokeColor">@color/game_text_outline_screen</item>
+        <item name="strokeWidth">2.5dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_screen</item>
+        <item name="textShadowDy">3dp</item>
+    </style>
+
+    <!-- Tên từng phần trong màn hình -->
+    <style name="Text.Game.Label.Section">
+        <item name="android:textSize">21sp</item>
+    </style>
+
+    <style name="Text.Game.Label.Small">
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">15sp</item>
     </style>
 </resources>
