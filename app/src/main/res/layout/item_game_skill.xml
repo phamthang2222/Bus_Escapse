@@ -3,69 +3,77 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="92dp"
-    android:layout_height="88dp">
+    android:layout_height="88dp"
+    android:clipChildren="false">
 
-    <View
-        android:layout_width="78dp"
-        android:layout_height="78.4dp"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/bg_game_skill" />
+    <!-- Phóng to khi sắp thua. Tách khỏi root vì root nảy theo cú bấm. -->
+    <FrameLayout
+        android:id="@+id/flSkill"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
-    <ImageView
-        android:id="@+id/ivSkill"
-        android:layout_width="54dp"
-        android:layout_height="54dp"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="6dp"
-        android:importantForAccessibility="no"
-        tools:src="@drawable/ic_game_skill_tow" />
+        <View
+            android:layout_width="78dp"
+            android:layout_height="78.4dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_game_skill" />
 
-    <com.phamthang.base.custome_view.GradientStrokeTextView
-        android:id="@+id/tvSkill"
-        style="@style/Text.Game.Skill"
-        android:layout_width="75dp"
-        android:layout_height="28dp"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="58dp"
-        android:background="@drawable/bg_game_skill_label"
-        android:gravity="center"
-        android:paddingHorizontal="4dp"
-        android:paddingBottom="2dp"
-        app:autoSizeMaxTextSize="15sp"
-        app:autoSizeMinTextSize="9sp"
-        app:autoSizeStepGranularity="0.5sp"
-        app:autoSizeTextType="uniform"
-        tools:text="@string/game_skill_tow" />
+        <ImageView
+            android:id="@+id/ivSkill"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="6dp"
+            android:importantForAccessibility="no"
+            tools:src="@drawable/ic_game_skill_tow" />
 
-    <ImageView
-        android:id="@+id/ivAds"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_gravity="top|end"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_game_ads" />
+        <com.phamthang.base.custome_view.GradientStrokeTextView
+            android:id="@+id/tvSkill"
+            style="@style/Text.Game.Skill"
+            android:layout_width="75dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="58dp"
+            android:background="@drawable/bg_game_skill_label"
+            android:gravity="center"
+            android:paddingHorizontal="4dp"
+            android:paddingBottom="2dp"
+            app:autoSizeMaxTextSize="15sp"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeStepGranularity="0.5sp"
+            app:autoSizeTextType="uniform"
+            tools:text="@string/game_skill_tow" />
 
-    <TextView
-        android:id="@+id/tvCount"
-        style="@style/Text.Game.Badge"
-        android:layout_width="wrap_content"
-        android:layout_height="24dp"
-        android:layout_gravity="top|end"
-        android:background="@drawable/bg_game_skill_count"
-        android:gravity="center"
-        android:minWidth="24dp"
-        android:paddingHorizontal="6dp"
-        tools:text="1" />
+        <ImageView
+            android:id="@+id/ivAds"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top|end"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_game_ads" />
 
-    <ImageView
-        android:id="@+id/ivLock"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_gravity="top|end"
-        android:background="@drawable/bg_game_skill_lock"
-        android:importantForAccessibility="no"
-        android:scaleType="center"
-        android:src="@drawable/ic_game_lock"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/tvCount"
+            style="@style/Text.Game.Badge"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_game_skill_count"
+            android:gravity="center"
+            android:minWidth="24dp"
+            android:paddingHorizontal="6dp"
+            tools:text="1" />
+
+        <ImageView
+            android:id="@+id/ivLock"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_game_skill_lock"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:src="@drawable/ic_game_lock"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

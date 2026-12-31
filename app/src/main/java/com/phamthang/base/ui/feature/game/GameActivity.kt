@@ -20,6 +20,7 @@ import com.phamthang.base.base.BaseActivity
 import com.phamthang.base.databinding.ActivityGameBinding
 import com.phamthang.base.databinding.ItemGameSkillBinding
 import com.phamthang.base.dialog.DialogReward
+import com.phamthang.base.extention.clickWithBounce
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.tap
 import com.phamthang.base.extention.toast
@@ -91,7 +92,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         setupTowSelection()
     }
 
-    private fun View.tapWithSound(action: () -> Unit) = tap {
+    private fun View.tapWithSound(action: () -> Unit) = clickWithBounce {
         soundPlayer.play(GameSound.TAP)
         action()
     }
@@ -152,6 +153,8 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private val skillListener = object : SkillListener {
         override fun onSkillClick(skill: Skill) {
             val state = viewModel.uiState.value as? GameUiState.Success ?: return
+            // Bấm đúp vào nút thì chỉ mở một hộp thoại
+            if (supportFragmentManager.fragments.any { it.isGameDialog }) return
             when {
                 isUsed(skill) -> showMessage(R.string.game_skill_used)
                 state.skillCount(skill) > 0 -> openHelp(skill)
@@ -226,9 +229,10 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             view.tvCount.visibleOrGone(count > 0 && !isUsed)
             view.ivAds.visibleOrGone(count == 0 && !isUsed)
             view.ivLock.visibleOrGone(isUsed)
-            view.root.children.filter { it !== view.ivLock }.forEach { it.alpha = if (isUsed) USED_SKILL_ALPHA else 1f }
+            view.flSkill.children.filter { it !== view.ivLock }.forEach { it.alpha = if (isUsed) USED_SKILL_ALPHA else 1f }
             val scale = if (state.isAlmostLost && !isUsed) ALERT_SCALE else 1f
-            view.root.animate().scaleX(scale).scaleY(scale).start()
+            // Không động vào root: root đang nảy theo cú bấm, animate chồng lên thì cú bấm bị mất
+            view.flSkill.animate().scaleX(scale).scaleY(scale).start()
         }
     }
 

@@ -5,7 +5,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.viewbinding.ViewBinding
 import com.phamthang.base.base.BaseDialogFragment
-import com.phamthang.base.extention.tap
+import com.phamthang.base.extention.clickWithBounce
 
 /** Việc người chơi chọn trong một hộp thoại của game. */
 enum class GameDialogAction { WATCH_AD, QUIT_LEVEL, REPLAY, NEXT_LEVEL }
@@ -35,7 +35,7 @@ abstract class GameDialogFragment<VB : ViewBinding> : BaseDialogFragment<VB>() {
         }
     }
 
-    protected fun View.tapWithSound(action: () -> Unit) = tap {
+    protected fun View.tapWithSound(action: () -> Unit) = clickWithBounce {
         host?.playTapSound()
         action()
     }
