@@ -11,7 +11,6 @@ import com.phamthang.base.engine.render.MeshBuilder
 /** Các mô hình của sân chơi. Xe và người nhìn về -z. */
 internal object Models {
     private const val GLASS = "2B3350"
-    private const val ROAD = "6C6A7E"
     private const val FENCE_STRIPES = 6
 
     /** Nửa bề ngang lối đi từ băng chuyền xuống đường. */
@@ -120,7 +119,28 @@ internal object Models {
     fun particle() = MeshBuilder().paint().sphere(0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 4, 7)
 
     /** Mặt đất vẽ theo hình [belt]; màn có Truck thì có thêm hốc cho đầu xe ở ô lớn. */
-    fun ground(belt: Belt, hasTruck: Boolean) = MeshBuilder().apply {
+    fun ground(belt: Belt, hasTruck: Boolean, theme: MapTheme) = MeshBuilder().apply {
+        if (theme.backdrop == null) plaza()
+        // Lối đi: viền trắng trước, mặt đường sau
+        for ((color, grow) in listOf(theme.roadRim to 0.62f, theme.roadEdge to 0.4f)) {
+            walkway(color, grow, belt)
+            if (hasTruck) truckBay(color, grow)
+        }
+        walkway(theme.road, 0f, belt)
+        island(theme.roadEdge, belt, -Belt.HALF_WIDTH)
+        island(theme.island, belt, -Belt.HALF_WIDTH - 0.4f)
+        // Đường xe chạy
+        solid(theme.roadEdge).rect(-90f, Layout.ROAD_TOP - 0.4f, 90f, Layout.ROAD_BOTTOM + 0.4f)
+        solid(theme.road).rect(-90f, Layout.ROAD_TOP, 90f, Layout.ROAD_BOTTOM)
+        rect(-EXIT_HALF_WIDTH, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH, Layout.ROAD_TOP + 0.5f)
+        if (hasTruck) truckBay(theme.road, 0f)
+        solid(theme.laneMark)
+        var x = -60f
+        while (x < 60f) { rect(x, Layout.ROAD_BOTTOM - 0.95f, x + 1.4f, Layout.ROAD_BOTTOM - 0.65f); x += 3.2f }
+    }
+
+    /** Quảng trường lát gạch và bãi đỗ. */
+    private fun MeshBuilder.plaza() {
         // Quảng trường lát gạch
         solid("DDE5F8").rect(-90f, -120f, 90f, Layout.ROAD_TOP)
         solid("CFD9F2")
@@ -130,22 +150,6 @@ internal object Models {
         while (z < Layout.ROAD_TOP) { rect(-60f, z - 0.06f, 60f, z + 0.06f); z += 3f }
         // Bãi đỗ
         solid("CDD0E8").rect(-90f, Layout.ROAD_BOTTOM, 90f, 90f)
-        // Lối đi: viền trắng trước, mặt đường sau
-        for ((color, grow) in listOf("B9C1DE" to 0.62f, "FFFFFF" to 0.4f)) {
-            walkway(color, grow, belt)
-            if (hasTruck) truckBay(color, grow)
-        }
-        walkway(ROAD, 0f, belt)
-        island("FFFFFF", belt, -Belt.HALF_WIDTH)
-        island("BFE6B4", belt, -Belt.HALF_WIDTH - 0.4f)
-        // Đường xe chạy
-        solid("FFFFFF").rect(-90f, Layout.ROAD_TOP - 0.4f, 90f, Layout.ROAD_BOTTOM + 0.4f)
-        solid(ROAD).rect(-90f, Layout.ROAD_TOP, 90f, Layout.ROAD_BOTTOM)
-        rect(-EXIT_HALF_WIDTH, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH, Layout.ROAD_TOP + 0.5f)
-        if (hasTruck) truckBay(ROAD, 0f)
-        solid("A7A6B8")
-        x = -60f
-        while (x < 60f) { rect(x, Layout.ROAD_BOTTOM - 0.95f, x + 1.4f, Layout.ROAD_BOTTOM - 0.65f); x += 3.2f }
     }
 
     private fun MeshBuilder.truckBay(color: String, grow: Float) {
@@ -187,8 +191,8 @@ internal object Models {
     private fun MeshBuilder.quad(a: Vec, b: Vec, c: Vec, d: Vec) = flat(0f, a.x, a.z, b.x, b.z, c.x, c.z, d.x, d.z)
 
     /** Ô bến, vẽ ở gốc tọa độ, chưa xoay. */
-    fun openDock() = MeshBuilder().apply {
-        solid("55546A").rect(-1.75f, -3.2f, 1.75f, 3.2f)
+    fun openDock(theme: MapTheme) = MeshBuilder().apply {
+        solid(theme.dock).rect(-1.75f, -3.2f, 1.75f, 3.2f)
         solid("FFFFFF")
         dashes(1.75f, 3.2f)
     }
@@ -240,9 +244,9 @@ internal object Models {
         solid("FFC83D").sphere(0f, 0.14f, 0f, 0.55f, 0.22f, 0.55f, 4, 16)
     }
 
-    fun lockedDock() = MeshBuilder().apply {
-        solid("8886A0").rect(-1.75f, -3.2f, 1.75f, 3.2f)
-        solid("B4B3C9")
+    fun lockedDock(theme: MapTheme) = MeshBuilder().apply {
+        solid(theme.lockedDock).rect(-1.75f, -3.2f, 1.75f, 3.2f)
+        solid(theme.lockedMark)
         dashes(1.75f, 3.2f)
         // Dấu cộng được xoay ngược lại để luôn đứng thẳng trên màn hình
         solid("FFFFFF").disc(0f, 0f, 1.22f)
