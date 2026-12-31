@@ -35,10 +35,10 @@ com.phamthang.base
 │   │   ├── geometry/   # Layout (board dimensions), Vec, Box, Path
 │   │   ├── level/      # Level, Fence
 │   │   └── skill/      # Skill, SkillError, RefreshPlan, TowTruck
-│   └── skin/           # BusSkin, MapSkin, SkinCollection, SkinRepository
+│   └── skin/           # BusSkin and MapSkin, each with its Collection and Repository
 ├── data/               # Repository implementations and data sources
 │   ├── game/           # GameRepositoryImpl, LevelJson (reads assets/game/levels.json)
-│   ├── skin/           # SkinRepositoryImpl
+│   ├── skin/           # SkinRepositoryImpl, MapSkinRepositoryImpl
 │   └── wallpaper/      # Left over from the base template: model/, local/ (Room), remote/ (Retrofit)
 ├── engine/             # The 3D board drawn with libGDX, and its sounds
 │   ├── scene/          # GameScene and what it draws on top: Backdrop, SceneLabels, DockBadges, Effects, GuideTarget, TowChoice
@@ -54,7 +54,7 @@ com.phamthang.base
     │   ├── dialog/     # Win, Failed, Quit, Settings, SkillHelp, MoreSlot
     │   ├── level/      # Level list: LevelsDialog, LevelAdapter, LevelItem
     │   └── view/       # Views on top of the board: GameGuideView, TowSelectView
-    └── skin/           # BusSkinsActivity, SkinViewModel
+    └── skin/           # BusSkinsActivity (Buses and Maps tabs), SkinViewModel, MapSkinViewModel
 ```
 
 - `domain/` is pure Kotlin: **no** `android.*`, `androidx.*`, `dagger.*`, or any other layer.

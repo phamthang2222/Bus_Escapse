@@ -26,7 +26,7 @@ private val CLASSIC = MapTheme(
 )
 
 private fun scene(name: String, island: String, split: Float? = null) = MapTheme(
-    backdrop = "game/maps/$name.png", split = split,
+    backdrop = "game/maps/$name.jpg", split = split,
     road = "566177", roadEdge = "FBF6E9", roadRim = "8A909C", laneMark = "D5DAE2", island = island,
     dock = "3F4A60", lockedDock = "7C879B", lockedMark = "C9D0DB"
 )

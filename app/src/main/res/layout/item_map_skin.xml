@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="178dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="146dp">
+
+        <FrameLayout
+            android:id="@+id/flMap"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="6dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_game_skin"
+            android:padding="4dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivMap"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/Shape.Game.MapImage"
+                tools:src="@drawable/img_map_classic" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivUsed"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="end"
+            android:layout_marginEnd="2dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_game_skin_used" />
+
+        <ImageView
+            android:id="@+id/ivAds"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="end"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_game_ads" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvName"
+        style="@style/Text.Game.Label.Small"
+        android:layout_width="match_parent"
+        android:layout_height="22dp"
+        android:layout_marginTop="3dp"
+        android:gravity="center"
+        android:paddingHorizontal="2dp"
+        app:autoSizeMaxTextSize="15sp"
+        app:autoSizeMinTextSize="10sp"
+        app:autoSizeTextType="uniform"
+        tools:text="@string/skin_classic" />
+</LinearLayout>

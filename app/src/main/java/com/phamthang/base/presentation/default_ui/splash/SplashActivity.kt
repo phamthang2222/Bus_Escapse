@@ -202,6 +202,7 @@ class SplashActivity : BaseActivity<SplashVM, ActivitySplashBinding>() {
             Constants.RemoteKeys.rewarded_slot,
             Constants.RemoteKeys.rewarded_skill,
             Constants.RemoteKeys.rewarded_skin,
+            Constants.RemoteKeys.rewarded_map,
         )
     }
 

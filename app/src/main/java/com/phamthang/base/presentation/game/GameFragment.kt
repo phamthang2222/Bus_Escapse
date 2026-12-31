@@ -16,6 +16,8 @@ import com.phamthang.base.engine.scene.GameScene
 import com.phamthang.base.engine.scene.GuideTarget
 import com.phamthang.base.engine.scene.TowChoice
 import com.phamthang.base.engine.sound.GameSound
+import com.phamthang.base.presentation.skin.MapSkinUiState
+import com.phamthang.base.presentation.skin.MapSkinViewModel
 import com.phamthang.base.presentation.skin.SkinUiState
 import com.phamthang.base.presentation.skin.SkinViewModel
 import kotlinx.coroutines.channels.BufferOverflow
@@ -32,6 +34,7 @@ class GameFragment : AndroidFragmentApplication() {
 
     private val viewModel: GameViewModel by activityViewModels()
     private val skinViewModel: SkinViewModel by activityViewModels()
+    private val mapSkinViewModel: MapSkinViewModel by activityViewModels()
     private var scene: GameScene? = null
 
     /** Điều khiển và lắng nghe các ô bến. Dùng được ngay, kể cả trước khi sân chơi vẽ xong. */
@@ -99,6 +102,9 @@ class GameFragment : AndroidFragmentApplication() {
         }
         collectLifecycleFlow(skinViewModel.uiState) { state ->
             if (state is SkinUiState.Success) scene.skin = state.selected
+        }
+        collectLifecycleFlow(mapSkinViewModel.uiState) { state ->
+            if (state is MapSkinUiState.Success) scene.mapSkin = state.selected
         }
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
         collectLifecycleFlow(scene.guideTarget) { target ->

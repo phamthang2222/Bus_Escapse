@@ -146,7 +146,7 @@ Dựa vào mô tả trong cột **Placement** trên Google Sheet để chọn `N
       - `DialogReward.ACTION_WATCH` -> Gọi `AdsHelper.showReward(...)` với key đơn (`rewarded_items`).
       - `DialogReward.ACTION_WATCH_ALL` -> Gọi `AdsHelper.showDoubleReward(...)` với key mở toàn bộ (`rewarded_all`).
 
-- **Bật tắt từng chỗ nhận thưởng**: mỗi chỗ có một key boolean riêng (`rewarded_slot`, `rewarded_skill`, `rewarded_skin`), mặc định `false`.
+- **Bật tắt từng chỗ nhận thưởng**: mỗi chỗ có một key boolean riêng (`rewarded_slot`, `rewarded_skill`, `rewarded_skin`, `rewarded_map`), mặc định `false`.
   - Đọc bằng `AdsHelper.isRewardOn(context, Constants.RemoteKeys.<key>)`. `false` thì trao thưởng luôn và ẩn nhãn Ads, `true` thì phải xem quảng cáo.
   - Thêm chỗ mới: khai báo key trong `Constants.RemoteKeys`, thêm vào `rewardPlacements` của `AdsHelper` và `addListTurnOffRemoteKeys()`.
 
