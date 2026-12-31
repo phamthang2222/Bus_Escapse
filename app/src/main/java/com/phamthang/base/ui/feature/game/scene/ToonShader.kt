@@ -11,7 +11,7 @@ import com.badlogic.gdx.utils.Disposable
  * Một mô hình được vẽ nhiều bản cùng lúc. Mỗi bản có vị trí, hướng, màu riêng gửi qua uniform,
  * nên hàng trăm khách chỉ tốn vài lệnh vẽ và chạy được trên OpenGL ES 2.
  */
-internal class Batch(builder: MeshBuilder, private val copies: Int) : Disposable {
+internal class Batch(builder: MeshBuilder, private val copies: Int, private val art: RoofArt? = null) : Disposable {
     val mesh: Mesh = builder.build(copies)
     private val indicesPerCopy = mesh.numIndices / copies
     private var data = FloatArray(copies * FLOATS)
@@ -39,6 +39,8 @@ internal class Batch(builder: MeshBuilder, private val copies: Int) : Disposable
     }
 
     fun draw(shader: ShaderProgram) {
+        shader.setUniformf("u_hasArt", if (art == null) 0f else 1f)
+        art?.bind(shader)
         var first = 0
         while (first < size) {
             val n = minOf(copies, size - first)
@@ -48,7 +50,10 @@ internal class Batch(builder: MeshBuilder, private val copies: Int) : Disposable
         }
     }
 
-    override fun dispose() = mesh.dispose()
+    override fun dispose() {
+        mesh.dispose()
+        art?.dispose()
+    }
 
     companion object {
         const val FLOATS = 12
@@ -132,6 +137,9 @@ internal class ToonShader : Disposable {
             uniform float u_outline;
             varying vec4 v_color;
             varying float v_shine;
+            uniform vec4 u_artPlace;
+            varying vec2 v_art;
+            varying vec4 v_tint;
 
             void main() {
                 int i = int(a_index1 + 0.5) * 3;
@@ -171,6 +179,10 @@ internal class ToonShader : Disposable {
                     v_color = vec4(0.13, 0.12, 0.30, 0.26);
                     v_shine = 0.0;
                 }
+                // Hình chỉ dán lên mặt ngửa lên trời, không dán lên bóng, viền và phần giữ màu riêng
+                float bare = max(step(2.5, limb), max(u_shadow, step(0.0001, u_outline)));
+                v_tint = vec4(tint.rgb, smoothstep(0.30, 0.55, a_normal.y) * (1.0 - bare));
+                v_art = a_position.zx * u_artPlace.xy + u_artPlace.zw;
                 gl_Position = u_camera * vec4(world, 1.0);
             }
         """.trimIndent()
@@ -182,9 +194,21 @@ internal class ToonShader : Disposable {
             #endif
             varying vec4 v_color;
             varying float v_shine;
+            varying vec2 v_art;
+            varying vec4 v_tint;
+            uniform sampler2D u_art;
+            uniform float u_hasArt;
 
             void main() {
-                gl_FragColor = vec4(v_color.rgb + v_shine, v_color.a);
+                vec3 color = v_color.rgb + v_shine;
+                if (u_hasArt > 0.5) {
+                    // Nửa trên của ảnh là màu cố định, nửa dưới là phần nhân với màu xe; xem RoofArt
+                    vec4 fixedPart = texture2D(u_art, v_art);
+                    vec4 paint = texture2D(u_art, v_art + vec2(0.0, 0.5));
+                    vec3 art = fixedPart.rgb + v_tint.rgb * paint.r + v_tint.rgb * v_tint.rgb * paint.g;
+                    color = mix(color, art, v_tint.a * fixedPart.a);
+                }
+                gl_FragColor = vec4(color, v_color.a);
             }
         """.trimIndent()
     }

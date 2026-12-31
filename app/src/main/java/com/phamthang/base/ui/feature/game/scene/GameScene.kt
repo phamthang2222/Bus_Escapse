@@ -158,8 +158,8 @@ class GameScene(
     private fun buildBuses(skin: BusSkin): Map<BusSize, Batch> {
         loadedSkin = skin
         return BusSize.entries.associateWith { size ->
-            // Mô hình Truck nhiều đỉnh, ghép nhiều bản sao một lượt sẽ vượt giới hạn của mesh
-            Batch(busModel(skin, size), if (size == BusSize.TRUCK) TRUCK_COPIES else 8)
+            val model = busModel(skin, size)
+            Batch(model, model.copiesUpTo(MAX_BUS_COPIES), busArt(skin, size))
         }
     }
 
@@ -231,7 +231,7 @@ class GameScene(
     private fun guideTo(bus: Bus): GuideTarget {
         val height = Gdx.graphics.height
         val corners = bus.parkedBox(margin = GUIDE_MARGIN).corners().flatMap { point ->
-            listOf(0f, ClassicModels.roofHeight(bus.size)).map { y ->
+            listOf(0f, roofHeight(loadedSkin, bus.size)).map { y ->
                 camera.project(corner.set(point.x, y, point.z)).let { ScreenPoint(it.x, height - it.y) }
             }
         }
@@ -431,10 +431,10 @@ class GameScene(
     private fun drawMarks(engine: GameEngine) {
         for (bus in engine.buses) {
             if (bus.state != BusState.PARKED && bus.state != BusState.CRASHING) continue
-            val back = bus.size.length / 2 - if (bus.size == BusSize.MINI) MINI_MARK_FROM_TAIL else MARK_FROM_TAIL
+            val back = bus.size.length / 2 - markFromTail(loadedSkin, bus.size)
             val x = bus.x - sin(bus.angle * Layout.DEG) * back
             val z = bus.z + cos(bus.angle * Layout.DEG) * back
-            val roof = ClassicModels.roofHeight(bus.size)
+            val roof = roofHeight(loadedSkin, bus.size)
             val ice = engine.iceLeft(bus)
             when {
                 ice > 0 -> labels.drawCountdown(camera, x, roof, z, pixelsPerUnit, ice, isIce = true)
@@ -488,7 +488,7 @@ class GameScene(
 
     /** Khoen xích nằm ở đuôi xe để không che mũi tên. */
     private fun chainHookOf(bus: Bus, out: Vec) {
-        val back = bus.size.length / 2 - HOOK_FROM_TAIL
+        val back = bus.size.length / 2 - minOf(HOOK_FROM_TAIL, markFromTail(loadedSkin, bus.size) + HOOK_AHEAD_OF_MARK)
         out.set(bus.x - sin(bus.angle * Layout.DEG) * back, bus.z + cos(bus.angle * Layout.DEG) * back)
     }
 
@@ -542,13 +542,14 @@ class GameScene(
 
     /** Khói bay sang hai bên và về phía đuôi từ hai ống xả của Truck. */
     private fun puffExhaust(bus: Bus) {
+        val pipe = exhaust(loadedSkin)
         val c = cos(bus.angle * Layout.DEG)
         val s = sin(bus.angle * Layout.DEG)
         for (side in intArrayOf(-1, 1)) {
-            val across = side * ClassicModels.EXHAUST_X
+            val across = side * pipe.across
             effects.exhaust(
-                bus.x + across * c + ClassicModels.EXHAUST_FORWARD * s, ClassicModels.EXHAUST_HEIGHT,
-                bus.z + across * s - ClassicModels.EXHAUST_FORWARD * c,
+                bus.x + across * c + pipe.forward * s, pipe.height,
+                bus.z + across * s - pipe.forward * c,
                 side * 2.4f * c - 1.6f * s, side * 2.4f * s + 1.6f * c
             )
         }
@@ -621,9 +622,8 @@ class GameScene(
         const val LABEL_OFFSET = 5.4f
         const val TRUCK_LABEL_OFFSET = 8.2f
         const val FENCE_HEIGHT = 1.9f
-        const val MARK_FROM_TAIL = 1.05f
-        const val MINI_MARK_FROM_TAIL = 0.55f
         const val HOOK_FROM_TAIL = 0.75f
+        const val HOOK_AHEAD_OF_MARK = 0.3f
         const val CHAIN_HEIGHT = 3.4f
         const val CHAIN_ABOVE_HOOK = 0.22f
         const val CHAIN_SAG = 0.25f
@@ -642,7 +642,7 @@ class GameScene(
         const val HIDDEN_G = 0.64f
         const val HIDDEN_B = 0.72f
 
-        const val TRUCK_COPIES = 2
+        const val MAX_BUS_COPIES = 8
         const val PUFFS_PER_SECOND = 6f
         const val PERSON_SCALE = 1.17f
 

@@ -12,10 +12,7 @@ import kotlin.math.sin
 internal object ClassicModels {
     private const val GLASS = "2B3350"
 
-    /** Miệng hai ống xả của Truck, tính từ giữa xe. */
-    const val EXHAUST_X = 2.85f
-    const val EXHAUST_FORWARD = 2.35f
-    const val EXHAUST_HEIGHT = 5.4f
+    val EXHAUST = Exhaust(across = 2.85f, forward = 2.35f, height = 5.4f)
 
     fun model(size: BusSize) = when (size) {
         BusSize.MINI -> mini(size.length)
@@ -31,6 +28,8 @@ internal object ClassicModels {
         BusSize.BIG -> 3.3f
         BusSize.TRUCK -> 4.2f
     }
+
+    fun markFromTail(size: BusSize) = if (size == BusSize.MINI) 0.55f else 1.05f
 
     /** 4 chỗ: xe con đầu tròn, thấy nắp máy, kính trước, kính sau và cốp. */
     private fun mini(length: Float) = MeshBuilder().apply {
