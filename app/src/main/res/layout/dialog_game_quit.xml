@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_scrim">
+
+    <FrameLayout style="@style/Widget.Game.Dialog">
+
+        <LinearLayout
+            style="@style/Widget.Game.Dialog.Panel"
+            android:paddingBottom="44dp">
+
+            <ImageView
+                android:layout_width="148dp"
+                android:layout_height="148dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/img_dialog_quit" />
+
+            <TextView
+                style="@style/Text.Game.Body.Dialog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:text="@string/game_quit_message" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="34dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.phamthang.base.custome_view.GradientStrokeTextView
+                    android:id="@+id/btnQuit"
+                    style="@style/Widget.Game.Action.Red"
+                    android:layout_width="116dp"
+                    android:layout_height="57dp"
+                    android:text="@string/game_quit" />
+
+                <com.phamthang.base.custome_view.GradientStrokeTextView
+                    android:id="@+id/btnStay"
+                    style="@style/Widget.Game.Action"
+                    android:layout_width="130dp"
+                    android:layout_height="57dp"
+                    android:layout_marginStart="14dp"
+                    android:text="@string/game_stay" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout style="@style/Widget.Game.Dialog.Title">
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                style="@style/Text.Game.DialogTitle"
+                android:text="@string/game_quit_title" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivClose"
+            style="@style/Widget.Game.Dialog.Close" />
+    </FrameLayout>
+</FrameLayout>

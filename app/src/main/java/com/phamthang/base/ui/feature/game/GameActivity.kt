@@ -28,6 +28,9 @@ import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.domain.game.SkillError
 import com.phamthang.base.ui.default_ui.setting.SettingActivity
+import com.phamthang.base.ui.feature.game.dialog.GameDialogAction
+import com.phamthang.base.ui.feature.game.dialog.GameDialogFragment
+import com.phamthang.base.ui.feature.game.dialog.GameDialogHost
 import com.phamthang.base.ui.feature.game.scene.GameSound
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SkillListener
@@ -39,7 +42,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), AndroidFragmentApplication.Callbacks,
-    SkinListener {
+    SkinListener, GameDialogHost {
 
     // Không dùng @Inject: KSP của Hilt chưa thấy ActivityGameBinding khi xử lý field trong class này
     private val soundPlayer by lazy { GameSoundPlayer(applicationContext) }
@@ -84,6 +87,13 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private fun View.tapWithSound(action: () -> Unit) = tap {
         soundPlayer.play(GameSound.TAP)
         action()
+    }
+
+    override fun playTapSound() = soundPlayer.play(GameSound.TAP)
+
+    override fun onDialogAction(action: GameDialogAction) = when (action) {
+        GameDialogAction.QUIT_LEVEL -> finish()
+        else -> Unit
     }
 
     /** Chỉ có trong bản debug: chạm vào ô tên màn để nhảy tới màn bất kỳ. */
@@ -210,7 +220,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         }, false)
     }
 
-    private val Fragment.isGameDialog get() = this is DialogReward || this is SkinDialog
+    private val Fragment.isGameDialog get() = this is GameDialogFragment<*> || this is DialogReward || this is SkinDialog
 
     private fun resumeIfNoDialog(closing: Fragment? = null) {
         if (supportFragmentManager.fragments.none { it !== closing && it.isGameDialog }) slots.resumeGame()

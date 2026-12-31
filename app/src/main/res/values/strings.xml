@@ -122,4 +122,9 @@
     <string name="skin_cat">Kitty</string>
     <string name="skin_monster">Monster</string>
     <string name="game_load_error">Could not load this level.</string>
+    <!-- Hộp thoại trong game -->
+    <string name="game_quit_title">Quit Level?</string>
+    <string name="game_quit_message">You’ll lose your progress\nin this level.</string>
+    <string name="game_quit">Quit</string>
+    <string name="game_stay">Stay</string>
 </resources>

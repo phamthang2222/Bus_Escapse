@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="3dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/game_red_edge" />
+        </shape>
+    </item>
+    <item android:bottom="3dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/game_red_border_shade" />
+        </shape>
+    </item>
+    <item android:bottom="7dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/game_enamel_border" />
+        </shape>
+    </item>
+    <item android:left="2.2dp" android:top="2.2dp" android:right="2.2dp" android:bottom="5.2dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/game_red_shade" />
+        </shape>
+    </item>
+    <item android:left="2.2dp" android:top="2.2dp" android:right="2.2dp" android:bottom="7dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/game_red_highlight" />
+        </shape>
+    </item>
+    <item android:left="2.2dp" android:top="4dp" android:right="2.2dp" android:bottom="7dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/game_red_center"
+                android:centerY="0.4"
+                android:endColor="@color/game_red_end"
+                android:startColor="@color/game_red_start" />
+        </shape>
+    </item>
+</layer-list>

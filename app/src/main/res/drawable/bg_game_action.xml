@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="3.3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_action_edge" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item android:bottom="3.3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_action_border_shade" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item android:bottom="9.3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_action_border" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item android:left="2.3dp" android:top="2.3dp" android:right="2.3dp" android:bottom="5.6dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_action_shade" />
+            <corners android:radius="13.7dp" />
+        </shape>
+    </item>
+    <item android:left="2.3dp" android:top="2.3dp" android:right="2.3dp" android:bottom="9.3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_action_highlight" />
+            <corners android:radius="13.7dp" />
+        </shape>
+    </item>
+    <item android:left="2.3dp" android:top="5dp" android:right="2.3dp" android:bottom="9.3dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/game_orange_end"
+                android:startColor="@color/game_orange_start" />
+            <corners android:radius="13.7dp" />
+        </shape>
+    </item>
+</layer-list>
