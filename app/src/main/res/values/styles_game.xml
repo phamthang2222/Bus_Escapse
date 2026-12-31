@@ -91,6 +91,18 @@
         <item name="android:textSize">15sp</item>
     </style>
 
+    <!-- Câu thông báo ngắn phía trên hàng skill -->
+    <style name="Text.Game.Message">
+        <item name="android:textColor">@color/game_dialog_start</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Tiêu đề thanh chọn xe -->
+    <style name="Text.Game.PanelTitle">
+        <item name="android:textColor">@color/game_text</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
     <!-- Nút tròn 48dp ở Home và trong màn chơi -->
     <style name="Widget.Game.IconButton" parent="">
         <item name="android:layout_width">48dp</item>
@@ -145,6 +157,12 @@
         <item name="android:gravity">center</item>
         <item name="android:lineSpacingMultiplier">0.95</item>
         <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Câu giải thích thêm trong hộp thoại, nhạt và nhỏ hơn -->
+    <style name="Text.Game.Body.Dialog.Note">
+        <item name="android:textColor">@color/game_text_soft</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <!--

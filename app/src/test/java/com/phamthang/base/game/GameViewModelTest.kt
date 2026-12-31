@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.phamthang.base.repository.GameRepository
 import com.phamthang.base.ui.feature.game.GameUiState
 import com.phamthang.base.ui.feature.game.GameViewModel
+import com.phamthang.base.ui.feature.game.TowSelection
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.domain.game.Skill
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -232,5 +234,34 @@ class GameViewModelTest {
         viewModel.finishGuide()
         advanceUntilIdle()
         coVerify(exactly = 0) { repository.setGuideDone() }
+    }
+
+    @Test
+    fun `chon, doi va bo chon xe de keo`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.selectTowBus(3)
+        assertNull(viewModel.success.towSelection)
+
+        viewModel.startTowSelection()
+        assertEquals(TowSelection(busId = null), viewModel.success.towSelection)
+        viewModel.selectTowBus(3)
+        viewModel.selectTowBus(5)
+        assertEquals(5, viewModel.success.towSelection?.busId)
+        viewModel.selectTowBus(5)
+        assertEquals(TowSelection(busId = null), viewModel.success.towSelection)
+
+        viewModel.endTowSelection()
+        assertNull(viewModel.success.towSelection)
+    }
+
+    @Test
+    fun `choi lai thi thoi chon xe de keo`() = runTest {
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        viewModel.startTowSelection()
+        viewModel.restart()
+        advanceUntilIdle()
+        assertNull(viewModel.success.towSelection)
     }
 }

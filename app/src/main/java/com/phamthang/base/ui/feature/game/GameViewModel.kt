@@ -66,6 +66,17 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch { gameRepository.setGuideDone() }
     }
 
+    fun startTowSelection() = updateSuccess { it.copy(towSelection = TowSelection()) }
+
+    /** Chọn xe [busId] để kéo; chạm lại vào xe đang chọn thì bỏ chọn. */
+    fun selectTowBus(busId: Int) = updateSuccess { state ->
+        val selection = state.towSelection ?: return@updateSuccess state
+        state.copy(towSelection = TowSelection(busId.takeIf { it != selection.busId }))
+    }
+
+    /** Đóng phần chọn xe, dù đã kéo hay bấm hủy. */
+    fun endTowSelection() = updateSuccess { it.copy(towSelection = null) }
+
     /** Tặng thêm một lượt, ví dụ sau khi xem hết quảng cáo. */
     fun addSkill(skill: Skill) = changeSkillCount(skill, 1)
 

@@ -57,4 +57,15 @@
         android:minWidth="24dp"
         android:paddingHorizontal="6dp"
         tools:text="1" />
+
+    <ImageView
+        android:id="@+id/ivLock"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|end"
+        android:background="@drawable/bg_game_skill_lock"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/ic_game_lock"
+        android:visibility="gone" />
 </FrameLayout>

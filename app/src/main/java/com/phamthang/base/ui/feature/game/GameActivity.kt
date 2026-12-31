@@ -6,7 +6,10 @@ import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
@@ -31,18 +34,21 @@ import com.phamthang.base.ui.default_ui.setting.SettingActivity
 import com.phamthang.base.ui.feature.game.dialog.GameDialogAction
 import com.phamthang.base.ui.feature.game.dialog.GameDialogFragment
 import com.phamthang.base.ui.feature.game.dialog.GameDialogHost
+import com.phamthang.base.ui.feature.game.dialog.SkillHelpDialog
+import com.phamthang.base.ui.feature.game.dialog.SkillHelpListener
 import com.phamthang.base.ui.feature.game.scene.GameSound
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SkillListener
 import com.phamthang.base.ui.feature.game.scene.SlotController
 import com.phamthang.base.ui.feature.game.scene.SlotListener
 import com.phamthang.base.ui.feature.game.scene.SlotState
+import com.phamthang.base.ui.feature.game.scene.TowChoice
 import com.phamthang.base.utils.Constants
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), AndroidFragmentApplication.Callbacks,
-    SkinListener, GameDialogHost {
+    SkinListener, GameDialogHost, SkillHelpListener {
 
     // Không dùng @Inject: KSP của Hilt chưa thấy ActivityGameBinding khi xử lý field trong class này
     private val soundPlayer by lazy { GameSoundPlayer(applicationContext) }
@@ -82,6 +88,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         setupReward()
         slots.listener = slotListener
         setupSkills()
+        setupTowSelection()
     }
 
     private fun View.tapWithSound(action: () -> Unit) = tap {
@@ -137,44 +144,132 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         view.ivSkill.setImageResource(icon)
         view.tvSkill.setText(name)
         view.root.contentDescription = getString(name)
-        view.root.tapWithSound {
-            val state = viewModel.uiState.value as? GameUiState.Success
-            if (state != null && skill in state.usedSkills) toast(getString(R.string.game_skill_used))
-            else skills.click(skill)
-        }
+        view.root.tapWithSound { skills.click(skill) }
     }
+
+    private fun isUsed(skill: Skill) = skill in (viewModel.uiState.value as? GameUiState.Success)?.usedSkills.orEmpty()
 
     private val skillListener = object : SkillListener {
         override fun onSkillClick(skill: Skill) {
             val state = viewModel.uiState.value as? GameUiState.Success ?: return
-            if (state.skillCount(skill) > 0) skills.useSkill(skill)
-            else showReward(Reward.SkillUse(skill), DialogReward.TYPE_SKILL)
+            when {
+                isUsed(skill) -> showMessage(R.string.game_skill_used)
+                state.skillCount(skill) > 0 -> openHelp(skill)
+                else -> showReward(Reward.SkillUse(skill), DialogReward.TYPE_SKILL)
+            }
         }
 
         override fun onSkillUsed(skill: Skill) = viewModel.onSkillUsed(skill)
 
         override fun onSkillRejected(skill: Skill, error: SkillError) {
-            val message = when (error) {
-                SkillError.GAME_ENDED -> return
+            // Xe còn ở ô chờ thì vẫn nhắc đưa về, kể cả khi đã hết lượt: đó là việc người chơi làm được ngay
+            val isBusWaiting = error == SkillError.WAITING_SLOT_BUSY
+            val message = error.messageRes ?: return
+            showMessage(if (isUsed(skill) && !isBusWaiting) R.string.game_skill_used else message)
+        }
+
+        private val SkillError.messageRes: Int?
+            @StringRes get() = when (this) {
+                SkillError.GAME_ENDED -> null
                 SkillError.NOTHING_TO_REFRESH -> R.string.game_skill_nothing_to_refresh
                 SkillError.NO_DOCKED_BUS -> R.string.game_skill_no_docked_bus
                 SkillError.ONLY_TRUCK_DOCKED -> R.string.game_skill_only_truck_docked
                 SkillError.WAITING_SLOT_BUSY -> R.string.game_skill_waiting_slot_busy
+                SkillError.BUS_NOT_TOWABLE -> R.string.game_skill_tow_unavailable
             }
-            toast(getString(message))
-        }
+
+        override fun onBusTowedOut() = showMessage(R.string.game_tow_done)
+
+        override fun onTowedBusReturned() = hideMessage()
+    }
+
+    /** Skill cần giải thích mà chưa mở được hộp thoại, vì quảng cáo vừa đóng và màn hình chưa hiện lại. */
+    private var pendingHelp: Skill? = null
+
+    private fun openHelp(skill: Skill) {
+        slots.pauseGame()
+        if (supportFragmentManager.isStateSaved) pendingHelp = skill
+        else SkillHelpDialog.newInstance(skill).safeShow(supportFragmentManager)
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        val skill = pendingHelp ?: return
+        pendingHelp = null
+        openHelp(skill)
+    }
+
+    override fun onSkillHelpConfirmed(skill: Skill) {
+        if (skill == Skill.TOW_TRUCK) viewModel.startTowSelection() else skills.useSkill(skill)
+    }
+
+    private val hideMessageAction = Runnable { hideMessage() }
+
+    /** Câu thông báo ngắn phía trên hàng skill, tự ẩn sau vài giây. */
+    private fun showMessage(@StringRes message: Int) = with(binding.tvMessage) {
+        removeCallbacks(hideMessageAction)
+        setText(message)
+        isVisible = true
+        postDelayed(hideMessageAction, MESSAGE_MILLIS)
+        Unit
+    }
+
+    private fun hideMessage() {
+        binding.tvMessage.isVisible = false
     }
 
     private fun renderSkills(state: GameUiState.Success) {
         for ((skill, view) in skillViews) {
             val count = state.skillCount(skill)
             view.tvCount.text = count.toString()
-            view.tvCount.visibleOrGone(count > 0)
-            view.ivAds.visibleOrGone(count == 0)
-            view.root.alpha = if (skill in state.usedSkills) USED_SKILL_ALPHA else 1f
-            val scale = if (state.isAlmostLost && skill !in state.usedSkills) ALERT_SCALE else 1f
+            val isUsed = skill in state.usedSkills
+            view.tvCount.visibleOrGone(count > 0 && !isUsed)
+            view.ivAds.visibleOrGone(count == 0 && !isUsed)
+            view.ivLock.visibleOrGone(isUsed)
+            view.root.children.filter { it !== view.ivLock }.forEach { it.alpha = if (isUsed) USED_SKILL_ALPHA else 1f }
+            val scale = if (state.isAlmostLost && !isUsed) ALERT_SCALE else 1f
             view.root.animate().scaleX(scale).scaleY(scale).start()
         }
+    }
+
+    // endregion
+
+    // region Tow Truck: chọn xe để kéo
+
+    private val towSelection get() = (viewModel.uiState.value as? GameUiState.Success)?.towSelection
+
+    private fun setupTowSelection() {
+        binding.towSelectView.onChoiceClick = ::onTowChoiceClick
+        binding.towPanel.btnTowCancel.tapWithSound { closeTowSelection() }
+        binding.towPanel.btnTow.tapWithSound {
+            val busId = towSelection?.busId ?: return@tapWithSound
+            skills.towBus(busId)
+            closeTowSelection()
+        }
+    }
+
+    private fun onTowChoiceClick(choice: TowChoice) {
+        soundPlayer.play(GameSound.TAP)
+        if (choice.isTowable) viewModel.selectTowBus(choice.busId) else showMessage(R.string.game_skill_only_truck_selected)
+    }
+
+    private fun closeTowSelection() {
+        viewModel.endTowSelection()
+        resumeIfNoDialog()
+    }
+
+    private fun renderTowSelection(selection: TowSelection?) = with(binding) {
+        towSelectView.isVisible = selection != null
+        towSelectView.selectedBusId = selection?.busId
+        towPanel.root.isVisible = selection != null
+        towPanel.btnTow.isVisible = selection?.busId != null
+        towPanel.tvTowDisabled.isVisible = selection?.busId == null
+        llSkills.isInvisible = selection != null
+    }
+
+    /** Đang chọn xe thì nút quay lại chỉ đóng phần chọn xe. */
+    override fun onBackPressCustom() {
+        if (towSelection != null) closeTowSelection() else super.onBackPressCustom()
     }
 
     // endregion
@@ -223,6 +318,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private val Fragment.isGameDialog get() = this is GameDialogFragment<*> || this is DialogReward || this is SkinDialog
 
     private fun resumeIfNoDialog(closing: Fragment? = null) {
+        if (towSelection != null || pendingHelp != null) return
         if (supportFragmentManager.fragments.none { it !== closing && it.isGameDialog }) slots.resumeGame()
     }
 
@@ -247,9 +343,9 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
                 is Reward.Slot -> slots.unlockSlot(reward.index)
                 is Reward.Skin -> skinViewModel.unlockSkin(reward.skin)
                 is Reward.SkillUse -> {
-                    // Cộng lượt trước: lỡ không dùng được thì lượt vẫn còn
+                    // Cộng lượt trước: đóng hộp thoại mà chưa dùng thì lượt vẫn còn
                     viewModel.addSkill(reward.skill)
-                    skills.useSkill(reward.skill)
+                    return@showReward openHelp(reward.skill)
                 }
             }
             resumeIfNoDialog()
@@ -316,6 +412,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             if (target == null) binding.guideView.hide()
             else binding.guideView.show(target, getString(R.string.game_guide_tap_bus, getString(target.color.nameRes)))
         }
+        collectLifecycleFlow(gameFragment.towChoices) { binding.towSelectView.choices = it }
         collectLifecycleFlow(skinViewModel.events) { event ->
             when (event) {
                 is SkinEvent.Unlocked -> onSkinUnlocked(event.skin)
@@ -340,6 +437,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             heart.setImageResource(if (index < state.livesLeft) R.drawable.ic_game_heart_on else R.drawable.ic_game_heart_off)
         }
         renderSkills(state)
+        renderTowSelection(state.towSelection)
         when (val status = state.status) {
             GameStatus.Playing -> flResult.visibleOrGone(false)
             GameStatus.Won -> showWon(state.hasNextLevel)
@@ -381,7 +479,8 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     }
 
     private companion object {
-        const val USED_SKILL_ALPHA = 0.45f
+        const val USED_SKILL_ALPHA = 0.57f
+        const val MESSAGE_MILLIS = 3500L
 
         /** Skill còn dùng được phóng to khi sắp thua. */
         const val ALERT_SCALE = 1.15f

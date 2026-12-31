@@ -18,6 +18,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Nằm dưới các nút để vẫn bấm được quay lại, chơi lại khi đang chọn xe -->
+    <com.phamthang.base.ui.feature.game.TowSelectView
+        android:id="@+id/towSelectView"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <ImageView
         android:id="@+id/icBack"
         style="@style/Widget.Game.IconButton"
@@ -192,6 +203,41 @@
             android:layout_height="88dp"
             android:layout_marginStart="8dp" />
     </LinearLayout>
+
+    <include
+        android:id="@+id/towPanel"
+        layout="@layout/view_tow_panel"
+        android:layout_width="0dp"
+        android:layout_height="113dp"
+        android:layout_marginHorizontal="13dp"
+        android:layout_marginBottom="18dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="420dp" />
+
+    <TextView
+        android:id="@+id/tvMessage"
+        style="@style/Text.Game.Message"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="17dp"
+        android:layout_marginBottom="46dp"
+        android:accessibilityLiveRegion="polite"
+        android:background="@drawable/bg_game_message"
+        android:gravity="center"
+        android:minWidth="282dp"
+        android:minHeight="31dp"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="5dp"
+        android:visibility="gone"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toTopOf="@+id/llSkills"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:text="@string/game_tow_done"
+        tools:visibility="visible" />
 
     <com.phamthang.base.ui.feature.game.GameGuideView
         android:id="@+id/guideView"

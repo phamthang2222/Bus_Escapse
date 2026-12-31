@@ -37,5 +37,5 @@ internal fun GameEvent.toSound(skin: BusSkin): GameSound? = when (this) {
     is GameEvent.FenceOpened -> GameSound.FENCE_OPEN
     is GameEvent.StillFrozen -> GameSound.ICE_KNOCK
     is GameEvent.Thawed -> GameSound.ICE_BREAK
-    is GameEvent.DockLocked, is GameEvent.TowedBusReturned -> null
+    is GameEvent.DockLocked, is GameEvent.TowedOut, is GameEvent.TowedBusReturned -> null
 }

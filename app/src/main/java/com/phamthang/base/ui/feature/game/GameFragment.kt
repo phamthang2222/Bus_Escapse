@@ -16,6 +16,7 @@ import com.phamthang.base.ui.feature.game.scene.GameSound
 import com.phamthang.base.ui.feature.game.scene.GuideTarget
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SlotController
+import com.phamthang.base.ui.feature.game.scene.TowChoice
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,11 @@ class GameFragment : AndroidFragmentApplication() {
     /** Xe đang được chỉ cho người chơi chạm, hoặc null khi không hướng dẫn. */
     val guideTarget: StateFlow<GuideTarget?> = _guideTarget.asStateFlow()
 
+    private val _towChoices = MutableStateFlow<List<TowChoice>>(emptyList())
+
+    /** Các xe đang đậu ở bến lúc người chơi chọn xe để kéo, rỗng khi không chọn. */
+    val towChoices: StateFlow<List<TowChoice>> = _towChoices.asStateFlow()
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val scene = GameScene(slots, _sounds, skills).also { this.scene = it }
         scene.bottomInset = bottomInset
@@ -81,9 +87,12 @@ class GameFragment : AndroidFragmentApplication() {
             if (state !is GameUiState.Success) return@collectLifecycleFlow
             scene.fast = state.isFast
             scene.isGuiding = state.isGuiding
+            scene.isChoosingTow = state.towSelection != null
             scene.hasSkillLeft = state.usedSkills.size < Skill.entries.size
             if (state.attempt != loadedAttempt) {
                 loadedAttempt = state.attempt
+                // Sân chơi dựng lại từ đầu, ví dụ sau khi xoay máy: các xe đang chọn không còn nữa
+                viewModel.endTowSelection()
                 scene.load(state.level, state.attempt)
             }
         }
@@ -96,6 +105,7 @@ class GameFragment : AndroidFragmentApplication() {
             _guideTarget.value = target
             if (wasGuiding && target == null) viewModel.finishGuide()
         }
+        collectLifecycleFlow(scene.towChoices) { _towChoices.value = it }
         collectLifecycleFlow(scene.crashes) { context?.vibrate() }
         collectLifecycleFlow(slots.events) { slots.dispatch(it) }
         collectLifecycleFlow(skills.events) { skills.dispatch(it) }
@@ -105,5 +115,6 @@ class GameFragment : AndroidFragmentApplication() {
         super.onDestroyView()
         scene = null
         _guideTarget.value = null
+        _towChoices.value = emptyList()
     }
 }
