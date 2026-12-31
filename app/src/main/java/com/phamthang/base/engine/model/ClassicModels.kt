@@ -156,10 +156,10 @@ internal object ClassicModels {
     }
 
     /** Ô lớn: nền đậm và viền nét đứt như ô thường. */
-    fun truckDock() = MeshBuilder().apply {
+    fun truckDock(theme: MapTheme) = MeshBuilder().apply {
         val w = Layout.TRUCK_DOCK_WIDTH / 2
         val l = Layout.TRUCK_DOCK_LENGTH / 2
-        solid("55546A").rect(-w, -l, w, l)
+        solid(theme.dock).rect(-w, -l, w, l)
         solid("FFFFFF").dashes(w, l, acrossCount = 4, alongCount = 7, thick = 0.14f)
     }
 }

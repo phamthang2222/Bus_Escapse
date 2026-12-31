@@ -58,6 +58,7 @@ object Constants {
         const val rewarded_slot = "rewarded_slot"
         const val rewarded_skill = "rewarded_skill"
         const val rewarded_skin = "rewarded_skin"
+        const val rewarded_map = "rewarded_map"
 
     }
 

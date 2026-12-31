@@ -48,6 +48,7 @@ import com.phamthang.base.presentation.game.dialog.SkillHelpListener
 import com.phamthang.base.presentation.game.dialog.WinDialog
 import com.phamthang.base.presentation.game.level.LevelsDialog
 import com.phamthang.base.presentation.skin.BusSkinsActivity
+import com.phamthang.base.presentation.skin.MapSkinViewModel
 import com.phamthang.base.presentation.skin.SkinViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -59,6 +60,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private val soundPlayer by lazy { GameSoundPlayer(applicationContext) }
 
     private val skinViewModel: SkinViewModel by viewModels()
+    private val mapSkinViewModel: MapSkinViewModel by viewModels()
 
     private val gameFragment: GameFragment by lazy {
         supportFragmentManager.findFragmentById(R.id.fcvGame) as GameFragment
@@ -372,8 +374,9 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         // Quay lại từ quảng cáo; nếu dialog vẫn mở thì game tiếp tục dừng
         resumeIfNoDialog()
         soundPlayer.resume()
-        // Có thể vừa đổi skin ở màn Bus skins
+        // Có thể vừa đổi skin xe hoặc map ở màn Bus skins
         skinViewModel.loadSkins()
+        mapSkinViewModel.loadMaps()
     }
 
     override fun onPause() {

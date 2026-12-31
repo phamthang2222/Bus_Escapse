@@ -22,6 +22,8 @@ class SharePrefApp @Inject constructor(
         const val GAME_VIBRATION_ON = "GAME_VIBRATION_ON"
         const val GAME_SKIN = "GAME_SKIN"
         const val GAME_SKINS_UNLOCKED = "GAME_SKINS_UNLOCKED"
+        const val GAME_MAP = "GAME_MAP"
+        const val GAME_MAPS_UNLOCKED = "GAME_MAPS_UNLOCKED"
         const val GAME_SOUND_ON = "GAME_SOUND_ON"
         const val GAME_GUIDE_DONE = "GAME_GUIDE_DONE"
         const val GAME_SKILL_COUNT = "GAME_SKILL_COUNT_"
@@ -90,6 +92,15 @@ class SharePrefApp @Inject constructor(
     var gameSkinsUnlocked : Set<String>
         get() = sharePref.getStringSet(GAME_SKINS_UNLOCKED, emptySet()) ?: emptySet()
         set(value) = sharePref.edit { putStringSet(GAME_SKINS_UNLOCKED, value) }
+
+    // Map đang dùng và các map đã mở, lưu theo tên trong MapSkin
+    var gameMap : String
+        get() = sharePref.getString(GAME_MAP, null).orEmpty()
+        set(value) = sharePref.edit { putString(GAME_MAP, value) }
+
+    var gameMapsUnlocked : Set<String>
+        get() = sharePref.getStringSet(GAME_MAPS_UNLOCKED, emptySet()) ?: emptySet()
+        set(value) = sharePref.edit { putStringSet(GAME_MAPS_UNLOCKED, value) }
 
     var isGameSoundOn : Boolean
         get() = sharePref.getBoolean(GAME_SOUND_ON, true)

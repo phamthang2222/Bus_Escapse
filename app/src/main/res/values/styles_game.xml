@@ -254,6 +254,21 @@
         <item name="textShadowDy">3dp</item>
     </style>
 
+    <!-- Thẻ chuyển phần trong màn hình, thẻ đang mở có state_selected -->
+    <style name="Text.Game.Tab">
+        <item name="android:background">@drawable/bg_game_tab</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/game_tab_text</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+
+    <!-- Bo góc ảnh map trong khung ô chọn -->
+    <style name="Shape.Game.MapImage" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8.5dp</item>
+    </style>
+
     <!-- Tên từng phần trong màn hình -->
     <style name="Text.Game.Label.Section">
         <item name="android:textSize">21sp</item>

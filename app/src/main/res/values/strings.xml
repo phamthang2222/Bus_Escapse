@@ -132,6 +132,10 @@
     <string name="skin_farm_tractor">Farm Tractor</string>
     <string name="skin_cargo_truck">Cargo Truck</string>
     <string name="skin_city_bus">City Bus</string>
+    <string name="map_city_park">City Park</string>
+    <string name="map_marina">Marina</string>
+    <string name="map_winter">Winter</string>
+    <string name="map_sakura">Sakura</string>
     <string name="game_load_error">Could not load this level.</string>
     <!-- Hộp thoại trong game -->
     <string name="game_quit_title">Quit Level?</string>
@@ -156,6 +160,11 @@
     <string name="game_skins_fleet">Fleet preview</string>
     <string name="game_skins_choose">Choose a skin</string>
     <string name="game_skins_seats">%1$d seats</string>
+    <string name="game_maps_title">Map Skins</string>
+    <string name="game_maps_choose">Choose a map</string>
+    <string name="game_skins_tab_buses">Buses</string>
+    <string name="game_skins_tab_maps">Maps</string>
+    <string name="game_map_not_unlocked">The map is still locked. Watch the full ad to unlock it.</string>
     <string name="game_skin_use">Use</string>
     <string name="game_skin_in_use">In use</string>
 </resources>

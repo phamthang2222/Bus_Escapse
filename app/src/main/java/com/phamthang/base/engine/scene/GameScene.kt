@@ -21,15 +21,18 @@ import com.phamthang.base.domain.game.geometry.Layout
 import com.phamthang.base.domain.game.geometry.Vec
 import com.phamthang.base.domain.game.level.Level
 import com.phamthang.base.domain.skin.BusSkin
+import com.phamthang.base.domain.skin.MapSkin
 import com.phamthang.base.engine.control.SkillController
 import com.phamthang.base.engine.control.SlotController
 import com.phamthang.base.engine.model.ClassicModels
+import com.phamthang.base.engine.model.GroundModel
 import com.phamthang.base.engine.model.Models
 import com.phamthang.base.engine.model.busArt
 import com.phamthang.base.engine.model.busModel
 import com.phamthang.base.engine.model.exhaust
 import com.phamthang.base.engine.model.markFromTail
 import com.phamthang.base.engine.model.roofHeight
+import com.phamthang.base.engine.model.theme
 import com.phamthang.base.engine.render.Batch
 import com.phamthang.base.engine.render.ToonShader
 import com.phamthang.base.engine.sound.GameSound
@@ -79,6 +82,11 @@ class GameScene(
     var skin = BusSkin.CLASSIC
     private var loadedSkin = BusSkin.CLASSIC
 
+    /** Bối cảnh đang dùng; đổi lúc nào cũng được, kể cả giữa ván. */
+    @Volatile
+    var mapSkin = MapSkin.CLASSIC
+    private var loadedMap = MapSkin.CLASSIC
+
     /** Còn skill để cứu ván không. Còn thì khi kẹt sẽ chờ lâu hơn trước khi thua. */
     @Volatile
     var hasSkillLeft = false
@@ -111,6 +119,7 @@ class GameScene(
         private set
 
     private lateinit var shader: ToonShader
+    private var backdrop: Backdrop? = null
     private lateinit var ground: Batch
     private lateinit var openDocks: Batch
     private lateinit var lockedDocks: Batch
@@ -136,6 +145,7 @@ class GameScene(
     private val corner = Vector3()
     private var pixelsPerUnit = 1f
     private var rightEdge = 0f
+    private var roadBottom = 0f
     private var time = 0f
     private var lastPuff = 0
     private var cameraShake = 0f
@@ -150,10 +160,7 @@ class GameScene(
     override fun create() {
         camera = PerspectiveCamera(FIELD_OF_VIEW, 1f, 1f)
         shader = ToonShader()
-        ground = buildGround(Belt(BeltShape.CIRCLE, EMPTY_BELT_ROWS), hasTruck = false)
-        openDocks = Batch(Models.openDock(), Layout.DOCK_COUNT)
-        lockedDocks = Batch(Models.lockedDock(), Layout.DOCK_COUNT)
-        truckDock = Batch(ClassicModels.truckDock(), 1)
+        buildMap(mapSkin)
         waitingSlot = Batch(Models.waitingSlot(), 1)
         towTruck = Batch(Models.towTruck(), 1)
         flatLinks = Batch(Models.chainLink(isFlat = true), 16)
@@ -183,8 +190,26 @@ class GameScene(
         }
     }
 
-    private fun buildGround(belt: Belt, hasTruck: Boolean) =
-        Batch(Models.ground(belt, hasTruck), 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
+    private fun buildMap(map: MapSkin) {
+        loadedMap = map
+        val theme = map.theme
+        backdrop = theme.backdrop?.let { Backdrop(it, theme.split) }
+        ground = buildGround(engine)
+        openDocks = Batch(Models.openDock(theme), Layout.DOCK_COUNT)
+        lockedDocks = Batch(Models.lockedDock(theme), Layout.DOCK_COUNT)
+        truckDock = Batch(ClassicModels.truckDock(theme), 1)
+    }
+
+    private fun disposeMap() {
+        backdrop?.dispose()
+        listOf(ground, openDocks, lockedDocks, truckDock).forEach(Batch::dispose)
+    }
+
+    private fun buildGround(engine: GameEngine?): Batch {
+        val belt = engine?.belt ?: Belt(BeltShape.CIRCLE, EMPTY_BELT_ROWS)
+        val model = GroundModel(belt, engine?.isTruckDock(Layout.TRUCK_DOCK) == true, loadedMap.theme).build()
+        return Batch(model, 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
+    }
 
     /** Lùi camera vừa đủ để thấy trọn đường chờ, bến và bãi xe ở mọi tỉ lệ màn hình. */
     override fun resize(width: Int, height: Int) {
@@ -204,6 +229,7 @@ class GameScene(
         cameraHome.set(camera.position)
         val left = camera.project(corner.set(0f, 0f, Layout.DOCK_Z)).x
         rightEdge = findRightEdge(width.toFloat())
+        roadBottom = camera.project(corner.set(0f, 0f, Layout.ROAD_BOTTOM)).y
         pixelsPerUnit = camera.project(corner.set(1f, 0f, Layout.DOCK_Z)).x - left
         labels.resize(width, height)
         badges.resize(width, height)
@@ -315,7 +341,7 @@ class GameScene(
             val loaded = GameEngine(it.level).also(slots::onLevelLoaded)
             engine = loaded
             ground.dispose()
-            ground = buildGround(loaded.belt, it.level.hasTruck)
+            ground = buildGround(loaded)
             skills.onLevelLoaded()
             attempt = it.attempt
             effects.clear()
@@ -327,6 +353,11 @@ class GameScene(
         if (wantedSkin != loadedSkin) {
             busBatches.values.forEach(Batch::dispose)
             busBatches = buildBuses(wantedSkin)
+        }
+        val wantedMap = mapSkin
+        if (wantedMap != loadedMap) {
+            disposeMap()
+            buildMap(wantedMap)
         }
         val dt = minOf(Gdx.graphics.deltaTime, 0.1f) * if (fast) 2f else 1f
         time += dt
@@ -401,6 +432,7 @@ class GameScene(
         camera.position.set(cameraHome).add(sin(time * 70f) * cameraShake * 0.35f, 0f, cos(time * 83f) * cameraShake * 0.25f)
         camera.update()
 
+        backdrop?.draw(Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat(), roadBottom)
         shader.begin(camera.combined)
         shader.drawGround(ground)
         if (engine == null) return
@@ -632,8 +664,9 @@ class GameScene(
         shader.dispose()
         labels.dispose()
         badges.dispose()
+        disposeMap()
         listOf(
-            ground, openDocks, lockedDocks, truckDock, waitingSlot, towTruck, people, particles, keyFences, countdownFences,
+            waitingSlot, towTruck, people, particles, keyFences, countdownFences,
             flatLinks, uprightLinks, chainHooks
         ).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
