@@ -113,7 +113,7 @@ Dựa vào mô tả trong cột **Placement** trên Google Sheet để chọn `N
 - **Nguyên tắc vàng**:
   - Mọi hành động chuyển màn hình hoặc thực thi tác vụ sau quảng cáo **PHẢI** đặt trong callback `onNextAction` của `AdsHelper.loadAndShowInter`.
   - **KHÔNG** gắn Interstitial khi người dùng bấm nút **Back** quay lại màn trước (trừ khi kịch bản ghi rõ).
-  - **KHÔNG** gắn `inter_all` tại màn `SettingActivity` / `SettingsFragment`.
+  - **KHÔNG** gắn `inter_all` tại màn `SettingActivity`.
 
 - **Trường hợp 1: Click chuyển màn trực tiếp** (`inter_home`, `inter_infor`, `inter_all`):
   ```kotlin
