@@ -130,6 +130,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
     private val slotListener = object : SlotListener {
         override fun onSlotClick(slot: SlotState) {
             if (slot.isUnlocked) return
+            if (!isSlotAdOn) return slots.unlockSlot(slot.index)
             pendingReward = Reward.Slot(slot.index)
             isWaitingForAd = false
             openDialog(MoreSlotDialog())
@@ -170,6 +171,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             when {
                 isUsed(skill) -> showMessage(R.string.game_skill_used)
                 state.skillCount(skill) > 0 -> openHelp(skill)
+                !isSkillAdOn -> giveSkill(skill)
                 else -> showReward(Reward.SkillUse(skill), DialogReward.TYPE_SKILL)
             }
         }
@@ -239,7 +241,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             view.tvCount.text = count.toString()
             val isUsed = skill in state.usedSkills
             view.tvCount.visibleOrGone(count > 0 && !isUsed)
-            view.ivAds.visibleOrGone(count == 0 && !isUsed)
+            view.ivAds.visibleOrGone(count == 0 && !isUsed && isSkillAdOn)
             view.ivLock.visibleOrGone(isUsed)
             view.flSkill.children.filter { it !== view.ivLock }.forEach { it.alpha = if (isUsed) USED_SKILL_ALPHA else 1f }
             val scale = if (state.isAlmostLost && !isUsed) ALERT_SCALE else 1f
@@ -294,8 +296,15 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
 
     // region Xem quảng cáo nhận thưởng
 
+    // Bật tắt từ Remote Config; đọc một lần khi vào màn để nhãn Ads và cú bấm luôn khớp nhau
+    private val isSlotAdOn by lazy { AdsHelper.isRewardOn(this, Constants.RemoteKeys.rewarded_slot) }
+    private val isSkillAdOn by lazy { AdsHelper.isRewardOn(this, Constants.RemoteKeys.rewarded_skill) }
+
     private fun setupReward() {
-        AdsHelper.loadReward(this, Constants.AdsKey.rewarded_items, Constants.RemoteKeys.rewarded_items)
+        slots.setShowIconAdsForAll(isSlotAdOn)
+        if (isSlotAdOn || isSkillAdOn) {
+            AdsHelper.loadReward(this, Constants.AdsKey.rewarded_items, Constants.RemoteKeys.rewarded_items)
+        }
 
         supportFragmentManager.setFragmentResultListener(DialogReward.REQUEST_KEY, this) { _, bundle ->
             if (bundle.getString(DialogReward.KEY_ACTION_TYPE) == DialogReward.ACTION_WATCH) watchAd()
@@ -336,14 +345,16 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             isWaitingForAd = false
             when (reward) {
                 is Reward.Slot -> slots.unlockSlot(reward.index)
-                is Reward.SkillUse -> {
-                    // Cộng lượt trước: đóng hộp thoại mà chưa dùng thì lượt vẫn còn
-                    viewModel.addSkill(reward.skill)
-                    return@showReward openHelp(reward.skill)
-                }
+                is Reward.SkillUse -> return@showReward giveSkill(reward.skill)
             }
             resumeIfNoDialog()
         }
+    }
+
+    /** Cộng lượt trước rồi mới giải thích: đóng hộp thoại mà chưa dùng thì lượt vẫn còn. */
+    private fun giveSkill(skill: Skill) {
+        viewModel.addSkill(skill)
+        openHelp(skill)
     }
 
     private fun onRewardNotEarned() {

@@ -157,7 +157,7 @@ class SplashActivity : BaseActivity<SplashVM, ActivitySplashBinding>() {
                 jsonIdAdsDefault = jsonIdAdsDefault
             )
             //Test TechManager
-            AsyncSplash.getInstance().setDebug(true) //Production set to false
+            AsyncSplash.getInstance().setDebug(false) // Đặt true khi cần test TechManager
             AsyncSplash.getInstance().setAsyncSplashAds()
             AsyncSplash.getInstance().setListTurnOffRemoteKeys(addListTurnOffRemoteKeys())
             AsyncSplash.getInstance().setInitWelcomeBackAboveResumeAds(WelcomeBackActivity::class.java)
@@ -199,6 +199,9 @@ class SplashActivity : BaseActivity<SplashVM, ActivitySplashBinding>() {
             Constants.RemoteKeys.native_pin,
             Constants.RemoteKeys.rewarded_items,
             Constants.RemoteKeys.rewarded_all,
+            Constants.RemoteKeys.rewarded_slot,
+            Constants.RemoteKeys.rewarded_skill,
+            Constants.RemoteKeys.rewarded_skin,
         )
     }
 

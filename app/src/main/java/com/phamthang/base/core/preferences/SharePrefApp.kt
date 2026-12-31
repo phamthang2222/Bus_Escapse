@@ -15,6 +15,7 @@ class SharePrefApp @Inject constructor(
         const val FIRST_OPEN_APP = "FIRST_OPEN_APP"
         const val RATING_APPEAR = "RatingAppear"
         const val APP_RATED = "APP_RATED"
+        const val DEFAULTED_REMOTE_KEYS = "DEFAULTED_REMOTE_KEYS"
         const val GAME_LEVEL = "GAME_LEVEL"
         const val GAME_UNLOCKED_LEVEL = "GAME_UNLOCKED_LEVEL"
         const val GAME_MUSIC_ON = "GAME_MUSIC_ON"
@@ -36,6 +37,11 @@ class SharePrefApp @Inject constructor(
     var listThemeFree : Set<String>
         get() = sharePref.getStringSet(FREE_THEME_VOICE_LOCK_IDS, emptySet()) ?: emptySet()
         set(value) = sharePref.edit() { putStringSet(FREE_THEME_VOICE_LOCK_IDS, value) }
+    /** Các Remote Config key đã được đặt giá trị mặc định trên máy này. */
+    var defaultedRemoteKeys: Set<String>
+        get() = sharePref.getStringSet(DEFAULTED_REMOTE_KEYS, emptySet()).orEmpty()
+        set(value) = sharePref.edit { putStringSet(DEFAULTED_REMOTE_KEYS, value) }
+
     // first open app
     var isFirstOpenApp : Boolean
         get() = sharePref.getBoolean(FIRST_OPEN_APP, true)

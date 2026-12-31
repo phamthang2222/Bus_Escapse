@@ -6,7 +6,8 @@ import com.phamthang.base.core.base.BaseAdapter
 import com.phamthang.base.core.extension.clickWithBounce
 import com.phamthang.base.databinding.ItemBusSkinBinding
 
-class SkinAdapter(private val onClick: (SkinItem) -> Unit) :
+/** [isAdOn] tắt thì skin còn khóa mở được ngay, nên không gắn nhãn Ads. */
+class SkinAdapter(private val isAdOn: Boolean, private val onClick: (SkinItem) -> Unit) :
     BaseAdapter<ItemBusSkinBinding, SkinItem>(ItemBusSkinBinding::inflate) {
 
     override fun areItemsTheSame(oldItem: SkinItem, newItem: SkinItem) = oldItem.skin == newItem.skin
@@ -19,8 +20,8 @@ class SkinAdapter(private val onClick: (SkinItem) -> Unit) :
         ivSkin.setImageResource(item.skin.imageRes)
         ivSkin.isSelected = item.isPreviewed
         ivUsed.isVisible = item.isSelected
-        ivAds.isVisible = !item.isUnlocked
-        root.contentDescription = if (item.isUnlocked) name else context.getString(R.string.game_skin_locked, name)
+        ivAds.isVisible = !item.isUnlocked && isAdOn
+        root.contentDescription = if (item.isUnlocked || !isAdOn) name else context.getString(R.string.game_skin_locked, name)
         root.clickWithBounce { onClick(item) }
     }
 }
