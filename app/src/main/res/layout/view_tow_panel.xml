@@ -34,7 +34,7 @@
         android:layout_marginTop="5dp"
         android:orientation="horizontal">
 
-        <com.phamthang.base.custome_view.GradientStrokeTextView
+        <com.phamthang.base.core.ui.component.GradientStrokeTextView
             android:id="@+id/btnTowCancel"
             style="@style/Widget.Game.Action.Red"
             android:layout_width="112dp"
@@ -58,7 +58,7 @@
                 android:text="@string/game_tow_disabled"
                 android:textSize="21sp" />
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 android:id="@+id/btnTow"
                 style="@style/Widget.Game.Action"
                 android:layout_width="match_parent"

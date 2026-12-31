@@ -50,7 +50,7 @@
                     android:src="@drawable/ic_game_sparkles_right" />
             </FrameLayout>
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 android:id="@+id/btnClaim"
                 style="@style/Widget.Game.Action"
                 android:layout_width="236dp"
@@ -63,7 +63,7 @@
             style="@style/Widget.Game.Dialog.Title"
             android:layout_width="254dp">
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 style="@style/Text.Game.DialogTitle.Plain"
                 android:text="@string/game_won_title" />
         </FrameLayout>

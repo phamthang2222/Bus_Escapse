@@ -28,7 +28,7 @@
             android:importantForAccessibility="no"
             tools:src="@drawable/ic_game_skill_tow" />
 
-        <com.phamthang.base.custome_view.GradientStrokeTextView
+        <com.phamthang.base.core.ui.component.GradientStrokeTextView
             android:id="@+id/tvSkill"
             style="@style/Text.Game.Skill"
             android:layout_width="75dp"

@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/game_skins_panel"
-    tools:context="com.phamthang.base.ui.feature.skin.BusSkinsActivity">
+    tools:context="com.phamthang.base.presentation.skin.BusSkinsActivity">
 
     <ImageView
         android:layout_width="0dp"
@@ -39,7 +39,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <com.phamthang.base.custome_view.GradientStrokeTextView
+    <com.phamthang.base.core.ui.component.GradientStrokeTextView
         style="@style/Text.Game.ScreenTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -196,7 +196,7 @@
             android:importantForAccessibility="no"
             android:src="@drawable/ic_game_watch_ad" />
 
-        <com.phamthang.base.custome_view.GradientStrokeTextView
+        <com.phamthang.base.core.ui.component.GradientStrokeTextView
             android:id="@+id/tvAction"
             style="@style/Text.Game.Action"
             android:layout_width="wrap_content"

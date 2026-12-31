@@ -26,7 +26,7 @@
                 android:layout_marginTop="7dp"
                 tools:text="@string/game_lost_crash" />
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 android:id="@+id/btnReplay"
                 style="@style/Widget.Game.Action"
                 android:layout_width="236dp"
@@ -37,7 +37,7 @@
 
         <FrameLayout style="@style/Widget.Game.Dialog.Title">
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 style="@style/Text.Game.DialogTitle"
                 android:text="@string/game_failed_title" />
         </FrameLayout>
