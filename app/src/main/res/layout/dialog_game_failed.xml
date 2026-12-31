@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_scrim">
+
+    <FrameLayout style="@style/Widget.Game.Dialog">
+
+        <LinearLayout
+            style="@style/Widget.Game.Dialog.Panel"
+            android:paddingTop="51dp"
+            android:paddingBottom="40dp">
+
+            <ImageView
+                android:layout_width="148dp"
+                android:layout_height="148dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/img_dialog_failed" />
+
+            <TextView
+                android:id="@+id/tvMessage"
+                style="@style/Text.Game.Body.Dialog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                tools:text="@string/game_lost_crash" />
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                android:id="@+id/btnReplay"
+                style="@style/Widget.Game.Action"
+                android:layout_width="236dp"
+                android:layout_height="57dp"
+                android:layout_marginTop="32dp"
+                android:text="@string/game_replay" />
+        </LinearLayout>
+
+        <FrameLayout style="@style/Widget.Game.Dialog.Title">
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                style="@style/Text.Game.DialogTitle"
+                android:text="@string/game_failed_title" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivClose"
+            style="@style/Widget.Game.Dialog.Close" />
+    </FrameLayout>
+</FrameLayout>

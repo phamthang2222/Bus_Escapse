@@ -43,21 +43,12 @@
         android:id="@+id/ivSkin"
         style="@style/Widget.Game.IconButton"
         android:layout_marginTop="8dp"
-        android:contentDescription="@string/game_skins"
+        android:contentDescription="@string/game_skins_title"
         android:padding="2dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_game_skin"
         app:layout_constraintStart_toStartOf="@+id/icBack"
         app:layout_constraintTop_toBottomOf="@+id/icBack" />
-
-    <ImageView
-        android:id="@+id/ivSound"
-        style="@style/Widget.Game.IconButton"
-        android:layout_marginTop="8dp"
-        android:contentDescription="@string/game_sound_off"
-        android:src="@drawable/ic_game_sound_on"
-        app:layout_constraintStart_toStartOf="@+id/icBack"
-        app:layout_constraintTop_toBottomOf="@+id/ivSkin" />
 
     <LinearLayout
         android:id="@+id/llInfo"
@@ -248,58 +239,4 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <FrameLayout
-        android:id="@+id/flResult"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="@color/color_4D000000"
-        android:clickable="true"
-        android:elevation="8dp"
-        android:focusable="true"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginHorizontal="32dp"
-            android:background="@drawable/bg_white_r16"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <TextView
-                android:id="@+id/tvResultTitle"
-                style="@style/Text.Game.Title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                tools:text="@string/game_won_title" />
-
-            <TextView
-                android:id="@+id/tvResultMessage"
-                style="@style/Text.Game.Body"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                tools:text="@string/game_won_message" />
-
-            <TextView
-                android:id="@+id/btnResult"
-                style="@style/Text.Game.Button"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="24dp"
-                android:background="@drawable/bg_game_primary"
-                android:gravity="center"
-                android:paddingBottom="4dp"
-                tools:text="@string/game_next_level" />
-        </LinearLayout>
-    </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Viền và bóng của chữ trên nút lớn, dùng trong Text.Game.Action và khi nút đổi màu bằng code -->
+    <dimen name="game_action_stroke">1.4dp</dimen>
+    <dimen name="game_action_shadow">1.7dp</dimen>
+</resources>

@@ -13,7 +13,7 @@ class SkinRepositoryImpl @Inject constructor(
 
     override suspend fun getSkins(): Result<SkinCollection> = onIo {
         val unlocked = BusSkin.entries.filter { it == BusSkin.CLASSIC || it.name in sharePrefApp.gameSkinsUnlocked }.toSet()
-        val selected = unlocked.firstOrNull { it.name == sharePrefApp.gameSkin } ?: BusSkin.CLASSIC
+        val selected = unlocked.firstOrNull { it.isReady && it.name == sharePrefApp.gameSkin } ?: BusSkin.CLASSIC
         SkinCollection(selected, unlocked)
     }
 

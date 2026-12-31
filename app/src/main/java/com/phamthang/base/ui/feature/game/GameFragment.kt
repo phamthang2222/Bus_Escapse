@@ -9,7 +9,6 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.vibrate
-import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.GameScene
 import com.phamthang.base.ui.feature.game.scene.GameSound
@@ -17,6 +16,8 @@ import com.phamthang.base.ui.feature.game.scene.GuideTarget
 import com.phamthang.base.ui.feature.game.scene.SkillController
 import com.phamthang.base.ui.feature.game.scene.SlotController
 import com.phamthang.base.ui.feature.game.scene.TowChoice
+import com.phamthang.base.ui.feature.skin.SkinUiState
+import com.phamthang.base.ui.feature.skin.SkinViewModel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,7 +98,7 @@ class GameFragment : AndroidFragmentApplication() {
             }
         }
         collectLifecycleFlow(skinViewModel.uiState) { state ->
-            if (BusSkin.IS_CHANGEABLE && state is SkinUiState.Success) scene.skin = state.selected
+            if (state is SkinUiState.Success) scene.skin = state.selected
         }
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
         collectLifecycleFlow(scene.guideTarget) { target ->
@@ -106,7 +107,9 @@ class GameFragment : AndroidFragmentApplication() {
             if (wasGuiding && target == null) viewModel.finishGuide()
         }
         collectLifecycleFlow(scene.towChoices) { _towChoices.value = it }
-        collectLifecycleFlow(scene.crashes) { context?.vibrate() }
+        collectLifecycleFlow(scene.crashes) {
+            if ((viewModel.uiState.value as? GameUiState.Success)?.isVibrationOn == true) context?.vibrate()
+        }
         collectLifecycleFlow(slots.events) { slots.dispatch(it) }
         collectLifecycleFlow(skills.events) { skills.dispatch(it) }
     }

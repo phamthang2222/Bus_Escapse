@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SwitchCompat kéo núm cao bằng cả rãnh, nên phải chừa trên dưới để núm vẫn tròn -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetTop="3.4dp"
+    android:insetBottom="3.5dp">
+    <shape android:shape="oval">
+        <solid android:color="@color/white" />
+        <size
+            android:width="20.5dp"
+            android:height="20.5dp" />
+    </shape>
+</inset>

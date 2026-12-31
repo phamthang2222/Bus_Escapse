@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="69dp">
+
+    <FrameLayout
+        android:layout_width="68dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_horizontal">
+
+        <LinearLayout
+            android:id="@+id/llLevel"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingBottom="4dp"
+            tools:background="@drawable/bg_game_blue">
+
+            <ImageView
+                android:id="@+id/ivLock"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="2dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_game_level_lock" />
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                android:id="@+id/tvLevel"
+                style="@style/Text.Game.LevelTile"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="1dp"
+                tools:text="21" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivDone"
+            android:layout_width="23dp"
+            android:layout_height="23dp"
+            android:layout_gravity="end"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_game_level_done" />
+    </FrameLayout>
+</FrameLayout>

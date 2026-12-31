@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_skins_panel"
+    tools:context="com.phamthang.base.ui.feature.skin.BusSkinsActivity">
+
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_height="302dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_bus_skins"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/ivHero"
+        android:layout_width="174dp"
+        android:layout_height="116dp"
+        android:layout_marginTop="90dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:src="@drawable/img_skin_hero_classic" />
+
+    <ImageView
+        android:id="@+id/icBack"
+        style="@style/Widget.Game.IconButton"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="37dp"
+        android:contentDescription="@string/game_back"
+        android:src="@drawable/ic_game_back"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.phamthang.base.custome_view.GradientStrokeTextView
+        style="@style/Text.Game.ScreenTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/game_skins_title"
+        app:layout_constraintBottom_toBottomOf="@+id/icBack"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/icBack" />
+
+    <View
+        android:id="@+id/vPanel"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="233dp"
+        android:layout_marginBottom="-6dp"
+        android:background="@drawable/bg_game_skins_panel"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/nsvContent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="3dp"
+        android:layout_marginTop="22dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingBottom="92dp"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/vPanel">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp">
+
+            <TextView
+                style="@style/Text.Game.Label.Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/game_skins_fleet" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
+                android:layout_marginTop="11dp"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/fleet4"
+                    layout="@layout/item_fleet_bus"
+                    android:layout_width="0dp"
+                    android:layout_height="96dp"
+                    android:layout_weight="1" />
+
+                <include
+                    android:id="@+id/fleet6"
+                    layout="@layout/item_fleet_bus"
+                    android:layout_width="0dp"
+                    android:layout_height="96dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/fleet10"
+                    layout="@layout/item_fleet_bus"
+                    android:layout_width="0dp"
+                    android:layout_height="96dp"
+                    android:layout_weight="1" />
+
+                <include
+                    android:id="@+id/fleet30"
+                    layout="@layout/item_fleet_bus"
+                    android:layout_width="0dp"
+                    android:layout_height="96dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Text.Game.Label.Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="17dp"
+                android:gravity="center"
+                android:text="@string/game_skins_choose" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rcvSkin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="5dp"
+                android:layout_marginTop="8dp"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+                app:spanCount="4"
+                tools:itemCount="2"
+                tools:listitem="@layout/item_bus_skin" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <TextView
+        android:id="@+id/tvSkinName"
+        style="@style/Text.Game"
+        android:layout_width="wrap_content"
+        android:layout_height="42dp"
+        android:layout_marginTop="212dp"
+        android:background="@drawable/bg_game_skin_name"
+        android:gravity="center"
+        android:maxLines="1"
+        android:minWidth="194dp"
+        android:paddingHorizontal="24dp"
+        android:textSize="25sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="@string/skin_classic" />
+
+    <LinearLayout
+        android:id="@+id/llAction"
+        android:layout_width="236dp"
+        android:layout_height="57dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/bg_game_skin_action"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingBottom="5dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <ImageView
+            android:id="@+id/ivActionAds"
+            android:layout_width="27dp"
+            android:layout_height="27dp"
+            android:layout_marginEnd="7dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_game_watch_ad" />
+
+        <com.phamthang.base.custome_view.GradientStrokeTextView
+            android:id="@+id/tvAction"
+            style="@style/Text.Game.Action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingVertical="3dp"
+            tools:text="@string/game_skin_use" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

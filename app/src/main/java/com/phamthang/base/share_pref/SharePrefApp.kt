@@ -16,6 +16,9 @@ class SharePrefApp @Inject constructor(
         const val RATING_APPEAR = "RatingAppear"
         const val APP_RATED = "APP_RATED"
         const val GAME_LEVEL = "GAME_LEVEL"
+        const val GAME_UNLOCKED_LEVEL = "GAME_UNLOCKED_LEVEL"
+        const val GAME_MUSIC_ON = "GAME_MUSIC_ON"
+        const val GAME_VIBRATION_ON = "GAME_VIBRATION_ON"
         const val GAME_SKIN = "GAME_SKIN"
         const val GAME_SKINS_UNLOCKED = "GAME_SKINS_UNLOCKED"
         const val GAME_SOUND_ON = "GAME_SOUND_ON"
@@ -59,6 +62,19 @@ class SharePrefApp @Inject constructor(
     var gameLevel : Int
         get() = sharePref.getInt(GAME_LEVEL, 1)
         set(value) = sharePref.edit { putInt(GAME_LEVEL, value) }
+
+    /** Màn cao nhất người chơi đã mở. Bản cũ chưa lưu số này thì tính theo màn đang chơi dở. */
+    var gameUnlockedLevel : Int
+        get() = sharePref.getInt(GAME_UNLOCKED_LEVEL, gameLevel)
+        set(value) = sharePref.edit { putInt(GAME_UNLOCKED_LEVEL, value) }
+
+    var isGameMusicOn : Boolean
+        get() = sharePref.getBoolean(GAME_MUSIC_ON, true)
+        set(value) = sharePref.edit { putBoolean(GAME_MUSIC_ON, value) }
+
+    var isGameVibrationOn : Boolean
+        get() = sharePref.getBoolean(GAME_VIBRATION_ON, true)
+        set(value) = sharePref.edit { putBoolean(GAME_VIBRATION_ON, value) }
 
     // Skin xe đang dùng và các skin đã mở, lưu theo tên trong BusSkin
     var gameSkin : String

@@ -1,40 +1,13 @@
-package com.phamthang.base.ui.feature.game
+package com.phamthang.base.ui.feature.skin
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.phamthang.base.R
-import com.phamthang.base.base.BaseAdapter
-import com.phamthang.base.databinding.ItemSkinBinding
+import com.phamthang.base.domain.game.BusSize
 import com.phamthang.base.domain.game.BusSkin
-import com.phamthang.base.extention.visibleOrGone
-
-class SkinAdapter(private val onClick: (SkinItem) -> Unit) :
-    BaseAdapter<ItemSkinBinding, SkinItem>(ItemSkinBinding::inflate) {
-
-    override fun areItemsTheSame(oldItem: SkinItem, newItem: SkinItem) = oldItem.skin == newItem.skin
-
-    override fun areContentsTheSame(oldItem: SkinItem, newItem: SkinItem) = oldItem == newItem
-
-    override fun onItemClickListener(item: SkinItem) = onClick(item)
-
-    override fun onBindData(binding: ItemSkinBinding, item: SkinItem, position: Int) = with(binding) {
-        val name = context.getString(item.skin.nameRes)
-        tvName.text = name
-        ivSkin.setImageResource(item.skin.imageRes)
-        ivSkin.alpha = if (item.isUnlocked) 1f else LOCKED_ALPHA
-        root.isSelected = item.isSelected
-        root.contentDescription = if (item.isUnlocked) name else context.getString(R.string.game_skin_locked, name)
-        ivSelected.visibleOrGone(item.isSelected)
-        tvAds.visibleOrGone(!item.isUnlocked)
-    }
-
-    private companion object {
-        const val LOCKED_ALPHA = 0.55f
-    }
-}
 
 @get:StringRes
-private val BusSkin.nameRes: Int
+val BusSkin.nameRes: Int
     get() = when (this) {
         BusSkin.CLASSIC -> R.string.skin_classic
         BusSkin.SURF -> R.string.skin_surf
@@ -51,7 +24,7 @@ private val BusSkin.nameRes: Int
     }
 
 @get:DrawableRes
-private val BusSkin.imageRes: Int
+val BusSkin.imageRes: Int
     get() = when (this) {
         BusSkin.CLASSIC -> R.drawable.img_skin_classic
         BusSkin.SURF -> R.drawable.img_skin_surf
@@ -66,3 +39,25 @@ private val BusSkin.imageRes: Int
         BusSkin.CAT -> R.drawable.img_skin_cat
         BusSkin.MONSTER -> R.drawable.img_skin_monster
     }
+
+/** Ảnh lớn ở đầu màn Bus skins. Skin chưa sẵn sàng thì dùng tạm ảnh của xe thường. */
+@get:DrawableRes
+val BusSkin.heroRes: Int
+    get() = if (this == BusSkin.CAT) R.drawable.img_skin_hero_cat else R.drawable.img_skin_hero_classic
+
+/** Ảnh xem trước của từng loại xe, chụp từ mẫu 3D trong game. */
+@DrawableRes
+fun BusSkin.fleetRes(size: BusSize): Int = when (this) {
+    BusSkin.CAT -> when (size) {
+        BusSize.MINI -> R.drawable.img_fleet_cat_4
+        BusSize.SMALL -> R.drawable.img_fleet_cat_6
+        BusSize.BIG -> R.drawable.img_fleet_cat_10
+        BusSize.TRUCK -> R.drawable.img_fleet_cat_30
+    }
+    else -> when (size) {
+        BusSize.MINI -> R.drawable.img_fleet_classic_4
+        BusSize.SMALL -> R.drawable.img_fleet_classic_6
+        BusSize.BIG -> R.drawable.img_fleet_classic_10
+        BusSize.TRUCK -> R.drawable.img_fleet_classic_30
+    }
+}

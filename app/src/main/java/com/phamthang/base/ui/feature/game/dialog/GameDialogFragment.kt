@@ -8,7 +8,7 @@ import com.phamthang.base.base.BaseDialogFragment
 import com.phamthang.base.extention.clickWithBounce
 
 /** Việc người chơi chọn trong một hộp thoại của game. */
-enum class GameDialogAction { WATCH_AD, QUIT_LEVEL, REPLAY, NEXT_LEVEL }
+enum class GameDialogAction { WATCH_AD, ASK_QUIT, QUIT_LEVEL, REPLAY, NEXT_LEVEL }
 
 /** Màn hình mở hộp thoại cài đặt interface này để tự quyết định làm gì. Chạy trên main thread. */
 interface GameDialogHost {
@@ -36,8 +36,12 @@ abstract class GameDialogFragment<VB : ViewBinding> : BaseDialogFragment<VB>() {
     }
 
     protected fun View.tapWithSound(action: () -> Unit) = clickWithBounce {
-        host?.playTapSound()
+        playTapSound()
         action()
+    }
+
+    protected fun playTapSound() {
+        host?.playTapSound()
     }
 
     /** Chạm vào thì đóng hộp thoại; có [action] thì báo cho màn hình trước. */
@@ -46,6 +50,7 @@ abstract class GameDialogFragment<VB : ViewBinding> : BaseDialogFragment<VB>() {
         dismissDialog()
     }
 
+    /** Báo cho màn hình mà không tự đóng hộp thoại. */
     protected fun sendAction(action: GameDialogAction) {
         host?.onDialogAction(action)
     }

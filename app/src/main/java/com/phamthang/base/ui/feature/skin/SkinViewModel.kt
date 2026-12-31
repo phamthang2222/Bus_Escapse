@@ -1,4 +1,4 @@
-package com.phamthang.base.ui.feature.game
+package com.phamthang.base.ui.feature.skin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,7 +28,18 @@ class SkinViewModel @Inject constructor(
     val events: Flow<SkinEvent> = eventChannel.receiveAsFlow()
 
     init {
+        loadSkins()
+    }
+
+    /** Đọc lại từ máy, vì skin có thể vừa được đổi ở màn hình khác. */
+    fun loadSkins() {
         viewModelScope.launch { refresh() }
+    }
+
+    /** Xem trước [skin], kể cả skin còn khóa. Xe trong game chưa đổi. */
+    fun preview(skin: BusSkin) {
+        val state = _uiState.value as? SkinUiState.Success ?: return
+        _uiState.value = createState(state.items.map { it.copy(isPreviewed = it.skin == skin) }) ?: return
     }
 
     /** Mở khóa vĩnh viễn [skin] rồi dùng luôn skin đó. */
@@ -55,9 +66,22 @@ class SkinViewModel @Inject constructor(
 
     private suspend fun refresh() {
         val skins = skinRepository.getSkins().getOrDefault(SkinCollection())
-        _uiState.value = SkinUiState.Success(
-            items = BusSkin.entries.map { SkinItem(it, it in skins.unlocked, it == skins.selected) },
-            selected = skins.selected
-        )
+        val previewed = (_uiState.value as? SkinUiState.Success)?.previewed?.skin ?: skins.selected
+        val items = BusSkin.entries.filter { it.isReady }.map { skin ->
+            SkinItem(
+                skin = skin,
+                isUnlocked = skin in skins.unlocked,
+                isSelected = skin == skins.selected,
+                isPreviewed = skin == previewed
+            )
+        }
+        createState(items)?.let { _uiState.value = it }
+    }
+
+    /** Trả về null khi danh sách không có skin đang dùng hoặc đang xem trước. */
+    private fun createState(items: List<SkinItem>): SkinUiState.Success? {
+        val selected = items.firstOrNull { it.isSelected } ?: return null
+        val previewed = items.firstOrNull { it.isPreviewed } ?: return null
+        return SkinUiState.Success(items, selected.skin, previewed)
     }
 }
