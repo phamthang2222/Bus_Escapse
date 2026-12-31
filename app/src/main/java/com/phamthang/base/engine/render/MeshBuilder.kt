@@ -252,6 +252,46 @@ class MeshBuilder {
         }
     }
 
+    /** Trụ đứng từ độ cao [bottom] tới [top], đáy hình bầu dục. */
+    fun column(x: Float, bottom: Float, top: Float, z: Float, rx: Float, rz: Float, segments: Int = 18) = apply {
+        val center = vertex(x, top, z, 0f, 1f, 0f)
+        for (i in 0..segments) {
+            val a = i * 2 * PI.toFloat() / segments
+            vertex(x + cos(a) * rx, top, z + sin(a) * rz, 0f, 1f, 0f)
+        }
+        for (i in 1..segments) facing(center, center + i, center + i + 1)
+        val first = count
+        for (i in 0..segments) {
+            val a = i * 2 * PI.toFloat() / segments
+            for (y in floatArrayOf(bottom, top)) vertex(x + cos(a) * rx, y, z + sin(a) * rz, cos(a), 0f, sin(a))
+        }
+        for (i in 0 until segments) {
+            val a = first + i * 2
+            facing(a, a + 2, a + 3)
+            facing(a, a + 3, a + 1)
+        }
+    }
+
+    /** Khối có mặt trên là đa giác lồi [top] (có thể nghiêng), mặt bên thẳng đứng xuống độ cao [bottom]. */
+    fun prism(bottom: Float, top: List<Vector3>) = apply {
+        val n = Vector3(top[1]).sub(top[0]).crs(Vector3(top[2]).sub(top[0])).nor()
+        if (n.y < 0f) n.scl(-1f)
+        val first = count
+        for (p in top) vertex(p.x, p.y, p.z, n.x, n.y, n.z)
+        for (i in 1 until top.lastIndex) facing(first, first + i, first + i + 1)
+        val middle = top.fold(Vector3()) { sum, p -> sum.add(p) }.scl(1f / top.size)
+        for (i in top.indices) {
+            val a = top[i]
+            val b = top[(i + 1) % top.size]
+            val side = Vector3(b.z - a.z, 0f, a.x - b.x).nor()
+            if (side.dot(Vector3(a).sub(middle)) < 0f) side.scl(-1f)
+            val from = count
+            for (p in listOf(a, b)) for (y in floatArrayOf(bottom, p.y)) vertex(p.x, y, p.z, side.x, side.y, side.z)
+            facing(from, from + 2, from + 3)
+            facing(from, from + 3, from + 1)
+        }
+    }
+
     /** Đa giác lồi nằm phẳng, nhìn từ trên xuống. Các điểm (x, z) theo thứ tự bất kỳ chiều nào. */
     fun flat(y: Float, vararg xz: Float) = apply {
         val n = xz.size / 2

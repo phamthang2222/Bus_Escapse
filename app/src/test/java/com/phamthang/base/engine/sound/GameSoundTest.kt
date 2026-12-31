@@ -17,6 +17,8 @@ class GameSoundTest {
         assertEquals(GameSound.LAUNCH_SPORT, GameEvent.Launched(bus).toSound(BusSkin.FORMULA))
         assertEquals(GameSound.LAUNCH_HEAVY, GameEvent.Launched(bus).toSound(BusSkin.TANK))
         assertEquals(GameSound.LAUNCH_CAT, GameEvent.Launched(bus).toSound(BusSkin.CAT))
+        assertEquals(GameSound.LAUNCH_FIRE, GameEvent.Launched(bus).toSound(BusSkin.FIRE_RESCUE))
+        assertEquals(GameSound.LAUNCH_SPORT, GameEvent.Launched(bus).toSound(BusSkin.BULLET_TRAIN))
     }
 
     @Test

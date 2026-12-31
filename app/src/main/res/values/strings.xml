@@ -109,7 +109,7 @@
     <string name="game_skill_reward_content">Watch an ad to use this skill once.</string>
     <string name="game_skill_not_received">Watch the full ad to use this skill.</string>
     <string name="game_close">Close</string>
-    <string name="skin_classic">City Bus</string>
+    <string name="skin_classic">Classic</string>
     <string name="skin_surf">Surf Van</string>
     <string name="skin_ice_cream">Ice Cream</string>
     <string name="skin_fire_truck">Fire Truck</string>
@@ -121,6 +121,17 @@
     <string name="skin_armored">Armored</string>
     <string name="skin_cat">Kitty</string>
     <string name="skin_monster">Monster</string>
+    <string name="skin_cherry_bloom">Cherry Bloom</string>
+    <string name="skin_royal_express">Royal Express</string>
+    <string name="skin_triceratops">Triceratops</string>
+    <string name="skin_formula_sprint">Formula Sprint</string>
+    <string name="skin_orbit_rocket">Orbit Rocket</string>
+    <string name="skin_steam_engine">Steam Engine</string>
+    <string name="skin_fire_rescue">Fire Rescue</string>
+    <string name="skin_bullet_train">Bullet Train</string>
+    <string name="skin_farm_tractor">Farm Tractor</string>
+    <string name="skin_cargo_truck">Cargo Truck</string>
+    <string name="skin_city_bus">City Bus</string>
     <string name="game_load_error">Could not load this level.</string>
     <!-- Hộp thoại trong game -->
     <string name="game_quit_title">Quit Level?</string>

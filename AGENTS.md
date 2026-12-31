@@ -43,7 +43,8 @@ com.phamthang.base
 ├── engine/             # The 3D board drawn with libGDX, and its sounds
 │   ├── scene/          # GameScene and what it draws on top: SceneLabels, DockBadges, Effects, GuideTarget, TowChoice
 │   ├── control/        # Callbacks between the board and the screens: SlotController, SkillController
-│   ├── model/          # 3D models: Models (board), ClassicModels, CatModels, SkinModels (buses)
+│   ├── model/          # 3D models: Models (board), ClassicModels, SkinModels (buses)
+│   │   └── design/     # Skins drawn in Figma: DesignSkin, shared meshes; one file per body style in skins/
 │   ├── render/         # ToonShader, MeshBuilder, RoofArt
 │   └── sound/          # GameSound, GameSoundPlayer
 └── presentation/       # Activities, Fragments, Dialogs, Adapters, UiStates, ViewModels

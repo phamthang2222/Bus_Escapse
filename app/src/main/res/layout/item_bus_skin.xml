@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="104dp"
@@ -43,9 +44,12 @@
         android:id="@+id/tvName"
         style="@style/Text.Game.Label.Small"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="22dp"
         android:layout_marginTop="4dp"
-        android:ellipsize="end"
         android:gravity="center"
+        android:paddingHorizontal="2dp"
+        app:autoSizeMaxTextSize="15sp"
+        app:autoSizeMinTextSize="10sp"
+        app:autoSizeTextType="uniform"
         tools:text="@string/skin_classic" />
 </LinearLayout>
