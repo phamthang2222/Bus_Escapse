@@ -18,13 +18,11 @@
             android:layout_height="48dp">
 
             <TextView
+                style="@style/Text.Game.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:fontFamily="@font/poppins_bold"
-                android:text="@string/game_skins"
-                android:textColor="@color/game_text"
-                android:textSize="20sp" />
+                android:text="@string/game_skins" />
 
             <ImageView
                 android:id="@+id/ivClose"

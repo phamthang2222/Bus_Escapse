@@ -74,6 +74,13 @@ class GameScene(
     var bottomInset = 0
     private var loadedInset = 0
 
+    /** Đang hướng dẫn thì [guideTarget] chỉ vào một xe đi được, cho tới khi xe đó được chạm. */
+    @Volatile
+    var isGuiding = false
+    private val _guideTarget = MutableStateFlow<GuideTarget?>(null)
+    val guideTarget: StateFlow<GuideTarget?> = _guideTarget.asStateFlow()
+    private var guideBus: Bus? = null
+
     private class Request(val level: Level, val attempt: Int)
 
     @Volatile
@@ -180,6 +187,7 @@ class GameScene(
         pixelsPerUnit = camera.project(corner.set(1f, 0f, Layout.DOCK_Z)).x - left
         labels.resize(width, height)
         badges.resize(width, height)
+        guideBus?.let { if (_guideTarget.value != null) _guideTarget.value = guideTo(it) }
     }
 
     /** Mép phải màn hình ở hàng ô bến, tính ở lưng chừng thân xe. */
@@ -206,11 +214,41 @@ class GameScene(
         corner.x in -1f..1f && corner.y in -1f + covered..1f
     }
 
+    private fun updateGuide(engine: GameEngine) {
+        if (!isGuiding) {
+            guideBus = null
+            _guideTarget.value = null
+            return
+        }
+        val bus = guideBus ?: engine.suggestedBus()?.also {
+            guideBus = it
+            _guideTarget.value = guideTo(it)
+        }
+        if (bus?.state != BusState.PARKED) _guideTarget.value = null
+    }
+
+    /** Hình bao của xe trên màn hình, lấy từ tám góc của khối hộp quanh xe. */
+    private fun guideTo(bus: Bus): GuideTarget {
+        val height = Gdx.graphics.height
+        val corners = bus.parkedBox(margin = GUIDE_MARGIN).corners().flatMap { point ->
+            listOf(0f, ClassicModels.roofHeight(bus.size)).map { y ->
+                camera.project(corner.set(point.x, y, point.z)).let { ScreenPoint(it.x, height - it.y) }
+            }
+        }
+        return GuideTarget(bus.color, convexHull(corners))
+    }
+
     private fun tap(screenX: Float, screenY: Float) {
         val engine = engine ?: return
         if (slots.isPaused) {
             // Hộp thoại và quảng cáo che hết sân chơi, nên chạm tới được đây nghĩa là chúng đã đóng
             slots.resumeGame()
+            return
+        }
+        val guided = guideBus
+        if (guided != null && _guideTarget.value != null) {
+            // Lớp hướng dẫn chỉ cho chạm lọt qua chỗ chiếc xe đang được chỉ
+            engine.tapBus(guided)
             return
         }
         val ray = camera.getPickRay(screenX, screenY)
@@ -255,6 +293,7 @@ class GameScene(
             attempt = it.attempt
             effects.clear()
             cameraShake = 0f
+            guideBus = null
         }
         if (bottomInset != loadedInset) resize(Gdx.graphics.width, Gdx.graphics.height)
         val wantedSkin = skin
@@ -275,6 +314,7 @@ class GameScene(
             if (!slots.isPaused) engine.update(dt)
             engine.drainEvents { onEvent(engine, it) }
             if (before == GameStatus.Playing) playResult(engine.status)
+            updateGuide(engine)
             _progress.value = SceneProgress(
                 attempt, engine.crashes, engine.passengersLeft, engine.status, engine.isAlmostLost
             )
@@ -577,6 +617,7 @@ class GameScene(
         const val BUS_TAP_HEIGHT = 2f
         const val BUS_TAP_MARGIN = 0.5f
         const val DOCK_TAP_HALF_LENGTH = 4f
+        const val GUIDE_MARGIN = 0f
         const val LABEL_OFFSET = 5.4f
         const val TRUCK_LABEL_OFFSET = 8.2f
         const val FENCE_HEIGHT = 1.9f

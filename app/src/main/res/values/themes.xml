@@ -12,6 +12,12 @@
 
     <style name="Theme.MyApp" parent="Base.Theme.MyApplication" />
 
+    <!-- Home và màn chơi: chữ không đặt style riêng vẫn dùng font và màu của game -->
+    <style name="Theme.MyApp.Game">
+        <item name="android:textColor">@color/game_text</item>
+        <item name="android:fontFamily">@font/nunito_black</item>
+    </style>
+
     <style name="AlertDialogCustom" parent="Theme.AppCompat.Light.Dialog.Alert">
         <item name="android:colorAccent">#F65A83</item>
     </style>

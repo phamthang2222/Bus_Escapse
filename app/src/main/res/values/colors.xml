@@ -110,8 +110,90 @@
     <color name="game_primary">#5B5BD6</color>
     <color name="game_primary_dark">#4343B0</color>
     <color name="game_heart">#FF4B5C</color>
-    <color name="game_heart_lost">#A9ABC4</color>
     <color name="game_selected">#2FBF4A</color>
     <color name="game_skin_background">#E7EAF8</color>
-    <color name="game_text">#2B3350</color>
+
+    <!-- Màu chữ dùng chung của game, lấy từ Figma. Dùng qua các style Text.Game trong styles_game.xml -->
+    <color name="game_text">#12374F</color>
+    <color name="game_text_light">#FFFFFF</color>
+    <color name="game_text_cream">#FFFCEB</color>
+    <color name="game_text_outline_play">#553114</color>
+    <color name="game_text_outline_level">#83211A</color>
+    <color name="game_text_shadow_level">#6D1827</color>
+    <color name="game_text_outline_speed">#642309</color>
+    <color name="game_text_outline_skill">#0A344D</color>
+    <color name="game_text_shadow_skill">#09283A</color>
+
+    <!-- Nút tròn xanh và cam -->
+    <color name="game_button_border">#FFE99D</color>
+    <color name="game_button_border_shade">#74887C</color>
+    <color name="game_button_edge">#103650</color>
+    <color name="game_button_highlight">#93DAEE</color>
+    <color name="game_button_shade">#064669</color>
+    <color name="game_button_start">#47C5E7</color>
+    <color name="game_button_center">#087DA9</color>
+    <color name="game_button_end">#045276</color>
+    <color name="game_orange_edge">#7B3212</color>
+    <color name="game_orange_highlight">#FFDB5D</color>
+    <color name="game_orange_shade">#CB4003</color>
+    <color name="game_orange_start">#F79E1C</color>
+    <color name="game_orange_end">#FF5F01</color>
+
+    <!-- Nút PLAY -->
+    <color name="home_play_edge">#1B2C4B</color>
+    <color name="home_play_outline">#12465E</color>
+    <color name="home_play_bezel_center">#FFE07A</color>
+    <color name="home_play_bezel_end">#FFC13C</color>
+    <color name="home_play_highlight">#FFCF3E</color>
+    <color name="home_play_shade">#BD3B00</color>
+    <color name="home_play_start">#FCB32F</color>
+    <color name="home_play_center">#FC8414</color>
+    <color name="home_play_gloss_start">#70FFF9A3</color>
+    <color name="home_play_gloss_end">#12FFE772</color>
+    <color name="home_play_trim">#FFF5B3</color>
+    <color name="home_play_trim_shadow">#B65705</color>
+    <color name="home_play_screw_start">#FFFFE5</color>
+    <color name="home_play_screw_end">#FCC238</color>
+    <color name="home_play_screw_border">#AC5508</color>
+    <color name="home_level_background">#123F56</color>
+    <color name="home_level_border">#FFF6B3</color>
+    <color name="home_level_shadow">#C04105</color>
+
+    <!-- Tên màn, ô tim và số khách -->
+    <color name="game_level_edge">#5F1525</color>
+    <color name="game_level_border">#FFE392</color>
+    <color name="game_level_border_shade">#AF6354</color>
+    <color name="game_level_highlight">#FFAEA6</color>
+    <color name="game_level_shade">#96091C</color>
+    <color name="game_level_start">#FF685C</color>
+    <color name="game_level_center">#F22439</color>
+    <color name="game_level_end">#C60B25</color>
+    <color name="game_level_arrow">#FFF6BD</color>
+    <color name="game_level_arrow_shadow">#6A1519</color>
+    <color name="game_counter_edge">#33465B</color>
+    <color name="game_counter_border">#153C51</color>
+    <color name="game_counter_start">#FFF9D1</color>
+    <color name="game_counter_center">#FFFDF2</color>
+    <color name="game_counter_end">#FFECC0</color>
+
+    <!-- Nút skill -->
+    <color name="game_skill_border_start">#FFFFE8</color>
+    <color name="game_skill_border_center">#FFF4AE</color>
+    <color name="game_skill_border_end">#E9A52F</color>
+    <color name="game_skill_highlight">#B0F2FF</color>
+    <color name="game_skill_start">#70E8FF</color>
+    <color name="game_skill_center">#19AAD3</color>
+    <color name="game_skill_end">#0477A4</color>
+    <color name="game_skill_label_edge">#0B3453</color>
+    <color name="game_skill_label_border">#FFDD82</color>
+    <color name="game_skill_label_start">#126588</color>
+    <color name="game_skill_label_center">#0B4966</color>
+    <color name="game_skill_label_end">#053950</color>
+    <color name="game_ads_text">#9B3900</color>
+    <color name="game_ads_shadow">#3C240B</color>
+
+    <!-- Lớp hướng dẫn chạm ở màn 1 -->
+    <color name="game_guide_scrim">#7A071E38</color>
+    <color name="game_guide_background">#FA092E47</color>
+    <color name="game_guide_border">#FFE090</color>
 </resources>

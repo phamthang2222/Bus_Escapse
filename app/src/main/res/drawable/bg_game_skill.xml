@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="2.4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_button_edge" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <item android:bottom="2.4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/game_skill_border_center"
+                android:centerY="0.48"
+                android:endColor="@color/game_skill_border_end"
+                android:startColor="@color/game_skill_border_start" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="4.9dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/game_skill_highlight" />
+            <corners android:radius="20.5dp" />
+        </shape>
+    </item>
+    <item android:left="2.5dp" android:top="4dp" android:right="2.5dp" android:bottom="4.9dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/game_skill_center"
+                android:centerY="0.48"
+                android:endColor="@color/game_skill_end"
+                android:startColor="@color/game_skill_start" />
+            <corners android:radius="20.5dp" />
+        </shape>
+    </item>
+</layer-list>
