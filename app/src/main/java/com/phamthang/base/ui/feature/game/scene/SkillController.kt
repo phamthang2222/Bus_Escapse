@@ -23,6 +23,9 @@ interface SkillListener {
     /** Chưa dùng được skill, không trừ lượt. Gọi cả lúc bấm lẫn lúc dùng. */
     fun onSkillRejected(skill: Skill, error: SkillError) = Unit
 
+    /** Xe bị kéo vừa ra khỏi bến, có thêm một ô trống. */
+    fun onBusTowedOut() = Unit
+
     /** Xe từ ô chờ đã về tới bến. */
     fun onTowedBusReturned() = Unit
 }
@@ -48,6 +51,11 @@ class SkillController {
         commands += { engine -> report(skill, engine.useSkill(skill), SkillEvent.Used(skill)) }
     }
 
+    /** Dùng Tow Truck để kéo xe mà người chơi đã chọn, xem [TowChoice.busId]. */
+    fun towBus(busId: Int) {
+        commands += { engine -> report(Skill.TOW_TRUCK, engine.towBus(engine.buses[busId]), SkillEvent.Used(Skill.TOW_TRUCK)) }
+    }
+
     // Phần dưới do sân chơi gọi
 
     internal fun onLevelLoaded() = commands.clear()
@@ -57,7 +65,11 @@ class SkillController {
     }
 
     internal fun onGameEvent(event: GameEvent) {
-        if (event is GameEvent.TowedBusReturned) eventChannel.trySend(SkillEvent.TowedBusReturned)
+        when (event) {
+            is GameEvent.TowedOut -> eventChannel.trySend(SkillEvent.BusTowedOut)
+            is GameEvent.TowedBusReturned -> eventChannel.trySend(SkillEvent.TowedBusReturned)
+            else -> Unit
+        }
     }
 
     private fun report(skill: Skill, error: SkillError?, success: SkillEvent) {
@@ -70,6 +82,7 @@ class SkillController {
             is SkillEvent.Clicked -> listener.onSkillClick(event.skill)
             is SkillEvent.Used -> listener.onSkillUsed(event.skill)
             is SkillEvent.Rejected -> listener.onSkillRejected(event.skill, event.error)
+            SkillEvent.BusTowedOut -> listener.onBusTowedOut()
             SkillEvent.TowedBusReturned -> listener.onTowedBusReturned()
         }
     }
@@ -79,5 +92,6 @@ internal sealed interface SkillEvent {
     data class Clicked(val skill: Skill) : SkillEvent
     data class Used(val skill: Skill) : SkillEvent
     data class Rejected(val skill: Skill, val error: SkillError) : SkillEvent
+    data object BusTowedOut : SkillEvent
     data object TowedBusReturned : SkillEvent
 }

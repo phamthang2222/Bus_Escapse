@@ -192,6 +192,26 @@ class SkillTest {
     }
 
     @Test
+    fun `Tow Truck keo dung xe nguoi choi chon va bao luc o trong`() {
+        val engine = stuckEngine()
+        val chosen = engine.busesWithSeats().last()
+        val dock = chosen.dock
+        assertNull(engine.towBus(chosen))
+        assertEquals(chosen, engine.towTruck.bus)
+        engine.runUntil { chosen.state == BusState.WAITING }
+
+        assertNull(engine.busAt(dock))
+        assertEquals(listOf(GameEvent.TowedOut(chosen, dock)), engine.events().filterIsInstance<GameEvent.TowedOut>())
+    }
+
+    @Test
+    fun `khong keo xe chua o ben`() {
+        val engine = stuckEngine()
+        assertEquals(SkillError.BUS_NOT_TOWABLE, engine.towBus(engine.buses[2]))
+        assertNull(engine.towTruck.bus)
+    }
+
+    @Test
     fun `xe o cho khong don khach va giu nguyen khach da len`() {
         val engine = engine(
             listOf(small(YELLOW, 0f), small(PINK, 8f)), pairs(1, YELLOW) + pairs(3, PINK), pairs(2, YELLOW)
@@ -292,6 +312,7 @@ class SkillTest {
         val engine = truckEngine(small(PINK, 9f))
         engine.buses.forEach(engine::tapBus)
         engine.runUntil { engine.buses.all { it.state == BusState.DOCKED } }
+        assertEquals(SkillError.BUS_NOT_TOWABLE, engine.towBus(engine.buses[0]))
         assertNull(engine.useSkill(Skill.TOW_TRUCK))
         assertEquals(engine.buses[1], engine.towTruck.bus)
     }

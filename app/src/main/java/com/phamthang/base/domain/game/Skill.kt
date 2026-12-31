@@ -7,7 +7,7 @@ enum class Skill {
     /** Lấp đầy khách cho mọi xe đang đậu để các xe đó rời đi. */
     CLEAR,
 
-    /** Kéo một xe đang đậu, trừ Truck, ra ô chờ ở mép phải đường, trả lại một ô bến trống. */
+    /** Kéo một xe đang đậu do người chơi chọn, trừ Truck, ra ô chờ ở mép phải đường, trả lại một ô bến trống. */
     TOW_TRUCK
 }
 
@@ -21,5 +21,8 @@ enum class SkillError {
 
     /** Bến chỉ có Truck đang chờ khách mà Tow Truck không kéo được Truck. */
     ONLY_TRUCK_DOCKED,
+
+    /** Xe được chọn là Truck, hoặc không còn đậu chờ khách ở bến. */
+    BUS_NOT_TOWABLE,
     WAITING_SLOT_BUSY
 }

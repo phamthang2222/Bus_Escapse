@@ -91,6 +91,18 @@
         <item name="android:textSize">15sp</item>
     </style>
 
+    <!-- Câu thông báo ngắn phía trên hàng skill -->
+    <style name="Text.Game.Message">
+        <item name="android:textColor">@color/game_dialog_start</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Tiêu đề thanh chọn xe -->
+    <style name="Text.Game.PanelTitle">
+        <item name="android:textColor">@color/game_text</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
     <!-- Nút tròn 48dp ở Home và trong màn chơi -->
     <style name="Widget.Game.IconButton" parent="">
         <item name="android:layout_width">48dp</item>
@@ -98,5 +110,119 @@
         <item name="android:background">@drawable/bg_game_icon_button</item>
         <item name="android:paddingBottom">1dp</item>
         <item name="android:scaleType">center</item>
+    </style>
+    <!-- Dải tiêu đề đỏ của hộp thoại, có sao hai bên -->
+    <style name="Text.Game.DialogTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:drawableStart">@drawable/ic_game_star</item>
+        <item name="android:drawableEnd">@drawable/ic_game_star</item>
+        <item name="android:drawablePadding">9dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingVertical">3dp</item>
+        <item name="android:textColor">@color/game_dialog_start</item>
+        <item name="android:textSize">27sp</item>
+        <item name="strokeColor">@color/game_text_outline_title</item>
+        <item name="strokeWidth">1.35dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_title</item>
+        <item name="textShadowDy">2dp</item>
+    </style>
+
+    <!-- Tiêu đề không có sao, chữ nhỏ hơn -->
+    <style name="Text.Game.DialogTitle.Plain">
+        <item name="android:drawableStart">@null</item>
+        <item name="android:drawableEnd">@null</item>
+        <item name="android:textSize">23sp</item>
+    </style>
+
+    <!-- Chữ trên nút cam lớn -->
+    <style name="Text.Game.Action">
+        <item name="android:textSize">24sp</item>
+        <item name="strokeColor">@color/game_text_outline_action</item>
+        <item name="strokeWidth">1.4dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_action</item>
+        <item name="textShadowDy">1.7dp</item>
+    </style>
+
+    <!-- Tên mục trong hộp thoại và các ô chọn -->
+    <style name="Text.Game.Label">
+        <item name="android:textColor">@color/game_dialog_border</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+
+    <!-- Câu thông báo trong hộp thoại -->
+    <style name="Text.Game.Body.Dialog">
+        <item name="android:gravity">center</item>
+        <item name="android:lineSpacingMultiplier">0.95</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Câu giải thích thêm trong hộp thoại, nhạt và nhỏ hơn -->
+    <style name="Text.Game.Body.Dialog.Note">
+        <item name="android:textColor">@color/game_text_soft</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!--
+        Khung hộp thoại. Thứ tự trong layout: FrameLayout dùng Widget.Game.Dialog, bên trong là
+        khung kem Widget.Game.Dialog.Panel, dải tiêu đề Widget.Game.Dialog.Title rồi nút đóng
+        Widget.Game.Dialog.Close. Xem dialog_game_quit.xml.
+    -->
+    <style name="Widget.Game.Dialog" parent="">
+        <item name="android:layout_width">318dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
+    </style>
+
+    <style name="Widget.Game.Dialog.Panel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">19dp</item>
+        <item name="android:background">@drawable/bg_game_dialog</item>
+        <item name="android:clickable">true</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">23dp</item>
+        <item name="android:paddingTop">50dp</item>
+        <item name="android:paddingBottom">40dp</item>
+    </style>
+
+    <style name="Widget.Game.Dialog.Title" parent="">
+        <item name="android:layout_width">228dp</item>
+        <item name="android:layout_height">59dp</item>
+        <item name="android:layout_gravity">top|center_horizontal</item>
+        <item name="android:background">@drawable/bg_game_red</item>
+        <item name="android:paddingBottom">5dp</item>
+    </style>
+
+    <style name="Widget.Game.Dialog.Close" parent="">
+        <item name="android:layout_width">43dp</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:layout_gravity">top|end</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/bg_game_red_round</item>
+        <item name="android:contentDescription">@string/game_close</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:src">@drawable/ic_game_dialog_close</item>
+    </style>
+
+    <!-- Nút cam và nút đỏ, dùng với GradientStrokeTextView. Chiều cao đặt trong layout, đã gồm gờ dưới 3dp -->
+    <style name="Widget.Game.Action" parent="Text.Game.Action">
+        <item name="android:background">@drawable/bg_game_action</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:paddingBottom">5dp</item>
+    </style>
+
+    <style name="Widget.Game.Action.Red">
+        <item name="android:background">@drawable/bg_game_red</item>
+        <item name="strokeColor">@color/game_text_outline_quit</item>
+        <item name="textShadowColor">@color/game_text_shadow_quit</item>
     </style>
 </resources>

@@ -104,6 +104,9 @@ sealed interface GameEvent {
     /** Skill TOW_TRUCK bắt đầu kéo xe ra ô chờ. */
     data class Towed(val bus: Bus) : GameEvent
 
+    /** Xe bị kéo đã ra khỏi ô bến [dock], ô đó trống. */
+    data class TowedOut(val bus: Bus, val dock: Int) : GameEvent
+
     /** Xe từ ô chờ đã về tới bến. */
     data class TowedBusReturned(val bus: Bus) : GameEvent
 }

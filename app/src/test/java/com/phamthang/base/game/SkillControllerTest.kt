@@ -53,15 +53,17 @@ class SkillControllerTest {
     }
 
     @Test
-    fun `keo xe roi dua ve thi bao du hai su kien`() = runTest {
+    fun `keo xe da chon roi dua ve thi bao du su kien`() = runTest {
         dockOneBus()
         skills.events.test {
-            skills.useSkill(Skill.TOW_TRUCK)
+            val bus = engine.busesWithSeats().single()
+            skills.towBus(bus.id)
             frame()
             assertEquals(SkillEvent.Used(Skill.TOW_TRUCK), awaitItem())
+            assertEquals(bus, engine.towTruck.bus)
 
-            val bus = checkNotNull(engine.towTruck.bus)
             while (bus.state != BusState.WAITING) frame()
+            assertEquals(SkillEvent.BusTowedOut, awaitItem())
             engine.tapBus(bus)
             while (bus.state != BusState.DOCKED) frame()
             assertEquals(SkillEvent.TowedBusReturned, awaitItem())
@@ -85,12 +87,13 @@ class SkillControllerTest {
             override fun onSkillClick(skill: Skill) { calls += "click $skill" }
             override fun onSkillUsed(skill: Skill) { calls += "used $skill" }
             override fun onSkillRejected(skill: Skill, error: SkillError) { calls += "rejected $skill $error" }
+            override fun onBusTowedOut() { calls += "towed out" }
             override fun onTowedBusReturned() { calls += "returned" }
         }
         listOf(
             SkillEvent.Clicked(Skill.CLEAR), SkillEvent.Used(Skill.REFRESH),
-            SkillEvent.Rejected(Skill.TOW_TRUCK, SkillError.WAITING_SLOT_BUSY), SkillEvent.TowedBusReturned
+            SkillEvent.Rejected(Skill.TOW_TRUCK, SkillError.WAITING_SLOT_BUSY), SkillEvent.BusTowedOut, SkillEvent.TowedBusReturned
         ).forEach(skills::dispatch)
-        assertEquals(listOf("click CLEAR", "used REFRESH", "rejected TOW_TRUCK WAITING_SLOT_BUSY", "returned"), calls)
+        assertEquals(listOf("click CLEAR", "used REFRESH", "rejected TOW_TRUCK WAITING_SLOT_BUSY", "towed out", "returned"), calls)
     }
 }

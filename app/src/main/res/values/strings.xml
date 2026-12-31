@@ -102,7 +102,23 @@
     <string name="game_skill_nothing_to_refresh">Every vehicle already has its passengers waiting.</string>
     <string name="game_skill_no_docked_bus">No vehicle is parked in a bay yet.</string>
     <string name="game_skill_only_truck_docked">The Truck is too big to tow.</string>
-    <string name="game_skill_waiting_slot_busy">A towed vehicle is still waiting. Tap it to bring it back.</string>
+    <string name="game_skill_waiting_slot_busy">Tap the bus in the side bay to return it.</string>
+    <string name="game_skill_only_truck_selected">The Truck is too big to tow. Pick another bus.</string>
+    <string name="game_skill_tow_unavailable">That bus can no longer be towed.</string>
+    <string name="game_help_tow_effect">Move 1 parked bus to the side bay. Riders stay on board.</string>
+    <string name="game_help_tow_note">Tap the bus to return it to a free spot. Empty the side bay to win.</string>
+    <string name="game_help_tow_action">Select a bus</string>
+    <string name="game_help_clear_effect">Fill every parked bus so they all leave and free up their spots.</string>
+    <string name="game_help_clear_note">Park at least one bus before using CLEAR.</string>
+    <string name="game_help_clear_action">Clear now</string>
+    <string name="game_help_refresh_effect">Shuffle the colors of the buses on the map.</string>
+    <string name="game_help_refresh_note">Use REFRESH when the buses you can move don’t match the waiting passengers.</string>
+    <string name="game_help_refresh_action">Refresh now</string>
+    <string name="game_tow_select_title">Select 1 parked bus</string>
+    <string name="game_tow_cancel">Cancel</string>
+    <string name="game_tow_disabled">Tow</string>
+    <string name="game_tow_confirm">Tow a bus</string>
+    <string name="game_tow_done">1 spot freed! Tap the bus to return it.</string>
     <string name="game_skill_reward_title">Get this skill</string>
     <string name="game_skill_reward_content">Watch an ad to use this skill once.</string>
     <string name="game_skill_not_received">Watch the full ad to use this skill.</string>
@@ -122,4 +138,9 @@
     <string name="skin_cat">Kitty</string>
     <string name="skin_monster">Monster</string>
     <string name="game_load_error">Could not load this level.</string>
+    <!-- Hộp thoại trong game -->
+    <string name="game_quit_title">Quit Level?</string>
+    <string name="game_quit_message">You’ll lose your progress\nin this level.</string>
+    <string name="game_quit">Quit</string>
+    <string name="game_stay">Stay</string>
 </resources>

@@ -494,10 +494,21 @@ class GameEngine(private val level: Level) {
         when (skill) {
             Skill.REFRESH -> refresh()
             Skill.CLEAR -> clearDocks()
-            Skill.TOW_TRUCK -> tow()
+            Skill.TOW_TRUCK -> suggestedTow()?.let(::tow)
         }
         return null
     }
+
+    /** Dùng Tow Truck để kéo đúng xe [bus] mà người chơi chọn. */
+    fun towBus(bus: Bus): SkillError? {
+        skillError(Skill.TOW_TRUCK)?.let { return it }
+        if (!canTow(bus)) return SkillError.BUS_NOT_TOWABLE
+        tow(bus)
+        return null
+    }
+
+    /** Truck to hơn ô chờ nên không kéo được. */
+    fun canTow(bus: Bus) = bus.size != BusSize.TRUCK && bus in busesWithSeats()
 
     private fun refresh() {
         val plan = refreshPlan()
@@ -517,10 +528,10 @@ class GameEngine(private val level: Level) {
         return RefreshPlan.create(targets, { it.state != BusState.CRASHING && it.reserved == 0 }, ring, queues)
     }
 
-    private fun busesWithSeats() = docks.filterNotNull().filter { it.state == BusState.DOCKED && it.freeSeats > 0 }
+    /** Xe đang đậu ở bến và còn chờ khách. */
+    fun busesWithSeats(): List<Bus> = docks.filterNotNull().filter { it.state == BusState.DOCKED && it.freeSeats > 0 }
 
-    /** Truck to hơn ô chờ nên không kéo được. */
-    private fun towableBuses() = busesWithSeats().filter { it.size != BusSize.TRUCK }
+    private fun towableBuses() = busesWithSeats().filter(::canTow)
 
     /** Lấy khách cùng màu trên băng chuyền trước, rồi tới hai đường chờ, cho tới khi đầy mọi xe đang đậu. */
     private fun clearDocks() {
@@ -551,9 +562,10 @@ class GameEngine(private val level: Level) {
         return true
     }
 
-    /** Kéo xe đang có ít khách cùng màu trên băng nhất. */
-    private fun tow() {
-        val bus = towableBuses().minByOrNull { bus -> ring.count { it?.color == bus.color } } ?: return
+    /** Khi không ai chọn xe: xe đang có ít khách cùng màu trên băng nhất. */
+    private fun suggestedTow() = towableBuses().minByOrNull { bus -> ring.count { it?.color == bus.color } }
+
+    private fun tow(bus: Bus) {
         towTruck.start(bus, towTruck.pathToDock(bus, dockEntryX(bus.dock), dockX(bus.dock)))
         events += GameEvent.Towed(bus)
     }
@@ -574,6 +586,7 @@ class GameEngine(private val level: Level) {
             towTruck.release()
         } else if (bus.dock >= 0 && towTruck.hasLeftDock) {
             docks[bus.dock] = null
+            events += GameEvent.TowedOut(bus, bus.dock)
             bus.dock = -1
         }
     }

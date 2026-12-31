@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import com.phamthang.base.domain.game.Belt
 import com.phamthang.base.domain.game.BeltShape
+import com.phamthang.base.domain.game.Box
 import com.phamthang.base.domain.game.Bus
 import com.phamthang.base.domain.game.BusColor
 import com.phamthang.base.domain.game.BusSize
@@ -80,6 +81,12 @@ class GameScene(
     private val _guideTarget = MutableStateFlow<GuideTarget?>(null)
     val guideTarget: StateFlow<GuideTarget?> = _guideTarget.asStateFlow()
     private var guideBus: Bus? = null
+
+    /** Đang cho người chơi chọn xe để kéo thì [towChoices] có các xe đang đậu ở bến. */
+    @Volatile
+    var isChoosingTow = false
+    private val _towChoices = MutableStateFlow<List<TowChoice>>(emptyList())
+    val towChoices: StateFlow<List<TowChoice>> = _towChoices.asStateFlow()
 
     private class Request(val level: Level, val attempt: Int)
 
@@ -227,15 +234,22 @@ class GameScene(
         if (bus?.state != BusState.PARKED) _guideTarget.value = null
     }
 
-    /** Hình bao của xe trên màn hình, lấy từ tám góc của khối hộp quanh xe. */
-    private fun guideTo(bus: Bus): GuideTarget {
+    private fun guideTo(bus: Bus) = GuideTarget(bus.color, outlineOf(bus, bus.parkedBox(margin = GUIDE_MARGIN)))
+
+    /** Hình bao của [bus] trên màn hình, lấy từ tám góc của khối hộp có đáy là [box]. */
+    private fun outlineOf(bus: Bus, box: Box): List<ScreenPoint> {
         val height = Gdx.graphics.height
-        val corners = bus.parkedBox(margin = GUIDE_MARGIN).corners().flatMap { point ->
+        return convexHull(box.corners().flatMap { point ->
             listOf(0f, roofHeight(loadedSkin, bus.size)).map { y ->
                 camera.project(corner.set(point.x, y, point.z)).let { ScreenPoint(it.x, height - it.y) }
             }
-        }
-        return GuideTarget(bus.color, convexHull(corners))
+        })
+    }
+
+    /** Game đang dừng nên xe đứng yên; [StateFlow] tự bỏ qua khi danh sách không đổi. */
+    private fun updateTowChoices(engine: GameEngine) {
+        _towChoices.value = if (!isChoosingTow) emptyList()
+        else engine.busesWithSeats().map { TowChoice(it.id, engine.canTow(it), outlineOf(it, it.box())) }
     }
 
     private fun tap(screenX: Float, screenY: Float) {
@@ -315,6 +329,7 @@ class GameScene(
             engine.drainEvents { onEvent(engine, it) }
             if (before == GameStatus.Playing) playResult(engine.status)
             updateGuide(engine)
+            updateTowChoices(engine)
             _progress.value = SceneProgress(
                 attempt, engine.crashes, engine.passengersLeft, engine.status, engine.isAlmostLost
             )
@@ -353,6 +368,7 @@ class GameScene(
             }
             is GameEvent.BusFilled -> effects.confetti(event.bus.x, event.bus.z, 26)
             is GameEvent.DockUnlocked -> effects.confetti(engine.dockX(event.index), engine.dockZ(event.index), 12)
+            is GameEvent.TowedOut -> effects.confetti(engine.dockX(event.dock), engine.dockZ(event.dock), 26)
             is GameEvent.DockLocked -> effects.smoke(engine.dockX(event.index), engine.dockZ(event.index), 8)
             is GameEvent.FenceOpened -> {
                 effects.smoke(event.fence.x, event.fence.z, 10)

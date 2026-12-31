@@ -116,6 +116,7 @@
     <!-- Màu chữ dùng chung của game, lấy từ Figma. Dùng qua các style Text.Game trong styles_game.xml -->
     <color name="game_text">#12374F</color>
     <color name="game_text_light">#FFFFFF</color>
+    <color name="game_text_soft">#285777</color>
     <color name="game_text_cream">#FFFCEB</color>
     <color name="game_text_outline_play">#553114</color>
     <color name="game_text_outline_level">#83211A</color>
@@ -196,4 +197,69 @@
     <color name="game_guide_scrim">#7A071E38</color>
     <color name="game_guide_background">#FA092E47</color>
     <color name="game_guide_border">#FFE090</color>
+
+    <!-- Tow Truck: thanh chọn xe, viền xe đang chọn, ổ khóa -->
+    <color name="game_panel_background">#FFF4D5</color>
+    <color name="game_panel_border">#10344C</color>
+    <color name="game_panel_shade">#F5BA69</color>
+    <color name="game_panel_edge">#B78846</color>
+    <color name="game_panel_shadow">#06263F</color>
+    <color name="game_button_disabled">#6D8396</color>
+    <color name="game_tow_selected">#FFE461</color>
+    <color name="game_tow_selected_fill">#29FFE659</color>
+    <color name="game_tow_check">#248832</color>
+    <color name="game_skill_lock">#173952</color>
+    <color name="game_skill_lock_icon">#EEF8FF</color>
+
+    <!-- Câu thông báo ngắn phía trên hàng skill -->
+    <color name="game_message_background">#103D56</color>
+    <color name="game_message_border">#FFDC79</color>
+
+    <!-- Hộp thoại: nền kem, dải tiêu đề, nút. Dùng qua các style Widget.Game.Dialog trong styles_game.xml -->
+    <color name="game_scrim">#A6071E38</color>
+    <color name="game_dialog_edge">#06203B</color>
+    <color name="game_dialog_rim">#B78B48</color>
+    <color name="game_dialog_border">#103D56</color>
+    <color name="game_dialog_start">#FFFAE9</color>
+    <color name="game_dialog_center">#FFF4CF</color>
+    <color name="game_dialog_end">#FFE8AC</color>
+    <color name="game_card">#FFFEF8</color>
+    <color name="game_card_border">#E7C780</color>
+    <color name="game_card_divider">#EADBBB</color>
+    <color name="game_enamel_border">#FFDF89</color>
+    <color name="game_red_edge">#54182D</color>
+    <color name="game_red_border_shade">#B57655</color>
+    <color name="game_red_shade">#9E0F26</color>
+    <color name="game_red_highlight">#FD9A97</color>
+    <color name="game_red_start">#FF635C</color>
+    <color name="game_red_center">#EC2335</color>
+    <color name="game_red_end">#BE0924</color>
+    <color name="game_blue_edge">#0C2E4A</color>
+    <color name="game_blue_border_shade">#84886B</color>
+    <color name="game_blue_shade">#093D5A</color>
+    <color name="game_blue_highlight">#8FDAEE</color>
+    <color name="game_blue_start">#42BFE3</color>
+    <color name="game_blue_center">#107BA0</color>
+    <color name="game_blue_end">#074364</color>
+    <color name="game_grey_edge">#2D3E52</color>
+    <color name="game_grey_border_shade">#9B9470</color>
+    <color name="game_grey_shade">#445B70</color>
+    <color name="game_grey_highlight">#D2DDE2</color>
+    <color name="game_grey_start">#ABC0CA</color>
+    <color name="game_grey_center">#7490A1</color>
+    <color name="game_grey_end">#516E87</color>
+    <color name="game_action_edge">#662F14</color>
+    <color name="game_action_border">#FFEA96</color>
+    <color name="game_action_border_shade">#C77734</color>
+    <color name="game_action_highlight">#FEE27F</color>
+    <color name="game_action_shade">#C74801</color>
+    <color name="game_star">#FFDF65</color>
+    <color name="game_star_shadow">#89442D</color>
+    <color name="game_close_shadow">#721615</color>
+    <color name="game_text_outline_title">#79201E</color>
+    <color name="game_text_shadow_title">#671621</color>
+    <color name="game_text_outline_action">#713110</color>
+    <color name="game_text_shadow_action">#652207</color>
+    <color name="game_text_outline_quit">#821931</color>
+    <color name="game_text_shadow_quit">#092E47</color>
 </resources>

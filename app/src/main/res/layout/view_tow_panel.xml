@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="113dp"
+    android:background="@drawable/bg_game_tow_panel"
+    android:clickable="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="13dp"
+    android:paddingTop="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="33dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="33dp"
+            android:layout_height="33dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_game_skill_tow" />
+
+        <TextView
+            style="@style/Text.Game.PanelTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:text="@string/game_tow_select_title" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:orientation="horizontal">
+
+        <com.phamthang.base.custome_view.GradientStrokeTextView
+            android:id="@+id/btnTowCancel"
+            style="@style/Widget.Game.Action.Red"
+            android:layout_width="112dp"
+            android:layout_height="49dp"
+            android:text="@string/game_tow_cancel"
+            android:textSize="21sp" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="49dp"
+            android:layout_marginStart="11dp"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/tvTowDisabled"
+                style="@style/Text.Game.Button"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_game_button_disabled"
+                android:gravity="center"
+                android:text="@string/game_tow_disabled"
+                android:textSize="21sp" />
+
+            <com.phamthang.base.custome_view.GradientStrokeTextView
+                android:id="@+id/btnTow"
+                style="@style/Widget.Game.Action"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="@string/game_tow_confirm"
+                android:textSize="20sp" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>
