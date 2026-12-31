@@ -27,7 +27,7 @@ class MeshBuilder {
     private val indices = ArrayList<Short>()
     private var color = 0f
     private var limb = 0f
-    private val count get() = vertices.size / FLOATS
+    val count get() = vertices.size / FLOATS
 
     fun solid(hex: String) = apply {
         val c = Color.valueOf(hex)
@@ -36,7 +36,10 @@ class MeshBuilder {
 
     fun paint(shade: Float = 1f) = apply { color = Color(shade, shade, shade, 0f).toFloatBits() }
 
-    /** Bộ phận cử động khi đi: ±1 là chân, ±2 là tay, 0 là đứng yên. */
+    /** Màu nhân với màu xe nhưng lệch sắc, ví dụ vằn mèo ngả đậm hơn màu thân. */
+    fun paint(r: Float, g: Float, b: Float) = apply { color = Color(r, g, b, 0f).toFloatBits() }
+
+    /** Bộ phận cử động khi đi: ±1 là chân, ±2 là tay, 0 là đứng yên, [BARE] là chỗ không dán hình. */
     fun limb(id: Int) = apply { limb = id.toFloat() }
 
     private fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float): Int {
@@ -161,6 +164,41 @@ class MeshBuilder {
         }
     }
 
+    /**
+     * Mặt cong tùy ý: [point] nhận (u, v) trong 0..1. Mặt ngoài hướng ra xa điểm lõi [core];
+     * [lift] nâng mặt lên theo pháp tuyến để dán lên mặt khác, [shade] đổi màu theo u.
+     */
+    fun surface(
+        us: Int, vs: Int, core: (Vector3) -> Vector3, lift: Float = 0f, shade: ((Float) -> Unit)? = null,
+        point: (Float, Float) -> Vector3
+    ) = apply {
+        val first = count
+        for (j in 0..vs) for (i in 0..us) {
+            val u = i / us.toFloat()
+            val v = j / vs.toFloat()
+            val p = point(u, v)
+            val outward = Vector3(p).sub(core(p))
+            val n = point(min(u + SURFACE_STEP, 1f), v).sub(point(max(u - SURFACE_STEP, 0f), v))
+                .crs(point(u, min(v + SURFACE_STEP, 1f)).sub(point(u, max(v - SURFACE_STEP, 0f))))
+            if (n.isZero(1e-9f)) n.set(outward) else if (n.dot(outward) < 0f) n.scl(-1f)
+            n.nor()
+            shade?.invoke(u)
+            vertex(p.x + n.x * lift, p.y + n.y * lift, p.z + n.z * lift, n.x, n.y, n.z)
+        }
+        for (j in 0 until vs) for (i in 0 until us) {
+            val a = first + j * (us + 1) + i
+            facing(a, a + 1, a + us + 2)
+            facing(a, a + us + 2, a + us + 1)
+        }
+    }
+
+    /** Tam giác có chiều khớp với pháp tuyến ở đỉnh. */
+    private fun facing(a: Int, b: Int, c: Int) {
+        fun at(i: Int, from: Int) = (i * FLOATS + from).let { Vector3(vertices[it], vertices[it + 1], vertices[it + 2]) }
+        val n = at(b, 0).sub(at(a, 0)).crs(at(c, 0).sub(at(a, 0)))
+        if (n.dot(at(a, 3).add(at(b, 3)).add(at(c, 3))) >= 0f) triangle(a, b, c) else triangle(a, c, b)
+    }
+
     private fun roundedAxis(value: Float, square: Float) = sign(value) * abs(value).pow(2f / square)
 
     /** Mặt cắt nội suy; đáy và đỉnh đi theo đường cong trơn không vượt quá các mặt cắt hai bên. */
@@ -247,6 +285,9 @@ class MeshBuilder {
         flat(y, *points)
     }
 
+    /** Số bản sao nhiều nhất ghép được vào một mesh, không quá [wanted]. */
+    fun copiesUpTo(wanted: Int) = (MAX_VERTICES / count).coerceIn(1, wanted)
+
     /** Nhân bản mô hình [copies] lần trong một mesh để vẽ nhiều vật bằng một lệnh vẽ. */
     fun build(copies: Int = 1): Mesh {
         val n = count
@@ -274,10 +315,13 @@ class MeshBuilder {
         }
     }
 
-    private companion object {
-        const val FLOATS = 8
-        const val MAX_VERTICES = 32767
-        const val LOFT_STEP = 0.12f
-        const val HALF_PI = (PI / 2).toFloat()
+    companion object {
+        /** Mã [limb] cho phần xe giữ màu riêng, không lấy màu từ [RoofArt]. */
+        const val BARE = 3
+        private const val FLOATS = 8
+        private const val MAX_VERTICES = 32767
+        private const val SURFACE_STEP = 0.01f
+        private const val LOFT_STEP = 0.12f
+        private const val HALF_PI = (PI / 2).toFloat()
     }
 }

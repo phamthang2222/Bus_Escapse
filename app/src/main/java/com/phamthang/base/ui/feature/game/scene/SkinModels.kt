@@ -13,7 +13,7 @@ private const val LONG_FROM = 6f
 
 /**
  * Dáng xe của từng skin. Xe nhìn về -z, nằm gọn trong bề ngang [Layout.BUS_WIDTH] và chiều dài
- * [length]. Skin CLASSIC có dáng riêng cho từng loại xe, xem [ClassicModels]. Phần tô bằng paint đổi theo màu của xe, nên màu trong game giữ nguyên ở mọi skin.
+ * [length]. Skin CLASSIC và CAT có dáng riêng cho từng loại xe, xem [ClassicModels] và [CatModels]. Phần tô bằng paint đổi theo màu của xe, nên màu trong game giữ nguyên ở mọi skin.
  */
 internal fun busModel(skin: BusSkin, size: BusSize): MeshBuilder {
     val length = size.length
@@ -28,10 +28,26 @@ internal fun busModel(skin: BusSkin, size: BusSize): MeshBuilder {
         BusSkin.TANK -> MeshBuilder().apply { tank(length) }
         BusSkin.ARTILLERY -> MeshBuilder().apply { artillery(length) }
         BusSkin.ARMORED -> MeshBuilder().apply { armoredCar(length) }
-        BusSkin.CAT -> MeshBuilder().apply { catCar(length) }
+        BusSkin.CAT -> CatModels.model(size)
         BusSkin.MONSTER -> MeshBuilder().apply { monsterTruck(length) }
     }
 }
+
+/** Hình dán lên nóc xe, chỉ có ở skin vẽ sẵn trong thiết kế. */
+internal fun busArt(skin: BusSkin, size: BusSize): RoofArt? = if (skin == BusSkin.CAT) CatModels.art(size) else null
+
+/** Độ cao mái xe, chỗ đặt các dấu như chìa khóa hay dấu hỏi. */
+internal fun roofHeight(skin: BusSkin, size: BusSize): Float =
+    if (skin == BusSkin.CAT) CatModels.roofHeight(size) else ClassicModels.roofHeight(size)
+
+/** Khoảng cách từ đuôi xe tới các dấu, đủ xa mũi tên để không che nó. */
+internal fun markFromTail(skin: BusSkin, size: BusSize): Float =
+    if (skin == BusSkin.CAT) CatModels.markFromTail(size) else ClassicModels.markFromTail(size)
+
+/** Miệng ống xả của Truck, tính từ giữa xe; mỗi bên một ống. */
+internal class Exhaust(val across: Float, val forward: Float, val height: Float)
+
+internal fun exhaust(skin: BusSkin) = if (skin == BusSkin.CAT) CatModels.EXHAUST else ClassicModels.EXHAUST
 
 /** Xe lướt ván: van có hai tấm ván trên nóc. */
 private fun MeshBuilder.surfVan(length: Float) {
@@ -479,39 +495,6 @@ private fun MeshBuilder.armoredCar(length: Float) {
     if (big) tires(.62f, .45f, 1.27f, f + 1.15f, f + 2.95f, h - 2.65f, h - 1.05f, hub = "6D7188")
     else tires(.68f, .48f, 1.25f, f + 1.2f, h - 1.05f, hub = "6D7188")
     roofArrow(2.76f, if (big) -.1f else .15f, if (big) .95f else .68f)
-}
-
-/** Xe mèo. */
-private fun MeshBuilder.catCar(length: Float) {
-    val h = length / 2
-    val w = BODY_WIDTH
-    solid("33364A").roundedBox(0f, 0.55f, 0f, w - 0.2f, 0.5f, length - 0.4f, 0.15f, 1)
-    paint().roundedBox(0f, 1.75f, 0f, w, 2.4f, length - 0.1f, 0.85f, 5)
-    for (i in 0..1) for (side in intArrayOf(-1, 1)) solid(GLASS)
-        .roundedBox(side * (w / 2 - 0.02f), 2.0f, 0.1f + i * 1.35f, 0.1f, 0.8f, 0.95f, 0.04f, 1)
-    for (side in intArrayOf(-1, 1)) {
-        // Tai
-        paint(0.94f).sphere(side * 0.98f, 3.0f, -h + 0.85f, 0.46f, 0.85f, 0.32f, 6, 4)
-        solid("FFB3C4").sphere(side * 0.98f, 3.05f, -h + 0.68f, 0.26f, 0.55f, 0.22f, 6, 4)
-        solid("FFFFFF").sphere(side * 0.72f, 2.1f, -h + 0.12f, 0.36f, 0.42f, 0.16f)
-        solid("22242F").sphere(side * 0.7f, 2.1f, -h + 0.0f, 0.2f, 0.28f, 0.12f)
-        for (k in -1..1) solid("22242F")
-            .roundedBox(side * 1.3f, 1.4f + k * 0.2f, -h + 0.12f, 0.7f, 0.05f, 0.05f, 0.02f, 1)
-        paint(0.72f).roundedBox(side * 1.0f, 2.9f, 0.6f, 0.75f, 0.14f, 0.26f, 0.06f, 1)
-        roundedBox(side * 1.0f, 2.9f, 1.25f, 0.75f, 0.14f, 0.26f, 0.06f, 1)
-    }
-    solid("FF8FA8").sphere(0f, 1.62f, -h + 0.0f, 0.2f, 0.15f, 0.14f)
-    paint(0.9f)
-    for (i in 0..5) sphere(
-        0.75f + 0.06f * i * i * 0.4f,
-        2.2f + i * 0.36f,
-        h - 0.15f,
-        0.25f,
-        0.3f,
-        0.25f,
-    )
-    wheels(h, w)
-    roofArrow(2.97f)
 }
 
 /** Xe quái vật: bánh khổng lồ; bản dài có 6 bánh. */
