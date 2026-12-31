@@ -1,9 +1,15 @@
 package com.phamthang.base.ui.feature.home
 
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.isInvisible
+import com.phamthang.base.R
 import com.phamthang.base.ads.AdsHelper
 import com.phamthang.base.base.BaseActivity
 import com.phamthang.base.databinding.ActivityHomeBinding
+import com.phamthang.base.extention.collectLifecycleFlow
+import com.phamthang.base.extention.tap
+import com.phamthang.base.ui.default_ui.setting.SettingActivity
+import com.phamthang.base.ui.feature.game.GameActivity
 import com.phamthang.base.utils.Constants
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -27,7 +33,19 @@ class HomeActivity : BaseActivity<HomeVM, ActivityHomeBinding>() {
             Constants.RemoteKeys.collapse_banner,
             binding.collapsibleBannerContainerView
         )
+        binding.btnPlay.tap { showActivity(GameActivity::class.java, null) }
+        binding.ivSettings.tap { showActivity(SettingActivity::class.java, null) }
     }
 
-    override fun bindViewModel() = Unit
+    override fun bindViewModel() {
+        collectLifecycleFlow(viewModel.uiState) { state ->
+            binding.tvLevel.isInvisible = state !is HomeUiState.Success
+            if (state is HomeUiState.Success) binding.tvLevel.text = getString(R.string.game_level, state.levelNumber)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.loadLevel()
+    }
 }

@@ -8,16 +8,99 @@
     android:background="@color/bg_activity"
     tools:context="com.phamthang.base.ui.feature.home.HomeActivity">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/fcvHome"
-        android:name="androidx.navigation.fragment.NavHostFragment"
-        android:layout_width="match_parent"
+    <ImageView
+        android:layout_width="0dp"
         android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_home"
+        app:layout_constraintBottom_toTopOf="@+id/collapsible_banner_container_view"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/ivLogo"
+        android:layout_width="237dp"
+        android:layout_height="124dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/img_home_logo"
         app:layout_constraintBottom_toTopOf="@+id/collapsible_banner_container_view"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:navGraph="@navigation/nav_home" />
+        app:layout_constraintVertical_bias="0.2" />
+
+    <ImageView
+        android:id="@+id/ivBus"
+        android:layout_width="333dp"
+        android:layout_height="239dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/img_home_bus"
+        app:layout_constraintBottom_toTopOf="@+id/collapsible_banner_container_view"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.41"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.588" />
+
+    <ImageView
+        android:id="@+id/ivSettings"
+        style="@style/Widget.Game.IconButton"
+        android:layout_marginTop="40dp"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="@string/settings"
+        android:src="@drawable/ic_game_settings"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/btnPlay"
+        android:layout_width="223dp"
+        android:layout_height="97dp"
+        android:background="@drawable/bg_home_play"
+        app:layout_constraintBottom_toTopOf="@+id/collapsible_banner_container_view"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.893">
+
+        <ImageView
+            android:layout_width="218dp"
+            android:layout_height="88dp"
+            android:layout_marginTop="2.4dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_home_play_decor"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <com.phamthang.base.custome_view.GradientStrokeTextView
+            style="@style/Text.Game.Play"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="-4dp"
+            android:text="@string/game_play"
+            app:layout_constraintBottom_toTopOf="@+id/tvLevel"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
+        <TextView
+            android:id="@+id/tvLevel"
+            style="@style/Text.Game.HomeLevel"
+            android:layout_width="wrap_content"
+            android:layout_height="26.6dp"
+            android:layout_marginTop="54dp"
+            android:background="@drawable/bg_home_level"
+            android:gravity="center"
+            android:minWidth="94.6dp"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="2dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Level 21" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <FrameLayout
         android:id="@+id/collapsible_banner_container_view"
