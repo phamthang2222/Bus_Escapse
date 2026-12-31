@@ -16,11 +16,13 @@ enum class GameSound {
 /** Tiếng xe chạy ra khỏi bãi, riêng cho từng nhóm skin. */
 val BusSkin.launchSound: GameSound
     get() = when (this) {
-        BusSkin.CLASSIC, BusSkin.SURF -> GameSound.LAUNCH
+        BusSkin.CLASSIC, BusSkin.SURF, BusSkin.CHERRY_BLOOM, BusSkin.ROYAL_EXPRESS, BusSkin.CITY_BUS -> GameSound.LAUNCH
         BusSkin.ICE_CREAM -> GameSound.LAUNCH_ICE_CREAM
-        BusSkin.FIRE_TRUCK -> GameSound.LAUNCH_FIRE
-        BusSkin.SUPERCAR, BusSkin.FORMULA, BusSkin.DRIFT -> GameSound.LAUNCH_SPORT
-        BusSkin.TANK, BusSkin.ARTILLERY, BusSkin.ARMORED, BusSkin.MONSTER -> GameSound.LAUNCH_HEAVY
+        BusSkin.FIRE_TRUCK, BusSkin.FIRE_RESCUE -> GameSound.LAUNCH_FIRE
+        BusSkin.SUPERCAR, BusSkin.FORMULA, BusSkin.DRIFT, BusSkin.FORMULA_SPRINT, BusSkin.ORBIT_ROCKET,
+        BusSkin.BULLET_TRAIN -> GameSound.LAUNCH_SPORT
+        BusSkin.TANK, BusSkin.ARTILLERY, BusSkin.ARMORED, BusSkin.MONSTER, BusSkin.TRICERATOPS, BusSkin.STEAM_ENGINE,
+        BusSkin.FARM_TRACTOR, BusSkin.CARGO_TRUCK -> GameSound.LAUNCH_HEAVY
         BusSkin.CAT -> GameSound.LAUNCH_CAT
     }
 

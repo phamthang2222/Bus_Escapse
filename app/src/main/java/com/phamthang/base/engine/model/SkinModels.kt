@@ -4,6 +4,7 @@ import com.phamthang.base.domain.game.bus.BusSize
 import com.phamthang.base.domain.game.geometry.Layout
 import com.phamthang.base.domain.skin.BusSkin
 import com.phamthang.base.engine.model.Models.roofArrow
+import com.phamthang.base.engine.model.design.DesignSkin
 import com.phamthang.base.engine.render.Cut
 import com.phamthang.base.engine.render.MeshBuilder
 import com.phamthang.base.engine.render.RoofArt
@@ -16,7 +17,8 @@ private const val LONG_FROM = 6f
 
 /**
  * Dáng xe của từng skin. Xe nhìn về -z, nằm gọn trong bề ngang [Layout.BUS_WIDTH] và chiều dài
- * [length]. Skin CLASSIC và CAT có dáng riêng cho từng loại xe, xem [ClassicModels] và [CatModels]. Phần tô bằng paint đổi theo màu của xe, nên màu trong game giữ nguyên ở mọi skin.
+ * [length]. Skin CLASSIC và các skin vẽ trong Figma có dáng riêng cho từng loại xe, xem [ClassicModels]
+ * và [DesignSkin]. Phần tô bằng paint đổi theo màu của xe, nên màu trong game giữ nguyên ở mọi skin.
  */
 internal fun busModel(skin: BusSkin, size: BusSize): MeshBuilder {
     val length = size.length
@@ -31,26 +33,26 @@ internal fun busModel(skin: BusSkin, size: BusSize): MeshBuilder {
         BusSkin.TANK -> MeshBuilder().apply { tank(length) }
         BusSkin.ARTILLERY -> MeshBuilder().apply { artillery(length) }
         BusSkin.ARMORED -> MeshBuilder().apply { armoredCar(length) }
-        BusSkin.CAT -> CatModels.model(size)
         BusSkin.MONSTER -> MeshBuilder().apply { monsterTruck(length) }
+        else -> DesignSkin.of(skin)?.model(size) ?: ClassicModels.model(size)
     }
 }
 
-/** Hình dán lên nóc xe, chỉ có ở skin vẽ sẵn trong thiết kế. */
-internal fun busArt(skin: BusSkin, size: BusSize): RoofArt? = if (skin == BusSkin.CAT) CatModels.art(size) else null
+/** Hình dán lên nóc xe, chỉ có ở skin vẽ sẵn trong Figma. */
+internal fun busArt(skin: BusSkin, size: BusSize): RoofArt? = DesignSkin.of(skin)?.art(size)
 
 /** Độ cao mái xe, chỗ đặt các dấu như chìa khóa hay dấu hỏi. */
 internal fun roofHeight(skin: BusSkin, size: BusSize): Float =
-    if (skin == BusSkin.CAT) CatModels.roofHeight(size) else ClassicModels.roofHeight(size)
+    DesignSkin.of(skin)?.roofHeight(size) ?: ClassicModels.roofHeight(size)
 
 /** Khoảng cách từ đuôi xe tới các dấu, đủ xa mũi tên để không che nó. */
 internal fun markFromTail(skin: BusSkin, size: BusSize): Float =
-    if (skin == BusSkin.CAT) CatModels.markFromTail(size) else ClassicModels.markFromTail(size)
+    DesignSkin.of(skin)?.markFromTail(size) ?: ClassicModels.markFromTail(size)
 
 /** Miệng ống xả của Truck, tính từ giữa xe; mỗi bên một ống. */
 internal class Exhaust(val across: Float, val forward: Float, val height: Float)
 
-internal fun exhaust(skin: BusSkin) = if (skin == BusSkin.CAT) CatModels.EXHAUST else ClassicModels.EXHAUST
+internal fun exhaust(skin: BusSkin): Exhaust = DesignSkin.of(skin)?.exhaust ?: ClassicModels.EXHAUST
 
 /** Xe lướt ván: van có hai tấm ván trên nóc. */
 private fun MeshBuilder.surfVan(length: Float) {

@@ -18,5 +18,16 @@ enum class BusSkin(val isReady: Boolean = false) {
     ARTILLERY,
     ARMORED,
     CAT(isReady = true),
-    MONSTER
+    MONSTER,
+    CHERRY_BLOOM(isReady = true),
+    ROYAL_EXPRESS(isReady = true),
+    TRICERATOPS(isReady = true),
+    FORMULA_SPRINT(isReady = true),
+    ORBIT_ROCKET(isReady = true),
+    STEAM_ENGINE(isReady = true),
+    FIRE_RESCUE(isReady = true),
+    BULLET_TRAIN(isReady = true),
+    FARM_TRACTOR(isReady = true),
+    CARGO_TRUCK(isReady = true),
+    CITY_BUS(isReady = true)
 }
