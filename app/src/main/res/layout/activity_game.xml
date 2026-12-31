@@ -6,11 +6,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_activity"
-    tools:context="com.phamthang.base.ui.feature.game.GameActivity">
+    tools:context="com.phamthang.base.presentation.game.GameActivity">
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fcvGame"
-        android:name="com.phamthang.base.ui.feature.game.GameFragment"
+        android:name="com.phamthang.base.presentation.game.GameFragment"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -19,7 +19,7 @@
         app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Nằm dưới các nút để vẫn bấm được quay lại, chơi lại khi đang chọn xe -->
-    <com.phamthang.base.ui.feature.game.TowSelectView
+    <com.phamthang.base.presentation.game.view.TowSelectView
         android:id="@+id/towSelectView"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -117,7 +117,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.phamthang.base.custome_view.GradientStrokeTextView
+        <com.phamthang.base.core.ui.component.GradientStrokeTextView
             android:id="@+id/tvLevel"
             style="@style/Text.Game.Level"
             android:layout_width="wrap_content"
@@ -152,7 +152,7 @@
         app:layout_constraintEnd_toEndOf="@+id/ivSettings"
         app:layout_constraintTop_toBottomOf="@+id/ivSettings" />
 
-    <com.phamthang.base.custome_view.GradientStrokeTextView
+    <com.phamthang.base.core.ui.component.GradientStrokeTextView
         android:id="@+id/tvSpeed"
         style="@style/Text.Game.Speed"
         android:layout_width="48dp"
@@ -230,7 +230,7 @@
         tools:text="@string/game_tow_done"
         tools:visibility="visible" />
 
-    <com.phamthang.base.ui.feature.game.GameGuideView
+    <com.phamthang.base.presentation.game.view.GameGuideView
         android:id="@+id/guideView"
         android:layout_width="0dp"
         android:layout_height="0dp"

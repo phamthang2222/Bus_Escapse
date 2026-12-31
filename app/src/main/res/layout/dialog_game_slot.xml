@@ -64,7 +64,7 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_game_watch_ad" />
 
-                <com.phamthang.base.custome_view.GradientStrokeTextView
+                <com.phamthang.base.core.ui.component.GradientStrokeTextView
                     style="@style/Text.Game.Action"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -76,7 +76,7 @@
 
         <FrameLayout style="@style/Widget.Game.Dialog.Title">
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 style="@style/Text.Game.DialogTitle"
                 android:text="@string/game_slot_title" />
         </FrameLayout>

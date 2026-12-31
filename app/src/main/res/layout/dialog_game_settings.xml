@@ -52,7 +52,7 @@
                     layout="@layout/item_game_setting" />
             </LinearLayout>
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 android:id="@+id/btnGoBack"
                 style="@style/Widget.Game.Action"
                 android:layout_width="236dp"
@@ -63,7 +63,7 @@
 
         <FrameLayout style="@style/Widget.Game.Dialog.Title">
 
-            <com.phamthang.base.custome_view.GradientStrokeTextView
+            <com.phamthang.base.core.ui.component.GradientStrokeTextView
                 style="@style/Text.Game.DialogTitle"
                 android:text="@string/setting" />
         </FrameLayout>
