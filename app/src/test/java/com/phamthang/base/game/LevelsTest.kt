@@ -42,7 +42,18 @@ class LevelsTest {
         assertTrue(name, level.fences.count { it.openAfter > 0 } in difficulty.countdownFences)
         assertTrue(name, level.buses.count { it.isHidden } in difficulty.hidden)
         assertTrue(name, level.buses.count { it.frozenFor > 0 } in difficulty.frozen)
+        assertTrue(name, level.buses.count { it.isSpinner } in difficulty.spinners)
+        assertTrue(name, level.buses.count { it.link != 0 } / 2 in difficulty.pairs)
         assertEquals(name, if (difficulty.keyFences.first > 0) 1 else 0, level.buses.count { it.hasKey })
+    }
+
+    @Test
+    fun `xe noi xich luon di theo cap va moi xe chi co mot dau`() = forEachLevel { name, level ->
+        level.buses.filter { it.link != 0 }.groupBy { it.link }.values.forEach { assertEquals(name, 2, it.size) }
+        for (bus in level.buses) {
+            val marks = listOf(bus.isHidden, bus.hasKey, bus.frozenFor > 0, bus.isSpinner, bus.link != 0)
+            assertTrue("$name: xe có nhiều hơn một dấu", marks.count { it } <= 1)
+        }
     }
 
     @Test

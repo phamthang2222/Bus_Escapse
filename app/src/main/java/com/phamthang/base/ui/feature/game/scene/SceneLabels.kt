@@ -9,7 +9,7 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
 import com.phamthang.base.domain.game.Bus
 
-/** Chữ số và ký hiệu trên sân: số ghế còn trống dưới xe đang đậu, dấu hỏi, chìa khóa, số đếm ngược. */
+/** Chữ số và ký hiệu trên sân: số ghế còn trống dưới xe đang đậu, dấu hỏi, chìa khóa, dấu xoay, số đếm ngược. */
 internal class SceneLabels : Disposable {
     private val texture = Texture(Gdx.files.internal("game/digits.png"), true).apply {
         setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
@@ -19,6 +19,7 @@ internal class SceneLabels : Disposable {
     private val question = TextureRegion(texture, 12 * CELL_W, 0, CELL_W, CELL_H)
     private val key = TextureRegion(texture, 1280, 0, CELL_H, CELL_H)
     private val circle = TextureRegion(texture, 1408, 0, CELL_H, CELL_H)
+    private val spin = TextureRegion(texture, 1536, 0, CELL_H, CELL_H)
     private val sprites = SpriteBatch(200)
     private val point = Vector3()
 
@@ -49,6 +50,12 @@ internal class SceneLabels : Disposable {
     fun drawKey(camera: Camera, x: Float, y: Float, z: Float, unit: Float) {
         val size = drawCircle(camera, x, y, z, unit, 0.90f, 0.22f, 0.20f) * 0.8f
         sprites.draw(key, point.x - size / 2, point.y - size / 2, size, size)
+    }
+
+    /** Hai mũi tên quay vòng của xe đổi hướng. */
+    fun drawSpin(camera: Camera, x: Float, y: Float, z: Float, unit: Float) {
+        val size = drawCircle(camera, x, y, z, unit * 1.12f, 0.12f, 0.45f, 0.95f) * 0.8f
+        sprites.draw(spin, point.x - size / 2, point.y - size / 2, size, size)
     }
 
     /** Số đếm ngược của rào hoặc băng. */

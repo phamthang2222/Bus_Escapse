@@ -7,6 +7,8 @@ import kotlin.math.min
  * Luật chơi, không phụ thuộc Android hay đồ họa.
  *
  * - Chạm vào xe: đường trước mặt trống thì xe chạy ra bến, vướng xe khác hoặc rào thì đâm và mất một tim.
+ * - Xe đổi hướng quay 180° tại chỗ mỗi khi người chơi cho xe khác rời bãi.
+ * - Hai xe nối xích chỉ đi cùng nhau: cần cả hai đường trống và hai ô bến trống.
  * - Xe đóng băng chưa chạy được; băng tan khi đã chở đầy đủ số xe.
  * - Vòng tròn quay theo chiều kim đồng hồ. Hàng khách đi ngang cửa ở đáy vòng sẽ lên xe cùng màu đang đậu.
  * - Chỗ trống trong vòng được khách từ hai đường chờ vào lấp.
@@ -16,6 +18,8 @@ import kotlin.math.min
  */
 class GameEngine(private val level: Level) {
     val buses: List<Bus> = level.buses.mapIndexed { i, s -> Bus(i, s) }
+
+    private val partners = buses.map { bus -> buses.firstOrNull { it !== bus && it.spec.link != 0 && it.spec.link == bus.spec.link } }
 
     val ring = arrayOfNulls<RingRow>(Layout.RING_SLOTS)
     var ringRotation = 0f
@@ -96,20 +100,40 @@ class GameEngine(private val level: Level) {
     fun tapBus(bus: Bus) {
         if (status != GameStatus.Playing) return
         if (bus.state == BusState.WAITING) returnFromWaitingSlot(bus)
-        if (bus.state != BusState.PARKED) return
-        if (iceLeft(bus) > 0) {
-            bus.shake = 1f
+        val group = listOfNotNull(bus, partnerOf(bus))
+        if (group.any { it.state != BusState.PARKED || it.isSpinning }) return
+        if (group.any { iceLeft(it) > 0 }) {
+            group.forEach { it.shake = 1f }
             events += GameEvent.StillFrozen(bus)
             return
         }
-        val hit = firstHit(bus)
-        if (hit != null) {
-            bus.state = BusState.CRASHING
-            bus.crashTarget = hit.bus
-            bus.crashDistance = hit.distance
-            bus.crashTime = 0f
+        for (one in group) {
+            val hit = firstHit(one) ?: continue
+            // Chỉ một xe lao ra đâm, xe kia bị xích giật nhẹ
+            (group - one).forEach { it.shake = CHAIN_SHAKE }
+            crash(one, hit)
             return
         }
+        if (docks.indices.count(::isDockFree) < group.size) {
+            group.forEach { it.shake = 1f }
+            events += GameEvent.DocksFull(bus)
+            return
+        }
+        group.forEach(::launch)
+        leaveLot(group)
+    }
+
+    /** Xe đang nối xích với [bus]; null khi không có, hoặc cặp xe đã rời bãi. */
+    fun partnerOf(bus: Bus): Bus? = partners[bus.id]?.takeIf { it.isInLot }
+
+    private fun crash(bus: Bus, hit: Hit) {
+        bus.state = BusState.CRASHING
+        bus.crashTarget = hit.bus
+        bus.crashDistance = hit.distance
+        bus.crashTime = 0f
+    }
+
+    private fun launch(bus: Bus) {
         val dock = freeDock(bus) ?: return
         docks[dock] = bus
         bus.dock = dock
@@ -119,12 +143,11 @@ class GameEngine(private val level: Level) {
         bus.speed = 0f
         bus.order = nextOrder++
         events += GameEvent.Launched(bus)
-        leaveLot(bus)
     }
 
     /** Ô bến trống đầu tiên; hết ô thì [bus] rung lên báo không chạy được. */
     private fun freeDock(bus: Bus): Int? {
-        val dock = docks.indices.firstOrNull { unlocked[it] && docks[it] == null }
+        val dock = docks.indices.firstOrNull(::isDockFree)
         if (dock == null) {
             bus.shake = 1f
             events += GameEvent.DocksFull(bus)
@@ -132,10 +155,16 @@ class GameEngine(private val level: Level) {
         return dock
     }
 
-    private fun leaveLot(bus: Bus) {
+    private fun isDockFree(index: Int) = unlocked[index] && docks[index] == null
+
+    private fun leaveLot(group: List<Bus>) {
         val closed = level.fences.filterNot(::isOpen)
-        departed++
-        if (bus.spec.hasKey) keyUsed = true
+        departed += group.size
+        if (group.any { it.spec.hasKey }) keyUsed = true
+        // Cặp xe nối xích đi cùng lúc nên chỉ làm xe đổi hướng quay một lần
+        for (bus in buses) if (bus.spec.isSpinner && bus.isInLot) {
+            if (bus.state == BusState.PARKED) bus.spin() else bus.waitsToSpin = !bus.waitsToSpin
+        }
         clearPaths = null
         closed.filter(::isOpen).forEach { events += GameEvent.FenceOpened(it) }
     }
@@ -153,10 +182,10 @@ class GameEngine(private val level: Level) {
     fun isColorHidden(bus: Bus) =
         bus.spec.isHidden && bus.isInLot && isBlocked(bus)
 
-    /** Xe bị xe khác hoặc rào chắn trước mặt. Không tính băng. */
+    /** Xe, hoặc xe nối xích với nó, bị xe khác hay rào chắn trước mặt. Không tính băng. */
     fun isBlocked(bus: Bus): Boolean {
         val clear = clearPaths ?: BooleanArray(buses.size) { firstHit(buses[it]) == null }.also { clearPaths = it }
-        return !clear[bus.id]
+        return !clear[bus.id] || partnerOf(bus)?.let { !clear[it.id] } == true
     }
 
     private class Hit(val bus: Bus?, val distance: Float)
@@ -244,6 +273,7 @@ class GameEngine(private val level: Level) {
     private fun updateBus(bus: Bus, dt: Float) {
         bus.shake = (bus.shake - dt * 2.5f).coerceAtLeast(0f)
         bus.bounce = (bus.bounce - dt * 6f).coerceAtLeast(0f)
+        bus.updateSpin(dt)
         when (bus.state) {
             BusState.CRASHING -> updateCrash(bus, dt)
             BusState.ARRIVING -> drive(bus, dt) { dock(bus) }
@@ -271,7 +301,14 @@ class GameEngine(private val level: Level) {
                 status = GameStatus.Lost(LoseReason.TOO_MANY_CRASHES)
             }
         }
-        if (t >= toHit + CRASH_RETURN) bus.state = BusState.PARKED
+        if (t >= toHit + CRASH_RETURN) {
+            bus.state = BusState.PARKED
+            if (bus.waitsToSpin) {
+                bus.waitsToSpin = false
+                bus.spin()
+                clearPaths = null
+            }
+        }
     }
 
     private inline fun drive(bus: Bus, dt: Float, onEnd: () -> Unit) {
@@ -557,7 +594,7 @@ class GameEngine(private val level: Level) {
     }
 
     /**
-     * Không xe nào ra bến được nữa (bến đầy, hoặc mọi xe trong bãi đều bị chắn hay đóng băng),
+     * Không xe nào ra bến được nữa (bến không đủ ô trống, hoặc mọi xe trong bãi đều bị chắn hay đóng băng),
      * vòng tròn không nhận thêm khách và không ai trong vòng cùng màu với xe đang đậu.
      */
     fun isStuck(): Boolean {
@@ -565,7 +602,8 @@ class GameEngine(private val level: Level) {
         if (docks.any { it != null && it.state != BusState.DOCKED }) return false
         if (ring.any { it == null } && queues.any { it.isNotEmpty() }) return false
         if (ring.any { row -> row != null && docks.any { it != null && it.color == row.color && it.freeSeats > 0 } }) return false
-        return docks.indices.none { unlocked[it] && docks[it] == null } || buses.none(::canLeaveLot)
+        val freeDocks = docks.indices.count(::isDockFree)
+        return buses.none { canLeaveLot(it) && freeDocks >= if (partnerOf(it) == null) 1 else 2 }
     }
 
     private fun canLeaveLot(bus: Bus) = when (bus.state) {
@@ -589,6 +627,7 @@ class GameEngine(private val level: Level) {
         private const val FILLED_PAUSE = 0.35f
         private const val STUCK_DELAY = 1.5f
         private const val STUCK_WARNING = 0.5f
+        private const val CHAIN_SHAKE = 0.6f
         private const val CLEAR_ROW_DELAY = 0.04f
         private const val MAX_LOT_TRAVEL = 60f
         private const val HIT_STEP = 0.1f

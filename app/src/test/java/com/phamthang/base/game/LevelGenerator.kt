@@ -11,6 +11,7 @@ import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.Level
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -38,6 +39,8 @@ data class Difficulty(
     val countdownFences: IntRange = NONE,
     val hidden: IntRange = NONE,
     val frozen: IntRange = NONE,
+    val spinners: IntRange = NONE,
+    val pairs: IntRange = NONE,
     val minFair: Float = 0.3f
 ) {
     companion object {
@@ -45,29 +48,35 @@ data class Difficulty(
 
         val all = listOf(
             Difficulty(1, 5..8, 3, 4, 3, 4..8, 2, 0.95f..1f, minFair = 0.95f),
-            Difficulty(2, 7..10, 3, 4, 3, 3..7, 3, 0.90f..1f, diagonal = 0.2f, minFair = 0.9f),
-            Difficulty(3, 9..12, 4, 4, 3, 3..6, 3, 0.80f..1f, diagonal = 0.1f, keyFences = 1..1, minFair = 0.8f),
-            Difficulty(4, 11..14, 4, 4, 3, 1..3, 6, 0.75f..1f, diagonal = 0.1f, keyFences = 1..2, minFair = 0.6f),
-            Difficulty(5, 12..14, 4, 3, 3, 1..3, 5, 0.60f..0.85f, diagonal = 0.1f, keyFences = 1..2, minFair = 0.5f),
+            Difficulty(2, 7..10, 3, 4, 3, 3..7, 3, 0.90f..1f, diagonal = 0.2f, hidden = 1..2, minFair = 0.9f),
+            Difficulty(3, 9..12, 4, 4, 3, 3..6, 3, 0.80f..1f, diagonal = 0.1f, keyFences = 1..1, hidden = 1..2, minFair = 0.8f),
             Difficulty(
-                6, 13..16, 5, 3, 2, 1..4, 6, 0.50f..0.75f, diagonal = 0.1f, keyFences = 1..1, hidden = 2..4,
-                minFair = 0.4f
+                4, 11..14, 4, 4, 3, 1..3, 6, 0.75f..1f, diagonal = 0.1f, keyFences = 1..1, hidden = 1..2, spinners = 1..3,
+                minFair = 0.6f
+            ),
+            Difficulty(
+                5, 12..14, 4, 3, 3, 1..3, 5, 0.60f..0.85f, diagonal = 0.1f, keyFences = 1..2, hidden = 1..2, spinners = 1..2,
+                minFair = 0.5f
+            ),
+            Difficulty(
+                6, 13..16, 5, 3, 2, 1..4, 6, 0.50f..0.75f, diagonal = 0.1f, keyFences = 1..1, hidden = 2..3,
+                pairs = 1..2, minFair = 0.4f
             ),
             Difficulty(
                 7, 14..17, 5, 3, 2, 1..3, 6, 0.35f..0.60f, diagonal = 0.1f, keyFences = 1..1, countdownFences = 1..1,
-                hidden = 2..4
+                hidden = 2..3, spinners = 1..2, pairs = 1..1
             ),
             Difficulty(
-                8, 15..18, 5, 3, 2, 1..3, 7, 0.20f..0.45f, keyFences = 1..1, countdownFences = 1..1, hidden = 3..4,
-                frozen = 1..3
+                8, 15..18, 5, 3, 2, 1..3, 7, 0.20f..0.45f, keyFences = 1..1, countdownFences = 1..1, hidden = 2..3,
+                frozen = 1..3, spinners = 1..2, pairs = 1..1
             ),
             Difficulty(
-                9, 15..18, 6, 2, 2, 2..5, 3, 0.10f..0.30f, keyFences = 1..1, countdownFences = 1..1, hidden = 3..5,
-                frozen = 2..3
+                9, 15..18, 6, 2, 2, 2..5, 3, 0.10f..0.30f, keyFences = 1..1, countdownFences = 1..1, hidden = 3..4,
+                frozen = 2..3, spinners = 1..3
             ),
             Difficulty(
-                10, 17..20, 6, 2, 1, 1..4, 3, 0f..0.15f, keyFences = 1..1, countdownFences = 1..2, hidden = 4..5,
-                frozen = 2..4
+                10, 17..20, 6, 2, 1, 1..4, 3, 0f..0.15f, keyFences = 1..1, countdownFences = 1..2, hidden = 3..4,
+                frozen = 2..4, spinners = 2..4
             )
         )
     }
@@ -106,6 +115,8 @@ class LevelGenerator(
     private val countdownFences = difficulty.countdownFences.at(progress)
     private val hiddenCount = difficulty.hidden.at(progress)
     private val frozenCount = difficulty.frozen.at(progress)
+    private val spinnerCount = difficulty.spinners.at(progress)
+    private val pairCount = difficulty.pairs.at(progress)
 
     /** Trả về null khi lần thử này không ra màn hợp lệ. Độ khó do nơi gọi đo bằng [LevelBot]. */
     fun create(): Level? {
@@ -194,15 +205,55 @@ class LevelGenerator(
         val hidden = buses.indices.filter { it != key && blockedAtStart[it] }.shuffled(random).take(hiddenCount)
         val frozen = (buses.indices - key - hidden.toSet()).shuffled(random).take(frozenCount)
         if (hidden.size < hiddenCount || frozen.size < frozenCount) return null
+        val plain = buses.indices - key - hidden.toSet() - frozen.toSet()
+        val pairs = if (pairCount > 0) pickPairs(buses, fences, plain) else emptyList()
+        val spinners = if (spinnerCount > 0) pickSpinners(buses, fences, plain - pairs.flatten().toSet()) else emptyList()
+        if (pairs.size < pairCount || spinners.size < spinnerCount) return null
         val marked = buses.mapIndexed { i, bus ->
             bus.copy(
                 isHidden = i in hidden,
                 frozenFor = if (i in frozen) random.nextInt(2, buses.size / 3 + 1) else 0,
-                hasKey = i == key
+                hasKey = i == key,
+                isSpinner = i in spinners,
+                link = pairs.indexOfFirst { i in it } + 1
             )
         }
         return level(marked, fences)
     }
+
+    /** Các cặp xe nằm gần nhau, không cản đường nhau và dây xích không vắt qua xe khác hay rào. */
+    private fun pickPairs(buses: List<BusSpec>, fences: List<Fence>, from: List<Int>): List<List<Int>> {
+        val result = ArrayList<List<Int>>()
+        val candidates = from.flatMap { a -> from.filter { it > a }.map { listOf(a, it) } }.shuffled(random)
+        for (pair in candidates) {
+            if (result.size == pairCount) break
+            val (a, b) = pair.map { buses[it] }
+            val others = buses.indices.filter { it !in pair }.map { box(buses[it]) } + fences.map(::box)
+            if (result.none { it.any(pair::contains) } && !hits(a, listOf(box(b))) && !hits(b, listOf(box(a))) && isChainClear(a, b, others)) {
+                result += pair
+            }
+        }
+        return result
+    }
+
+    private fun isChainClear(a: BusSpec, b: BusSpec, others: List<Box>): Boolean {
+        fun tailX(bus: BusSpec) = bus.x - sin(bus.angle * Layout.DEG) * (bus.size.length / 2 - HOOK_FROM_TAIL)
+        fun tailZ(bus: BusSpec) = bus.z + cos(bus.angle * Layout.DEG) * (bus.size.length / 2 - HOOK_FROM_TAIL)
+        val dx = tailX(b) - tailX(a)
+        val dz = tailZ(b) - tailZ(a)
+        if (hypot(dx, dz) !in CHAIN_LENGTH) return false
+        return (0..CHAIN_STEPS).none { step ->
+            val t = step / CHAIN_STEPS.toFloat()
+            others.any { it.contains(tailX(a) + dx * t, tailZ(a) + dz * t, CHAIN_MARGIN) }
+        }
+    }
+
+    /** Xe chỉ có đúng một đầu đang trống được chọn trước, vì khi đó lúc nào quay đầu mới đáng tính. */
+    private fun pickSpinners(buses: List<BusSpec>, fences: List<Fence>, from: List<Int>): List<Int> =
+        from.shuffled(random).sortedBy { index ->
+            val others = buses.indices.filter { it != index }.map { box(buses[it]) } + fences.map(::box)
+            if (hits(buses[index], others) != hits(turned(buses[index]), others)) 0 else 1
+        }.take(spinnerCount)
 
     /** Đặt rào ngang trước đầu một xe, ở chỗ trống gần giữa bãi nhất. */
     private fun placeFence(buses: List<BusSpec>, others: List<Fence>, openAfter: Int): Fence? {
@@ -229,20 +280,32 @@ class LevelGenerator(
         return best
     }
 
-    /** Một thứ tự đưa hết xe ra bến theo đúng luật của [GameEngine], hoặc null nếu không có. */
+    /** Xe đổi hướng có thể quay vào thế kẹt, nên thử vài thứ tự trước khi bỏ màn. */
     private fun departureOrder(level: Level): List<Int>? {
+        val tries = if (level.buses.any { it.isSpinner }) ORDER_TRIES else 1
+        return (1..tries).firstNotNullOfOrNull { randomOrder(level) }
+    }
+
+    /** Một thứ tự đưa hết xe ra bến theo đúng luật của [GameEngine], hoặc null nếu bị kẹt giữa chừng. */
+    private fun randomOrder(level: Level): List<Int>? {
         val left = level.buses.indices.toMutableList()
         val order = ArrayList<Int>()
+        var taps = 0
         while (left.isNotEmpty()) {
+            val buses = level.buses.map { if (it.isSpinner && taps % 2 == 1) turned(it) else it }
+            fun groupOf(index: Int) = left.filter { it == index || (buses[it].link != 0 && buses[it].link == buses[index].link) }
             val closed = level.fences.filter { fence ->
                 if (fence.openAfter == 0) left.any { level.buses[it].hasKey } else order.size < fence.openAfter
             }.map(::box)
             val next = left.shuffled(random).firstOrNull { index ->
-                level.buses[index].frozenFor <= order.size &&
-                    !hits(level.buses[index], closed + left.filter { it != index }.map { box(level.buses[it]) })
+                buses[index].frozenFor <= order.size && groupOf(index).none { one ->
+                    hits(buses[one], closed + left.filter { it != one }.map { box(buses[it]) })
+                }
             } ?: return null
-            left -= next
-            order += next
+            val group = groupOf(next)
+            left -= group.toSet()
+            order += group
+            taps++
         }
         return order
     }
@@ -310,5 +373,10 @@ class LevelGenerator(
         const val LOT_CENTER = 15.2f
         const val STEP = 0.25f
         const val LOT_STEPS = 200
+        const val ORDER_TRIES = 8
+        const val HOOK_FROM_TAIL = 0.75f
+        const val CHAIN_STEPS = 12
+        const val CHAIN_MARGIN = 0.4f
+        val CHAIN_LENGTH = 1.5f..8f
     }
 }
