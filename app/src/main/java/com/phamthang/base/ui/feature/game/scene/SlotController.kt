@@ -8,12 +8,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/** Tình trạng một ô bến. [index] tính từ 0, trái sang phải. */
+/** Tình trạng một ô bến. [index] tính từ 0, trái sang phải. [isTruckSlot] là ô lớn chỉ dành cho Truck, luôn mở. */
 data class SlotState(
     val index: Int,
     val isUnlocked: Boolean,
     val hasBus: Boolean,
-    val isShowIconAds: Boolean
+    val isShowIconAds: Boolean,
+    val isTruckSlot: Boolean = false
 )
 
 /**
@@ -41,7 +42,8 @@ interface SlotListener {
 class SlotController {
     var listener: SlotListener? = null
 
-    val slotCount: Int get() = Layout.DOCK_COUNT
+    /** Số ô của màn đang chơi: 7 ô thường, hoặc 5 ô thường và 1 ô lớn khi màn có Truck. */
+    val slotCount: Int get() = states.size
 
     @Volatile
     private var states = List(Layout.DOCK_COUNT) {
@@ -67,10 +69,13 @@ class SlotController {
     }
 
     fun unlockAllSlots() {
-        for (index in 0 until slotCount) unlockSlot(index)
+        commands += { engine -> for (index in 0 until engine.dockCount) engine.unlockDock(index) }
     }
 
-    /** Khóa một ô trống. Ô đang có xe thì bỏ qua và không gọi [SlotListener.onSlotLocked]. */
+    /** Ô lớn chỉ dành cho Truck. Ô này luôn mở, không khóa được. */
+    fun isTruckSlot(index: Int): Boolean = getSlot(index).isTruckSlot
+
+    /** Khóa một ô trống. Ô đang có xe hoặc ô lớn thì bỏ qua và không gọi [SlotListener.onSlotLocked]. */
     fun lockSlot(index: Int) {
         commands += { it.lockDock(index) }
     }
@@ -83,7 +88,7 @@ class SlotController {
     }
 
     fun setShowIconAdsForAll(isShow: Boolean) = synchronized(this) {
-        iconAds = List(slotCount) { isShow }
+        iconAds = List(Layout.DOCK_COUNT) { isShow }
     }
 
     /** Dừng game, ví dụ khi mở dialog. Nhớ gọi [resumeGame] ở mọi nhánh. */
@@ -131,12 +136,13 @@ class SlotController {
     }
 
     private fun readStates(engine: GameEngine) {
-        val unchanged = states.all {
-            it.isUnlocked == engine.isDockUnlocked(it.index) && it.hasBus == (engine.busAt(it.index) != null)
+        val unchanged = states.size == engine.dockCount && states.all {
+            it.isUnlocked == engine.isDockUnlocked(it.index) && it.hasBus == (engine.busAt(it.index) != null) &&
+                it.isTruckSlot == engine.isTruckDock(it.index)
         }
         if (unchanged) return
-        states = states.map {
-            it.copy(isUnlocked = engine.isDockUnlocked(it.index), hasBus = engine.busAt(it.index) != null)
+        states = List(engine.dockCount) {
+            SlotState(it, engine.isDockUnlocked(it), engine.busAt(it) != null, isShowIconAds(it), engine.isTruckDock(it))
         }
     }
 }

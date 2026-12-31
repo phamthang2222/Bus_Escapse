@@ -10,35 +10,43 @@ import kotlin.math.min
  * - Xe đổi hướng quay 180° tại chỗ mỗi khi người chơi cho xe khác rời bãi.
  * - Hai xe nối xích chỉ đi cùng nhau: cần cả hai đường trống và hai ô bến trống.
  * - Xe đóng băng chưa chạy được; băng tan khi đã chở đầy đủ số xe.
- * - Vòng tròn quay theo chiều kim đồng hồ. Hàng khách đi ngang cửa ở đáy vòng sẽ lên xe cùng màu đang đậu.
- * - Chỗ trống trong vòng được khách từ hai đường chờ vào lấp.
+ * - Truck chỉ đỗ được ở ô lớn, các xe khác chỉ đỗ được ở ô thường.
+ * - Băng chuyền quay theo chiều kim đồng hồ. Cặp khách đi ngang cửa ở đáy băng sẽ lên xe cùng màu đang đậu.
+ * - Chỗ trống trên băng được khách từ hai đường chờ vào lấp, làn nào vào làn đó.
  * - Ba skill trong [Skill]: đổi màu xe, lấp đầy xe đang đậu, kéo một xe ra ô chờ.
  * - Thắng: mọi xe đã rời đi và mọi khách đã được chở.
- * - Thua: đâm hết số tim của màn, hoặc không xe nào ra bến được nữa mà khách trong vòng cũng không lên được xe.
+ * - Thua: đâm hết số tim của màn, hoặc không xe nào ra bến được nữa mà khách trên băng cũng không lên được xe.
  */
 class GameEngine(private val level: Level) {
     val buses: List<Bus> = level.buses.mapIndexed { i, s -> Bus(i, s) }
 
     private val partners = buses.map { bus -> buses.firstOrNull { it !== bus && it.spec.link != 0 && it.spec.link == bus.spec.link } }
 
-    val ring = arrayOfNulls<RingRow>(Layout.RING_SLOTS)
-    var ringRotation = 0f
-        private set
+    val belt = Belt(level.beltShape, level.beltRows)
 
-    private val queues = arrayOf(ArrayDeque(level.leftQueue), ArrayDeque(level.rightQueue))
+    /** Các cặp khách trên băng: khe chẵn ở làn trong, khe lẻ ở làn ngoài của cùng một hàng. */
+    val ring = arrayOfNulls<RingPair>(level.beltRows * Layout.PAIRS_PER_ROW)
 
-    /** Số hàng mà đường chờ còn phải dồn lên, giảm dần về 0. */
-    private val queueLag = FloatArray(2)
+    /** Băng đã quay được bao nhiêu hàng. */
+    private var ringRotation = 0f
+
+    /** Bốn hàng chờ, xem [queueIndex]. */
+    private val queues = listOf(level.leftQueue, level.rightQueue).flatMap { side ->
+        List(Layout.PAIRS_PER_ROW) { lane -> ArrayDeque(side.filterIndexed { i, _ -> i % Layout.PAIRS_PER_ROW == lane }) }
+    }
+
+    /** Số hàng mà mỗi hàng chờ còn phải dồn lên, giảm dần về 0. */
+    private val queueLag = FloatArray(queues.size)
 
     val walkers = ArrayList<Walker>()
-    private val docks = arrayOfNulls<Bus>(Layout.DOCK_COUNT)
-    private val unlocked = BooleanArray(Layout.DOCK_COUNT) { it < level.openDocks }
+    private val docks = arrayOfNulls<Bus>(Layout.dockCount(level.hasTruck))
+    private val unlocked = BooleanArray(docks.size) { it < level.openDocks || isTruckDock(it) }
 
     var status: GameStatus = GameStatus.Playing
         private set
     var crashes = 0
         private set
-    var passengersLeft = level.passengerRows.size * Layout.ROW_SIZE
+    var passengersLeft = level.passengerCount
         private set
 
     /** Số xe đã rời bãi và số xe đã chở đầy khách. */
@@ -61,17 +69,26 @@ class GameEngine(private val level: Level) {
     private val tmp = Vec()
 
     init {
-        require(level.ring.size <= Layout.RING_SLOTS) { "Vòng tròn chỉ chứa ${Layout.RING_SLOTS} hàng" }
-        level.ring.forEachIndexed { i, color -> ring[i] = RingRow(color, 0) }
+        require(level.ring.size <= ring.size) { "Băng chuyền chỉ chứa ${ring.size} cặp" }
+        level.ring.forEachIndexed { i, color -> ring[i] = RingPair(color, side = null) }
     }
 
+    val dockCount: Int get() = docks.size
+
+    /** Ô lớn dành riêng cho Truck, luôn mở. */
+    fun isTruckDock(index: Int) = level.hasTruck && index == Layout.TRUCK_DOCK
     fun isDockUnlocked(index: Int) = unlocked[index]
+    fun dockX(index: Int) = Layout.dockX(index, level.hasTruck)
+    fun dockZ(index: Int) = Layout.dockZ(index, level.hasTruck)
 
-    /** Hàng chờ bên trái (0) hoặc bên phải (1). */
-    fun queue(side: Int): List<BusColor> = queues[side]
-    fun queueLag(side: Int) = queueLag[side]
+    /** Khách chờ ở đường [side] (0 trái, 1 phải), làn [lane] (0 trong, 1 ngoài). */
+    fun queue(side: Int, lane: Int): List<BusColor> = queues[queueIndex(side, lane)]
+    fun queueLag(side: Int, lane: Int) = queueLag[queueIndex(side, lane)]
+    private fun queueIndex(side: Int, lane: Int) = side * Layout.PAIRS_PER_ROW + lane
 
-    fun slotAngle(slot: Int) = Layout.DOOR_ANGLE - ringRotation + (slot + 0.5f) * SLOT_DEG
+    /** Vị trí của khe [slot] trên băng, tính bằng hàng kể từ cửa. */
+    fun slotRow(slot: Int) = slot / Layout.PAIRS_PER_ROW + 0.5f - ringRotation
+    fun slotLane(slot: Int) = slot % Layout.PAIRS_PER_ROW
 
     /** Lấy các sự kiện mới và xóa khỏi hàng đợi. */
     fun drainEvents(consumer: (GameEvent) -> Unit) {
@@ -83,15 +100,16 @@ class GameEngine(private val level: Level) {
     fun busAt(index: Int): Bus? = docks[index]
 
     fun unlockDock(index: Int): Boolean {
-        if (status != GameStatus.Playing || unlocked[index]) return false
+        if (status != GameStatus.Playing || index !in docks.indices || unlocked[index]) return false
         unlocked[index] = true
         events += GameEvent.DockUnlocked(index)
         return true
     }
 
-    /** Khóa lại một bến trống. Trả về false khi bến có xe, đã khóa sẵn, hoặc ván đã kết thúc. */
+    /** Khóa lại một bến trống. Trả về false khi bến có xe, đã khóa sẵn, là ô lớn, hoặc ván đã kết thúc. */
     fun lockDock(index: Int): Boolean {
-        if (status != GameStatus.Playing || !unlocked[index] || docks[index] != null) return false
+        if (status != GameStatus.Playing || index !in docks.indices || isTruckDock(index)) return false
+        if (!unlocked[index] || docks[index] != null) return false
         unlocked[index] = false
         events += GameEvent.DockLocked(index)
         return true
@@ -114,7 +132,7 @@ class GameEngine(private val level: Level) {
             crash(one, hit)
             return
         }
-        if (docks.indices.count(::isDockFree) < group.size) {
+        if (!hasRoomFor(group)) {
             group.forEach { it.shake = 1f }
             events += GameEvent.DocksFull(bus)
             return
@@ -147,7 +165,7 @@ class GameEngine(private val level: Level) {
 
     /** Ô bến trống đầu tiên; hết ô thì [bus] rung lên báo không chạy được. */
     private fun freeDock(bus: Bus): Int? {
-        val dock = docks.indices.firstOrNull(::isDockFree)
+        val dock = docks.indices.firstOrNull { isDockFree(it, bus) }
         if (dock == null) {
             bus.shake = 1f
             events += GameEvent.DocksFull(bus)
@@ -155,7 +173,15 @@ class GameEngine(private val level: Level) {
         return dock
     }
 
-    private fun isDockFree(index: Int) = unlocked[index] && docks[index] == null
+    /** Ô [index] đang mở, trống và đúng loại cho [bus]. */
+    private fun isDockFree(index: Int, bus: Bus) =
+        unlocked[index] && docks[index] == null && isTruckDock(index) == (bus.size == BusSize.TRUCK)
+
+    /** Bến còn đủ ô cho mọi xe trong [group]; các xe trong nhóm luôn đỗ cùng loại ô. */
+    private fun hasRoomFor(group: List<Bus>) = docks.indices.count { isDockFree(it, group.first()) } >= group.size
+
+    /** Có đủ ô trống để [bus], cùng xe nối xích với nó nếu có, ra bến. */
+    fun hasRoomFor(bus: Bus) = hasRoomFor(listOfNotNull(bus, partnerOf(bus)))
 
     private fun leaveLot(group: List<Bus>) {
         val closed = level.fences.filterNot(::isOpen)
@@ -195,7 +221,7 @@ class GameEngine(private val level: Level) {
         // Cả dải đường xe sẽ quét qua; vật nào nằm ngoài dải này thì khỏi xét từng bước
         val sweep = Box(
             bus.parkX + forwardX(bus.parkAngle) * MAX_LOT_TRAVEL / 2, bus.parkZ + forwardZ(bus.parkAngle) * MAX_LOT_TRAVEL / 2,
-            bus.parkAngle, Layout.BUS_WIDTH / 2, bus.size.length / 2 + MAX_LOT_TRAVEL / 2 + HIT_STEP
+            bus.parkAngle, bus.size.width / 2, bus.size.length / 2 + MAX_LOT_TRAVEL / 2 + HIT_STEP
         )
         val others = buses.filter { it !== bus && it.isInLot }
             .map { it to it.parkedBox() }
@@ -230,14 +256,14 @@ class GameEngine(private val level: Level) {
             corners += Vec(side, Layout.LANE_Z)
         }
         corners += Vec(dockEntryX(dock), Layout.LANE_Z)
-        corners += Vec(Layout.dockX(dock), Layout.DOCK_Z)
+        corners += Vec(dockX(dock), dockZ(dock))
         return Path(corners)
     }
 
     /** Điểm trên làn đường, thẳng hàng với bến đậu nghiêng. */
     private fun dockEntryX(dock: Int): Float {
-        val back = (Layout.LANE_Z - Layout.DOCK_Z) / forwardZ(Layout.DOCK_ANGLE)
-        return Layout.dockX(dock) + forwardX(Layout.DOCK_ANGLE) * back
+        val back = (Layout.LANE_Z - dockZ(dock)) / forwardZ(Layout.DOCK_ANGLE)
+        return dockX(dock) + forwardX(Layout.DOCK_ANGLE) * back
     }
 
     /** Đường rời bến: xe lùi về làn đường rồi chạy sang trái. Đường này được đi ngược khi lùi. */
@@ -247,7 +273,7 @@ class GameEngine(private val level: Level) {
             listOf(
                 Vec(entry + REVERSE_ROOM, Layout.LANE_Z),
                 Vec(entry, Layout.LANE_Z),
-                Vec(Layout.dockX(dock), Layout.DOCK_Z)
+                Vec(dockX(dock), dockZ(dock))
             )
         )
     }
@@ -264,7 +290,7 @@ class GameEngine(private val level: Level) {
     private fun step(dt: Float) {
         for (bus in buses) updateBus(bus, dt)
         updateTowTruck(dt)
-        for (side in 0..1) queueLag[side] = (queueLag[side] - QUEUE_SPEED * dt).coerceAtLeast(0f)
+        for (i in queueLag.indices) queueLag[i] = (queueLag[i] - QUEUE_SPEED * dt).coerceAtLeast(0f)
         rotateRing(dt)
         updateWalkers(dt)
         if (status == GameStatus.Playing) checkEnd(dt)
@@ -351,7 +377,7 @@ class GameEngine(private val level: Level) {
 
     /** Khoảng làn đường mà xe rời bến cần khi lùi ra. */
     private fun reverseZone(bus: Bus) = Box(
-        dockEntryX(bus.dock) + REVERSE_ROOM / 2, Layout.LANE_Z, 90f, Layout.BUS_WIDTH / 2, bus.size.length / 2 + 1f
+        dockEntryX(bus.dock) + REVERSE_ROOM / 2, Layout.LANE_Z, 90f, bus.size.width / 2, bus.size.length / 2 + 1f
     )
 
     private fun dock(bus: Bus) {
@@ -397,49 +423,49 @@ class GameEngine(private val level: Level) {
     private fun rotateRing(dt: Float) {
         val turn = RING_SPEED * dt
         for (slot in ring.indices) {
-            val angle = slotAngle(slot)
-            val row = ring[slot]
-            if (row != null) {
-                row.entered = min(1f, row.entered + dt / ENTER_TIME)
-                if (row.entered >= 1f && crosses(angle, turn, Layout.DOOR_ANGLE)) board(slot, row)
+            val row = slotRow(slot)
+            val pair = ring[slot]
+            if (pair != null) {
+                pair.entered = min(1f, pair.entered + dt / ENTER_TIME)
+                if (pair.entered >= 1f && crosses(row, turn, 0f)) board(slot, pair)
             } else {
-                if (crosses(angle, turn, Layout.LEFT_ENTRY_ANGLE)) enter(slot, 0)
-                else if (crosses(angle, turn, Layout.RIGHT_ENTRY_ANGLE)) enter(slot, 1)
+                if (crosses(row, turn, belt.leftEntry)) enter(slot, 0)
+                else if (crosses(row, turn, belt.rightEntry)) enter(slot, 1)
             }
         }
-        ringRotation = (ringRotation + turn) % 360f
+        ringRotation = (ringRotation + turn) % belt.rows
     }
 
-    /** Vòng quay làm góc giảm dần; đúng khi góc vừa đi qua [target] trong bước này. */
-    private fun crosses(angle: Float, turn: Float, target: Float): Boolean {
+    /** Băng quay làm [row] giảm dần; đúng khi khe vừa đi qua [target] trong bước này. */
+    private fun crosses(row: Float, turn: Float, target: Float): Boolean {
         // Cộng trừ thay cho phép chia lấy dư: hàm này chạy hàng chục lần mỗi bước
-        var ahead = angle - target
-        while (ahead < 0f) ahead += 360f
-        while (ahead >= 360f) ahead -= 360f
+        var ahead = row - target
+        while (ahead < 0f) ahead += belt.rows
+        while (ahead >= belt.rows) ahead -= belt.rows
         return ahead < turn
     }
 
     private fun enter(slot: Int, side: Int) {
-        val queue = queues[side]
-        if (queue.isEmpty() || queueLag[side] > 0.35f) return
-        ring[slot] = RingRow(queue.removeFirst(), if (side == 0) -1 else 1)
-        queueLag[side] += 1f
+        val index = queueIndex(side, slotLane(slot))
+        if (queues[index].isEmpty() || queueLag[index] > 0.35f) return
+        ring[slot] = RingPair(queues[index].removeFirst(), side)
+        queueLag[index] += 1f
     }
 
-    private fun board(slot: Int, row: RingRow) {
+    private fun board(slot: Int, pair: RingPair) {
         if (status != GameStatus.Playing) return
-        val bus = buses.filter { it.state == BusState.DOCKED && it.color == row.color && it.freeSeats > 0 }
+        val bus = buses.filter { it.state == BusState.DOCKED && it.color == pair.color && it.freeSeats > 0 }
             .minByOrNull { it.order } ?: return
         ring[slot] = null
-        send(bus) { seat -> Layout.ringPoint(Layout.DOOR_ANGLE, seat, tmp) }
+        send(bus) { seat -> belt.place(0f, slotLane(slot), seat, tmp) }
     }
 
-    /** Cho một hàng khách chạy ra xe. [placeSeat] đặt [tmp] vào chỗ đang đứng của từng người. */
+    /** Cho một cặp khách chạy ra xe. [placeSeat] đặt [tmp] vào chỗ đang đứng của từng người. */
     private inline fun send(bus: Bus, delay: Float = 0f, placeSeat: (Int) -> Unit) {
-        bus.reserved += Layout.ROW_SIZE
-        for (seat in 0 until Layout.ROW_SIZE) {
+        bus.reserved += Layout.PAIR_SIZE
+        for (seat in 0 until Layout.PAIR_SIZE) {
             placeSeat(seat)
-            walkers += Walker(bus.color, bus, tmp.x, tmp.z, delay + (Layout.ROW_SIZE - 1 - seat) * 0.06f)
+            walkers += Walker(bus.color, bus, tmp.x, tmp.z, delay + (Layout.PAIR_SIZE - 1 - seat) * 0.06f)
         }
     }
 
@@ -452,7 +478,9 @@ class GameEngine(private val level: Level) {
         status != GameStatus.Playing -> SkillError.GAME_ENDED
         skill == Skill.REFRESH -> SkillError.NOTHING_TO_REFRESH.takeIf { refreshPlan().isEmpty }
         skill == Skill.TOW_TRUCK && towTruck.bus != null -> SkillError.WAITING_SLOT_BUSY
-        else -> SkillError.NO_DOCKED_BUS.takeIf { busesWithSeats().isEmpty() }
+        busesWithSeats().isEmpty() -> SkillError.NO_DOCKED_BUS
+        skill == Skill.TOW_TRUCK -> SkillError.ONLY_TRUCK_DOCKED.takeIf { towableBuses().isEmpty() }
+        else -> null
     }
 
     /** Dùng [skill] ngay. Trả về lý do khi không dùng được, null khi đã có tác dụng. */
@@ -470,9 +498,9 @@ class GameEngine(private val level: Level) {
         val plan = refreshPlan()
         plan.colors.forEach { (bus, color) -> bus.color = color }
         for (swap in plan.swaps) {
-            val row = ring[swap.slot] ?: continue
-            ring[swap.slot] = RingRow(queues[swap.side][swap.row], row.side).also { it.entered = row.entered }
-            queues[swap.side][swap.row] = row.color
+            val pair = ring[swap.slot] ?: continue
+            ring[swap.slot] = RingPair(queues[swap.queue][swap.place], pair.side).also { it.entered = pair.entered }
+            queues[swap.queue][swap.place] = pair.color
         }
         events += GameEvent.Refreshed(plan.colors.keys.toList())
     }
@@ -481,17 +509,20 @@ class GameEngine(private val level: Level) {
     private fun refreshPlan(): RefreshPlan {
         val targets = busesWithSeats() +
             buses.filter { it.isInLot }.sortedBy { if (iceLeft(it) == 0 && !isBlocked(it)) 0 else 1 }
-        return RefreshPlan.create(targets, { it.state != BusState.CRASHING && it.reserved == 0 }, ring, queues.asList())
+        return RefreshPlan.create(targets, { it.state != BusState.CRASHING && it.reserved == 0 }, ring, queues)
     }
 
     private fun busesWithSeats() = docks.filterNotNull().filter { it.state == BusState.DOCKED && it.freeSeats > 0 }
 
-    /** Lấy khách cùng màu trong vòng tròn trước, rồi tới hai đường chờ, cho tới khi đầy mọi xe đang đậu. */
+    /** Truck to hơn ô chờ nên không kéo được. */
+    private fun towableBuses() = busesWithSeats().filter { it.size != BusSize.TRUCK }
+
+    /** Lấy khách cùng màu trên băng chuyền trước, rồi tới hai đường chờ, cho tới khi đầy mọi xe đang đậu. */
     private fun clearDocks() {
-        var rows = 0
+        var pairs = 0
         for (bus in busesWithSeats()) {
             while (bus.freeSeats > 0) {
-                val delay = rows++ * CLEAR_ROW_DELAY
+                val delay = pairs++ * CLEAR_PAIR_DELAY
                 if (!sendFromRing(bus, delay) && !sendFromQueue(bus, delay)) break
             }
         }
@@ -501,22 +532,24 @@ class GameEngine(private val level: Level) {
         val slot = ring.indexOfFirst { it?.color == bus.color }
         if (slot < 0) return false
         ring[slot] = null
-        send(bus, delay) { seat -> Layout.ringPoint(slotAngle(slot), seat, tmp) }
+        send(bus, delay) { seat -> belt.place(slotRow(slot), slotLane(slot), seat, tmp) }
         return true
     }
 
     private fun sendFromQueue(bus: Bus, delay: Float): Boolean {
-        val side = queues.indices.filter { bus.color in queues[it] }.minByOrNull { queues[it].indexOf(bus.color) } ?: return false
-        val row = queues[side].indexOf(bus.color)
-        queues[side].removeAt(row)
-        send(bus, delay) { seat -> Layout.queuePoint(if (side == 0) -1 else 1, row.toFloat(), seat, tmp) }
+        val index = queues.indices.filter { bus.color in queues[it] }.minByOrNull { queues[it].indexOf(bus.color) } ?: return false
+        val place = queues[index].indexOf(bus.color)
+        queues[index].removeAt(place)
+        val side = index / Layout.PAIRS_PER_ROW
+        val lane = index % Layout.PAIRS_PER_ROW
+        send(bus, delay) { seat -> belt.placeInQueue(side, place.toFloat(), lane, seat, tmp) }
         return true
     }
 
-    /** Kéo xe đang có ít khách cùng màu trong vòng nhất. */
+    /** Kéo xe đang có ít khách cùng màu trên băng nhất. */
     private fun tow() {
-        val bus = busesWithSeats().minByOrNull { bus -> ring.count { it?.color == bus.color } } ?: return
-        towTruck.start(bus, towTruck.pathToDock(bus, dockEntryX(bus.dock), bus.dock))
+        val bus = towableBuses().minByOrNull { bus -> ring.count { it?.color == bus.color } } ?: return
+        towTruck.start(bus, towTruck.pathToDock(bus, dockEntryX(bus.dock), dockX(bus.dock)))
         events += GameEvent.Towed(bus)
     }
 
@@ -530,7 +563,7 @@ class GameEngine(private val level: Level) {
         if (bus.state == BusState.RETURNING) {
             if (!towTruck.isBackedOut) return
             bus.state = BusState.ARRIVING
-            bus.path = towTruck.pathToDock(bus, dockEntryX(bus.dock), bus.dock)
+            bus.path = towTruck.pathToDock(bus, dockEntryX(bus.dock), dockX(bus.dock))
             bus.travelled = 0f
             bus.speed = 0f
             towTruck.release()
@@ -595,16 +628,18 @@ class GameEngine(private val level: Level) {
 
     /**
      * Không xe nào ra bến được nữa (bến không đủ ô trống, hoặc mọi xe trong bãi đều bị chắn hay đóng băng),
-     * vòng tròn không nhận thêm khách và không ai trong vòng cùng màu với xe đang đậu.
+     * băng chuyền không nhận thêm khách và không ai trên băng cùng màu với xe đang đậu.
      */
     fun isStuck(): Boolean {
         if (walkers.isNotEmpty() || unlocked.none { it }) return false
         if (docks.any { it != null && it.state != BusState.DOCKED }) return false
-        if (ring.any { it == null } && queues.any { it.isNotEmpty() }) return false
-        if (ring.any { row -> row != null && docks.any { it != null && it.color == row.color && it.freeSeats > 0 } }) return false
-        val freeDocks = docks.indices.count(::isDockFree)
-        return buses.none { canLeaveLot(it) && freeDocks >= if (partnerOf(it) == null) 1 else 2 }
+        if (ring.indices.any { ring[it] == null && canRefill(slotLane(it)) }) return false
+        if (ring.any { pair -> pair != null && docks.any { it != null && it.color == pair.color && it.freeSeats > 0 } }) return false
+        return buses.none { canLeaveLot(it) && hasRoomFor(it) }
     }
+
+    /** Còn khách chờ để lấp chỗ trống ở làn [lane] của băng. */
+    private fun canRefill(lane: Int) = queue(0, lane).isNotEmpty() || queue(1, lane).isNotEmpty()
 
     private fun canLeaveLot(bus: Bus) = when (bus.state) {
         BusState.PARKED -> iceLeft(bus) == 0 && !isBlocked(bus)
@@ -613,10 +648,10 @@ class GameEngine(private val level: Level) {
     }
 
     companion object {
-        const val SLOT_DEG = 360f / Layout.RING_SLOTS
-
         private const val MAX_STEP = 1f / 60f
-        private const val RING_SPEED = 48f
+
+        /** Số hàng đi qua cửa mỗi giây. */
+        private const val RING_SPEED = 3.73f
         private const val ENTER_TIME = 0.3f
         private const val QUEUE_SPEED = 6f
         private const val DRIVE_SPEED = 42f
@@ -628,7 +663,7 @@ class GameEngine(private val level: Level) {
         private const val STUCK_DELAY = 1.5f
         private const val STUCK_WARNING = 0.5f
         private const val CHAIN_SHAKE = 0.6f
-        private const val CLEAR_ROW_DELAY = 0.04f
+        private const val CLEAR_PAIR_DELAY = 0.02f
         private const val MAX_LOT_TRAVEL = 60f
         private const val HIT_STEP = 0.1f
         private const val REVERSE_ROOM = 9f

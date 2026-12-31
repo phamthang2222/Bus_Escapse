@@ -1,7 +1,6 @@
 package com.phamthang.base.game
 
 import com.phamthang.base.domain.game.BusColor
-import com.phamthang.base.domain.game.BusSize
 import com.phamthang.base.domain.game.Level
 import org.junit.Assume.assumeNotNull
 import org.junit.Test
@@ -11,9 +10,9 @@ import kotlin.math.abs
 
 /**
  * Công cụ sinh lại assets/game/levels.json, không chạy cùng unit test thường.
- * LEVELS_PER_DIFFICULTY là số màn của mỗi độ khó, ví dụ 30 thì ra 300 màn:
+ * LEVELS_PER_DIFFICULTY là số màn của mỗi độ khó, ví dụ 1 thì ra 10 màn:
  *
- * `LEVELS_PER_DIFFICULTY=30 ./gradlew testDebugUnitTest --tests "*GenerateLevels*"`
+ * `LEVELS_PER_DIFFICULTY=1 ./gradlew testDebugUnitTest --tests "*GenerateLevels*"`
  */
 class GenerateLevels {
 
@@ -64,12 +63,11 @@ class GenerateLevels {
 
     private fun toJson(level: Level): String {
         val buses = level.buses.joinToString(", ") { bus ->
-            val size = if (bus.size == BusSize.BIG) 'B' else 'S'
             val extras = listOfNotNull(
                 "?".takeIf { bus.isHidden }, "*${bus.frozenFor}".takeIf { bus.frozenFor > 0 }, "key".takeIf { bus.hasKey },
                 "spin".takeIf { bus.isSpinner }, "=${bus.link}".takeIf { bus.link != 0 }
             )
-            (listOf("${bus.color.name[0]}$size", number(bus.angle), number(bus.x), number(bus.z)) + extras)
+            (listOf("${bus.color.name[0]}${bus.size.name[0]}", number(bus.angle), number(bus.x), number(bus.z)) + extras)
                 .joinToString(" ", "\"", "\"")
         }
         val fences = level.fences.joinToString(", ") {
@@ -77,19 +75,19 @@ class GenerateLevels {
         }
         return """
             {
-              "difficulty": ${level.difficulty}, "docks": ${level.openDocks}, "lives": ${level.lives},
+              "difficulty": ${level.difficulty}, "docks": ${level.openDocks}, "lives": ${level.lives}, "belt": "${level.beltShape} ${level.beltRows}",
               "buses": [$buses],
               "fences": [$fences],
-              "ring": "${rows(level.ring)}",
-              "left": "${rows(level.leftQueue)}",
-              "right": "${rows(level.rightQueue)}"
+              "ring": "${pairs(level.ring)}",
+              "left": "${pairs(level.leftQueue)}",
+              "right": "${pairs(level.rightQueue)}"
             }
         """.trimIndent()
     }
 
     private fun number(value: Float) = if (value % 1f == 0f) "${value.toInt()}" else "%.2f".format(java.util.Locale.US, value)
 
-    private fun rows(colors: List<BusColor>): String {
+    private fun pairs(colors: List<BusColor>): String {
         val groups = ArrayList<Pair<BusColor, Int>>()
         for (color in colors) {
             val last = groups.lastOrNull()
@@ -100,7 +98,7 @@ class GenerateLevels {
 
     private companion object {
         const val CLOSE_ENOUGH = 0.04f
-        const val MAX_SEEDS = 240
+        const val MAX_SEEDS = 4000
         const val SEEDS_PER_STYLE = 80
         const val GAMES = 40
         const val FAIR_GAMES = 20

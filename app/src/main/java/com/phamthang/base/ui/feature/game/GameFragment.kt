@@ -9,6 +9,7 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.badlogic.gdx.backends.android.AndroidFragmentApplication
 import com.phamthang.base.extention.collectLifecycleFlow
 import com.phamthang.base.extention.vibrate
+import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.GameScene
 import com.phamthang.base.ui.feature.game.scene.GameSound
@@ -77,7 +78,7 @@ class GameFragment : AndroidFragmentApplication() {
             }
         }
         collectLifecycleFlow(skinViewModel.uiState) { state ->
-            if (state is SkinUiState.Success) scene.skin = state.selected
+            if (BusSkin.IS_CHANGEABLE && state is SkinUiState.Success) scene.skin = state.selected
         }
         collectLifecycleFlow(scene.progress.filterNotNull()) { viewModel.onProgress(it) }
         collectLifecycleFlow(scene.crashes) { context?.vibrate() }

@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.PerspectiveCamera
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
+import com.phamthang.base.domain.game.Belt
+import com.phamthang.base.domain.game.BeltShape
 import com.phamthang.base.domain.game.Bus
 import com.phamthang.base.domain.game.BusColor
 import com.phamthang.base.domain.game.BusSize
@@ -85,6 +87,7 @@ class GameScene(
     private lateinit var ground: Batch
     private lateinit var openDocks: Batch
     private lateinit var lockedDocks: Batch
+    private lateinit var truckDock: Batch
     private lateinit var waitingSlot: Batch
     private lateinit var towTruck: Batch
     private lateinit var flatLinks: Batch
@@ -107,6 +110,7 @@ class GameScene(
     private var pixelsPerUnit = 1f
     private var rightEdge = 0f
     private var time = 0f
+    private var lastPuff = 0
     private var cameraShake = 0f
 
     private val a = Vec()
@@ -119,9 +123,10 @@ class GameScene(
     override fun create() {
         camera = PerspectiveCamera(FIELD_OF_VIEW, 1f, 1f)
         shader = ToonShader()
-        ground = Batch(Models.ground(), 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
+        ground = buildGround(Belt(BeltShape.CIRCLE, EMPTY_BELT_ROWS), hasTruck = false)
         openDocks = Batch(Models.openDock(), Layout.DOCK_COUNT)
         lockedDocks = Batch(Models.lockedDock(), Layout.DOCK_COUNT)
+        truckDock = Batch(ClassicModels.truckDock(), 1)
         waitingSlot = Batch(Models.waitingSlot(), 1)
         towTruck = Batch(Models.towTruck(), 1)
         flatLinks = Batch(Models.chainLink(isFlat = true), 16)
@@ -130,7 +135,7 @@ class GameScene(
         people = Batch(Models.person(), Batch.MAX_COPIES)
         busBatches = buildBuses(skin)
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
-        iceBatches = BusSize.entries.associateWith { Batch(Models.ice(it.length), 8) }
+        iceBatches = BusSize.entries.associateWith { Batch(Models.ice(it.length, it.width), 8) }
         keyFences = Batch(Models.fence("F2473C", "FFFFFF"), 8)
         countdownFences = Batch(Models.fence("FFC414", "33364A"), 8)
         labels = SceneLabels()
@@ -145,8 +150,14 @@ class GameScene(
 
     private fun buildBuses(skin: BusSkin): Map<BusSize, Batch> {
         loadedSkin = skin
-        return BusSize.entries.associateWith { Batch(busModel(skin, it.length), 8) }
+        return BusSize.entries.associateWith { size ->
+            // Mô hình Truck nhiều đỉnh, ghép nhiều bản sao một lượt sẽ vượt giới hạn của mesh
+            Batch(busModel(skin, size), if (size == BusSize.TRUCK) TRUCK_COPIES else 8)
+        }
     }
+
+    private fun buildGround(belt: Belt, hasTruck: Boolean) =
+        Batch(Models.ground(belt, hasTruck), 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
 
     /** Lùi camera vừa đủ để thấy trọn đường chờ, bến và bãi xe ở mọi tỉ lệ màn hình. */
     override fun resize(width: Int, height: Int) {
@@ -216,26 +227,30 @@ class GameScene(
             return
         }
         val roadX = groundX(0f)
-        if (groundZ(0f) in Layout.DOCK_Z - 4f..Layout.DOCK_Z + 4f) {
-            val towed = engine.towTruck.bus
-            if (towed != null && roadX > engine.towTruck.noseX - WAITING_TAP_MARGIN) {
-                engine.tapBus(towed)
-                return
-            }
-            for (i in 0 until Layout.DOCK_COUNT) {
-                if (roadX in Layout.dockX(i) - Layout.DOCK_GAP / 2..Layout.dockX(i) + Layout.DOCK_GAP / 2) clickSlot(engine, i)
-            }
+        val roadZ = groundZ(0f)
+        val towed = engine.towTruck.bus
+        if (towed != null && abs(roadZ - Layout.DOCK_Z) <= DOCK_TAP_HALF_LENGTH && roadX > engine.towTruck.noseX - WAITING_TAP_MARGIN) {
+            engine.tapBus(towed)
+            return
         }
+        if (engine.status != GameStatus.Playing) return
+        (0 until engine.dockCount).firstOrNull { isDockAt(engine, it, roadX, roadZ) }?.let(slots::click)
     }
 
-    private fun clickSlot(engine: GameEngine, index: Int) {
-        if (engine.status == GameStatus.Playing) slots.click(index)
+    private fun isDockAt(engine: GameEngine, dock: Int, x: Float, z: Float): Boolean {
+        val isTruckDock = engine.isTruckDock(dock)
+        val halfWidth = if (isTruckDock) Layout.TRUCK_DOCK_WIDTH / 2 else Layout.DOCK_GAP / 2
+        val halfLength = if (isTruckDock) Layout.TRUCK_DOCK_LENGTH / 2 else DOCK_TAP_HALF_LENGTH
+        return abs(x - engine.dockX(dock)) <= halfWidth && abs(z - engine.dockZ(dock)) <= halfLength
     }
 
     override fun render() {
         request?.let {
             request = null
-            engine = GameEngine(it.level).also(slots::onLevelLoaded)
+            val loaded = GameEngine(it.level).also(slots::onLevelLoaded)
+            engine = loaded
+            ground.dispose()
+            ground = buildGround(loaded.belt, it.level.hasTruck)
             skills.onLevelLoaded()
             attempt = it.attempt
             effects.clear()
@@ -258,7 +273,7 @@ class GameScene(
             engine.stuckDelay = (if (hasSkillLeft) STUCK_DELAY_WITH_SKILL else STUCK_DELAY) * if (fast) 2f else 1f
             val before = engine.status
             if (!slots.isPaused) engine.update(dt)
-            engine.drainEvents(::onEvent)
+            engine.drainEvents { onEvent(engine, it) }
             if (before == GameStatus.Playing) playResult(engine.status)
             _progress.value = SceneProgress(
                 attempt, engine.crashes, engine.passengersLeft, engine.status, engine.isAlmostLost
@@ -277,7 +292,7 @@ class GameScene(
         }
     }
 
-    private fun onEvent(event: GameEvent) {
+    private fun onEvent(engine: GameEngine, event: GameEvent) {
         slots.onGameEvent(event)
         skills.onGameEvent(event)
         event.toSound(loadedSkin)?.let(sounds::tryEmit)
@@ -297,8 +312,8 @@ class GameScene(
                 _crashes.tryEmit(Unit)
             }
             is GameEvent.BusFilled -> effects.confetti(event.bus.x, event.bus.z, 26)
-            is GameEvent.DockUnlocked -> effects.confetti(Layout.dockX(event.index), Layout.DOCK_Z, 12)
-            is GameEvent.DockLocked -> effects.smoke(Layout.dockX(event.index), Layout.DOCK_Z, 8)
+            is GameEvent.DockUnlocked -> effects.confetti(engine.dockX(event.index), engine.dockZ(event.index), 12)
+            is GameEvent.DockLocked -> effects.smoke(engine.dockX(event.index), engine.dockZ(event.index), 8)
             is GameEvent.FenceOpened -> {
                 effects.smoke(event.fence.x, event.fence.z, 10)
                 effects.confetti(event.fence.x, event.fence.z, 14)
@@ -324,6 +339,7 @@ class GameScene(
         collectTowing(engine)
         shader.drawGround(openDocks)
         shader.drawGround(lockedDocks)
+        shader.drawGround(truckDock)
         shader.drawGround(waitingSlot)
 
         collectPeople(engine)
@@ -352,8 +368,8 @@ class GameScene(
         shader.drawSolid(particles)
 
         badges.begin()
-        for (i in 0 until Layout.DOCK_COUNT) {
-            if (!engine.isDockUnlocked(i) && slots.isShowIconAds(i)) badges.draw(camera, i, pixelsPerUnit)
+        for (i in 0 until engine.dockCount) {
+            if (!engine.isDockUnlocked(i) && slots.isShowIconAds(i)) badges.draw(camera, engine.dockX(i), pixelsPerUnit)
         }
         badges.end()
 
@@ -363,7 +379,8 @@ class GameScene(
                 labels.drawSeats(camera, bus, rightEdge - WAITING_LABEL_INSET, Layout.DOCK_Z - WAITING_LABEL_OFFSET, pixelsPerUnit)
             }
             if (bus.state == BusState.DOCKED) {
-                labels.drawSeats(camera, bus, Layout.dockX(bus.dock) + 1.5f, Layout.DOCK_Z + LABEL_OFFSET, pixelsPerUnit)
+                val offset = if (bus.size == BusSize.TRUCK) TRUCK_LABEL_OFFSET else LABEL_OFFSET
+                labels.drawSeats(camera, bus, engine.dockX(bus.dock) + 1.5f, engine.dockZ(bus.dock) + offset, pixelsPerUnit)
             }
         }
         drawMarks(engine)
@@ -374,15 +391,16 @@ class GameScene(
     private fun drawMarks(engine: GameEngine) {
         for (bus in engine.buses) {
             if (bus.state != BusState.PARKED && bus.state != BusState.CRASHING) continue
-            val back = bus.size.length / 2 - MARK_FROM_TAIL
+            val back = bus.size.length / 2 - if (bus.size == BusSize.MINI) MINI_MARK_FROM_TAIL else MARK_FROM_TAIL
             val x = bus.x - sin(bus.angle * Layout.DEG) * back
             val z = bus.z + cos(bus.angle * Layout.DEG) * back
+            val roof = ClassicModels.roofHeight(bus.size)
             val ice = engine.iceLeft(bus)
             when {
-                ice > 0 -> labels.drawCountdown(camera, x, ROOF_HEIGHT, z, pixelsPerUnit, ice, isIce = true)
-                bus.spec.isSpinner -> labels.drawSpin(camera, x, ROOF_HEIGHT + bus.lift, z, pixelsPerUnit)
-                bus.spec.hasKey -> labels.drawKey(camera, x, ROOF_HEIGHT, z, pixelsPerUnit)
-                engine.isColorHidden(bus) -> labels.drawQuestion(camera, x, ROOF_HEIGHT, z, pixelsPerUnit)
+                ice > 0 -> labels.drawCountdown(camera, x, roof, z, pixelsPerUnit, ice, isIce = true)
+                bus.spec.isSpinner -> labels.drawSpin(camera, x, roof + bus.lift, z, pixelsPerUnit)
+                bus.spec.hasKey -> labels.drawKey(camera, x, roof, z, pixelsPerUnit)
+                engine.isColorHidden(bus) -> labels.drawQuestion(camera, x, roof, z, pixelsPerUnit)
             }
         }
         for (fence in engine.fences) {
@@ -437,9 +455,10 @@ class GameScene(
     private fun collectDocks(engine: GameEngine) {
         openDocks.clear()
         lockedDocks.clear()
-        for (i in 0 until Layout.DOCK_COUNT) {
-            val batch = if (engine.isDockUnlocked(i)) openDocks else lockedDocks
-            batch.add(Layout.dockX(i), 0f, Layout.DOCK_Z, Layout.DOCK_ANGLE * Layout.DEG, 1f, 1f, 1f)
+        truckDock.clear()
+        for (i in 0 until engine.dockCount) {
+            val batch = if (engine.isTruckDock(i)) truckDock else if (engine.isDockUnlocked(i)) openDocks else lockedDocks
+            batch.add(engine.dockX(i), 0f, engine.dockZ(i), Layout.DOCK_ANGLE * Layout.DEG, 1f, 1f, 1f)
         }
     }
 
@@ -457,16 +476,23 @@ class GameScene(
     private fun collectBuses(engine: GameEngine) {
         busBatches.values.forEach(Batch::clear)
         iceBatches.values.forEach(Batch::clear)
+        val puff = (time * PUFFS_PER_SECOND).toInt()
+        val isPuffing = puff != lastPuff
+        lastPuff = puff
         for (bus in engine.buses) {
             if (bus.state == BusState.GONE) continue
-            val roll = sin(bus.shake * 26f) * bus.shake * 0.14f
+            // Truck đi được ngay thì nổ máy chờ: rung, phồng nhẹ theo nhịp và nhả khói để mời bấm
+            val isInviting = bus.size == BusSize.TRUCK && bus.state == BusState.PARKED && !engine.isBlocked(bus)
+            if (isInviting && isPuffing) puffExhaust(bus)
+            val roll = sin(bus.shake * 26f) * bus.shake * 0.14f + if (isInviting) sin(time * 38f) * 0.006f else 0f
             val isHidden = engine.isColorHidden(bus)
             busBatches[bus.size]?.add(
                 bus.x, bus.lift, bus.z, bus.angle * Layout.DEG,
                 if (isHidden) HIDDEN_R else bus.color.r,
                 if (isHidden) HIDDEN_G else bus.color.g,
                 if (isHidden) HIDDEN_B else bus.color.b,
-                roll = roll, squash = 1f - bus.bounce * 0.05f
+                roll = roll, squash = 1f - bus.bounce * 0.05f,
+                scale = if (isInviting) 1.02f + 0.03f * sin(time * 4.5f) else 1f
             )
             if (engine.iceLeft(bus) > 0) {
                 iceBatches[bus.size]?.add(bus.x, 0f, bus.z, bus.angle * Layout.DEG, 1f, 1f, 1f, roll = roll)
@@ -474,21 +500,36 @@ class GameScene(
         }
     }
 
+    /** Khói bay sang hai bên và về phía đuôi từ hai ống xả của Truck. */
+    private fun puffExhaust(bus: Bus) {
+        val c = cos(bus.angle * Layout.DEG)
+        val s = sin(bus.angle * Layout.DEG)
+        for (side in intArrayOf(-1, 1)) {
+            val across = side * ClassicModels.EXHAUST_X
+            effects.exhaust(
+                bus.x + across * c + ClassicModels.EXHAUST_FORWARD * s, ClassicModels.EXHAUST_HEIGHT,
+                bus.z + across * s - ClassicModels.EXHAUST_FORWARD * c,
+                side * 2.4f * c - 1.6f * s, side * 2.4f * s + 1.6f * c
+            )
+        }
+    }
+
     private fun collectPeople(engine: GameEngine) {
         people.clear()
         for (slot in engine.ring.indices) {
-            val row = engine.ring[slot] ?: continue
-            val angle = engine.slotAngle(slot)
-            for (seat in 0 until Layout.ROW_SIZE) {
-                Layout.ringPoint(angle, seat, a)
-                if (row.entered < 1f) {
-                    Layout.queuePoint(row.side, 0f, seat, b)
-                    a.set(b.x + (a.x - b.x) * row.entered, b.z + (a.z - b.z) * row.entered)
+            val pair = engine.ring[slot] ?: continue
+            val lane = engine.slotLane(slot)
+            for (seat in 0 until Layout.PAIR_SIZE) {
+                val yaw = engine.belt.place(engine.slotRow(slot), lane, seat, a)
+                val side = pair.side
+                if (side != null && pair.entered < 1f) {
+                    engine.belt.placeInQueue(side, 0f, lane, seat, b)
+                    a.set(b.x + (a.x - b.x) * pair.entered, b.z + (a.z - b.z) * pair.entered)
                 }
-                addPerson(a.x, 0f, a.z, (180f - angle) * Layout.DEG, row.color, 0.55f)
+                addPerson(a.x, 0f, a.z, yaw, pair.color, 0.55f)
             }
         }
-        for (side in 0..1) collectQueue(engine, side)
+        for (side in 0..1) for (lane in 0 until Layout.PAIRS_PER_ROW) collectQueue(engine, side, lane)
         for (walker in engine.walkers) {
             val t = walker.progress
             val toX = walker.bus.x + sin(walker.bus.angle * Layout.DEG) * 1.5f
@@ -502,26 +543,19 @@ class GameScene(
         }
     }
 
-    private fun collectQueue(engine: GameEngine, side: Int) {
-        val queue = engine.queue(side)
-        val direction = if (side == 0) -1 else 1
-        val lag = engine.queueLag(side)
-        for (i in 0 until minOf(queue.size, VISIBLE_QUEUE_ROWS)) {
-            Layout.queuePoint(direction, i + lag, 0, a)
-            Layout.queuePoint(direction, i + lag, Layout.ROW_SIZE - 1, b)
-            // Mặt hướng về phía vòng tròn, vuông góc với hàng ngang
-            val yaw = atan2(-direction * (b.z - a.z), -(direction * (b.x - a.x)))
-            for (seat in 0 until Layout.ROW_SIZE) {
-                Layout.queuePoint(direction, i + lag, seat, a)
-                addPerson(a.x, 0f, a.z, yaw, queue[i], if (lag > 0f) 0.55f else 0f)
-            }
+    private fun collectQueue(engine: GameEngine, side: Int, lane: Int) {
+        val queue = engine.queue(side, lane)
+        val lag = engine.queueLag(side, lane)
+        for (i in 0 until minOf(queue.size, VISIBLE_QUEUE_ROWS)) for (seat in 0 until Layout.PAIR_SIZE) {
+            val yaw = engine.belt.placeInQueue(side, i + lag, lane, seat, a)
+            addPerson(a.x, 0f, a.z, yaw, queue[i], if (lag > 0f) 0.55f else 0f)
         }
     }
 
     private fun addPerson(x: Float, y: Float, z: Float, yaw: Float, color: BusColor, swing: Float, scale: Float = 1f) {
         val phase = time * 13f + x * 1.7f + z * 2.3f
         val hop = if (swing > 0f) abs(sin(phase)) * 0.1f else 0f
-        people.add(x, y + hop, z, yaw, color.r, color.g, color.b, scale, phase = phase, swing = swing)
+        people.add(x, y + hop, z, yaw, color.r, color.g, color.b, scale * PERSON_SCALE, phase = phase, swing = swing)
     }
 
     override fun dispose() {
@@ -529,7 +563,7 @@ class GameScene(
         labels.dispose()
         badges.dispose()
         listOf(
-            ground, openDocks, lockedDocks, waitingSlot, towTruck, people, particles, keyFences, countdownFences,
+            ground, openDocks, lockedDocks, truckDock, waitingSlot, towTruck, people, particles, keyFences, countdownFences,
             flatLinks, uprightLinks, chainHooks
         ).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
@@ -542,10 +576,12 @@ class GameScene(
         const val CENTER_Z = -4f
         const val BUS_TAP_HEIGHT = 2f
         const val BUS_TAP_MARGIN = 0.5f
+        const val DOCK_TAP_HALF_LENGTH = 4f
         const val LABEL_OFFSET = 5.4f
-        const val ROOF_HEIGHT = 3.3f
+        const val TRUCK_LABEL_OFFSET = 8.2f
         const val FENCE_HEIGHT = 1.9f
         const val MARK_FROM_TAIL = 1.05f
+        const val MINI_MARK_FROM_TAIL = 0.55f
         const val HOOK_FROM_TAIL = 0.75f
         const val CHAIN_HEIGHT = 3.4f
         const val CHAIN_ABOVE_HOOK = 0.22f
@@ -565,8 +601,15 @@ class GameScene(
         const val HIDDEN_G = 0.64f
         const val HIDDEN_B = 0.72f
 
+        const val TRUCK_COPIES = 2
+        const val PUFFS_PER_SECOND = 6f
+        const val PERSON_SCALE = 1.17f
+
+        /** Băng chuyền trống vẽ tạm trước khi vào màn. */
+        const val EMPTY_BELT_ROWS = 18
+
         /** Phần đường chờ nhìn thấy trên màn hình; khách phía sau không cần vẽ. */
-        const val VISIBLE_QUEUE_ROWS = 22
-        val BOARD_CORNERS = listOf(-16.6f to 34f, 16.6f to 34f, 0f to 36f, 0f to -41f)
+        const val VISIBLE_QUEUE_ROWS = 18
+        val BOARD_CORNERS = listOf(-16.6f to 34f, 16.6f to 34f, 0f to 36f, 0f to -43.8f)
     }
 }

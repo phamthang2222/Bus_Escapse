@@ -40,8 +40,8 @@ class TowTruck {
     private fun parkedX(bus: Bus) = noseX + bus.size.length / 2
 
     /** Đường xe chạy từ ngoài mép phải vào bến; khi kéo thì đi ngược lại. */
-    internal fun pathToDock(bus: Bus, entryX: Float, dock: Int) = Path(
-        listOf(Vec(hiddenX(bus), Layout.LANE_Z), Vec(entryX, Layout.LANE_Z), Vec(Layout.dockX(dock), Layout.DOCK_Z))
+    internal fun pathToDock(bus: Bus, entryX: Float, dockX: Float) = Path(
+        listOf(Vec(hiddenX(bus), Layout.LANE_Z), Vec(entryX, Layout.LANE_Z), Vec(dockX, Layout.DOCK_Z))
     )
 
     internal fun start(bus: Bus, path: Path) {

@@ -1,6 +1,7 @@
 package com.phamthang.base.game
 
 import com.phamthang.base.domain.game.BusColor
+import com.phamthang.base.domain.game.BusSize
 import com.phamthang.base.domain.game.GameEngine
 import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.Level
@@ -18,7 +19,7 @@ class LevelsTest {
     fun `so ghe bang so khach cua tung mau`() = forEachLevel { name, level ->
         for (color in BusColor.entries) {
             val seats = level.buses.filter { it.color == color }.sumOf { it.size.seats }
-            val passengers = level.passengerRows.count { it == color } * Layout.ROW_SIZE
+            val passengers = level.passengerPairs.count { it == color } * Layout.PAIR_SIZE
             assertEquals("$name, màu $color", seats, passengers)
         }
     }
@@ -36,6 +37,9 @@ class LevelsTest {
     fun `moi man dung thong so cua do kho`() = forEachLevel { name, level ->
         val difficulty = Difficulty.all[level.difficulty - 1]
         assertTrue(name, level.buses.size in difficulty.buses)
+        assertEquals(name, difficulty.trucks, level.buses.count { it.size == BusSize.TRUCK })
+        assertEquals(name, difficulty.shape, level.beltShape)
+        assertEquals(name, difficulty.belt, level.beltRows)
         assertEquals(name, difficulty.docks, level.openDocks)
         assertEquals(name, difficulty.lives, level.lives)
         assertTrue(name, level.fences.count { it.openAfter == 0 } in difficulty.keyFences)
@@ -57,15 +61,15 @@ class LevelsTest {
     }
 
     @Test
-    fun `do kho tang dan`() {
-        assertEquals(TestLevels.all.map { it.difficulty }.sorted(), TestLevels.all.map { it.difficulty })
-        assertEquals((1..10).toList(), TestLevels.all.map { it.difficulty }.distinct())
+    fun `Truck khong mang chuong ngai nao`() = forEachLevel { name, level ->
+        for (bus in level.buses.filter { it.size == BusSize.TRUCK }) {
+            assertFalse(name, bus.isHidden || bus.hasKey || bus.frozenFor > 0 || bus.isSpinner || bus.link != 0)
+        }
     }
 
     @Test
-    fun `moi do kho co 30 man va khong man nao trung nhau`() {
-        assertEquals(List(10) { 30 }, TestLevels.all.groupBy { it.difficulty }.values.map { it.size })
-        assertEquals(TestLevels.all.size, TestLevels.all.distinctBy { level -> level.buses.map { listOf(it.x, it.z, it.angle) }.toSet() }.size)
+    fun `moi do kho co mot man va do kho tang dan`() {
+        assertEquals((1..10).toList(), TestLevels.all.map { it.difficulty })
     }
 
     @Test

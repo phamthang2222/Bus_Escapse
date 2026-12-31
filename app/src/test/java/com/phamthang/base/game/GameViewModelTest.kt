@@ -5,7 +5,6 @@ import com.phamthang.base.repository.GameRepository
 import com.phamthang.base.ui.feature.game.GameUiState
 import com.phamthang.base.ui.feature.game.GameViewModel
 import com.phamthang.base.domain.game.GameStatus
-import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.LoseReason
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.SceneProgress
@@ -58,7 +57,7 @@ class GameViewModelTest {
             val state = awaitItem() as GameUiState.Success
             assertEquals(2, state.levelNumber)
             assertEquals(3, state.livesLeft)
-            assertEquals(TestLevels.all[1].passengerRows.size * Layout.ROW_SIZE, state.passengersLeft)
+            assertEquals(TestLevels.all[1].passengerCount, state.passengersLeft)
             assertTrue(state.hasNextLevel)
         }
     }

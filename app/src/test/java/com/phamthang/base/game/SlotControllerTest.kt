@@ -69,6 +69,30 @@ class SlotControllerTest {
     }
 
     @Test
+    fun `man co Truck thi co 5 o thuong va mot o lon luon mo`() = runTest {
+        val truckLevel = GameEngine(TestLevels.all.first { it.hasTruck })
+        assertEquals(7, slots.slotCount)
+        slots.onLevelLoaded(truckLevel)
+        assertEquals(6, slots.slotCount)
+        assertEquals(listOf(5), (0 until slots.slotCount).filter(slots::isTruckSlot))
+        assertTrue(slots.getSlot(5).isUnlocked)
+
+        slots.events.test {
+            assertEquals(SlotEvent.LevelStarted, awaitItem())
+            slots.lockSlot(5)
+            slots.unlockSlot(6)
+            slots.runCommands(truckLevel)
+            truckLevel.drainEvents(slots::onGameEvent)
+            expectNoEvents()
+        }
+        assertTrue(slots.getSlot(5).isUnlocked)
+
+        slots.onLevelLoaded(engine)
+        assertEquals(7, slots.slotCount)
+        assertTrue((0 until 7).none(slots::isTruckSlot))
+    }
+
+    @Test
     fun `listener nhan dung su kien`() {
         val calls = ArrayList<String>()
         slots.listener = object : SlotListener {

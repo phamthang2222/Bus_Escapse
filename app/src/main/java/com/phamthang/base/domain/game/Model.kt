@@ -10,9 +10,14 @@ enum class BusColor(val r: Float, val g: Float, val b: Float) {
     VIOLET(0.50f, 0.30f, 0.90f)
 }
 
-enum class BusSize(val length: Float, val seats: Int) {
-    SMALL(5.4f, 24),
-    BIG(8.0f, 40)
+/** Bốn loại xe. Chữ cái đầu của tên được dùng trong levels.json nên không được trùng nhau. */
+enum class BusSize(val length: Float, val seats: Int, val width: Float = Layout.BUS_WIDTH) {
+    MINI(4.4f, 4),
+    SMALL(5.8f, 6),
+    BIG(8.0f, 10),
+
+    /** Chỉ đỗ được ở ô lớn. */
+    TRUCK(12.6f, 30, 6.4f)
 }
 
 /**
@@ -45,9 +50,11 @@ data class Fence(val angle: Float, val x: Float, val z: Float, val openAfter: In
 }
 
 /**
- * Một màn chơi. Khách đi theo hàng [Layout.ROW_SIZE] người cùng màu, mỗi phần tử là một hàng:
- * [ring] đứng sẵn trong vòng tròn, [leftQueue] và [rightQueue] chờ ở hai đường bên ngoài.
- * [openDocks] là số bến mở sẵn, [lives] là số tim, [difficulty] từ 1 tới 10.
+ * Một màn chơi. Khách đi theo cặp [Layout.PAIR_SIZE] người cùng màu, mỗi phần tử là một cặp:
+ * [ring] đứng sẵn trên băng chuyền, [leftQueue] và [rightQueue] chờ ở hai đường bên ngoài.
+ * Trong mỗi danh sách, cặp chẵn đứng làn trong và cặp lẻ đứng làn ngoài.
+ * [openDocks] là số bến thường mở sẵn, [lives] là số tim, [difficulty] từ 1 tới 10.
+ * Băng chuyền có hình [beltShape] và chứa nhiều nhất [beltRows] hàng, mỗi hàng 4 người.
  */
 data class Level(
     val buses: List<BusSpec>,
@@ -57,9 +64,15 @@ data class Level(
     val fences: List<Fence> = emptyList(),
     val openDocks: Int = Layout.DOCKS_OPEN_AT_START,
     val lives: Int = 3,
-    val difficulty: Int = 1
+    val difficulty: Int = 1,
+    val beltShape: BeltShape = BeltShape.CIRCLE,
+    val beltRows: Int = 18
 ) {
-    val passengerRows: List<BusColor> get() = ring + leftQueue + rightQueue
+    val passengerPairs: List<BusColor> get() = ring + leftQueue + rightQueue
+    val passengerCount: Int get() = passengerPairs.size * Layout.PAIR_SIZE
+
+    /** Có Truck thì bến gồm 5 ô thường và 1 ô lớn, không thì 7 ô thường. */
+    val hasTruck: Boolean = buses.any { it.size == BusSize.TRUCK }
 }
 
 enum class LoseReason { TOO_MANY_CRASHES, DOCKS_STUCK }

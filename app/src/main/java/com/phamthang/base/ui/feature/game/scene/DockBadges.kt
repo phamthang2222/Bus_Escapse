@@ -24,8 +24,8 @@ internal class DockBadges : Disposable {
     fun end() = sprites.end()
 
     /** [unit] là số điểm ảnh ứng với một đơn vị độ dài trên sân. */
-    fun draw(camera: Camera, dock: Int, unit: Float) {
-        camera.project(point.set(Layout.dockX(dock) + OFFSET_X, 0f, Layout.DOCK_Z + OFFSET_Z))
+    fun draw(camera: Camera, dockX: Float, unit: Float) {
+        camera.project(point.set(dockX + OFFSET_X, 0f, Layout.DOCK_Z + OFFSET_Z))
         val size = unit * SIZE
         sprites.draw(texture, point.x - size / 2, point.y - size / 2, size, size)
     }
