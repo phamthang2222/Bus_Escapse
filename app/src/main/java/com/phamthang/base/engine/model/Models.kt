@@ -1,8 +1,6 @@
 package com.phamthang.base.engine.model
 
-import com.phamthang.base.domain.game.belt.Belt
 import com.phamthang.base.domain.game.geometry.Layout
-import com.phamthang.base.domain.game.geometry.Vec
 import com.phamthang.base.domain.game.geometry.forwardX
 import com.phamthang.base.domain.game.geometry.forwardZ
 import com.phamthang.base.domain.game.skill.TowTruck
@@ -12,17 +10,6 @@ import com.phamthang.base.engine.render.MeshBuilder
 internal object Models {
     private const val GLASS = "2B3350"
     private const val FENCE_STRIPES = 6
-
-    /** Nửa bề ngang lối đi từ băng chuyền xuống đường. */
-    private const val EXIT_HALF_WIDTH = 3.4f
-
-    /** Mép trên của hốc chứa đầu Truck, lõm vào quảng trường. */
-    private const val TRUCK_BAY_TOP = -23.7f
-    private const val BELT_STEP = 6
-    private const val QUEUE_STEP = 0.8f
-
-    /** Phần đường chờ đủ dài để ra khỏi mép trên màn hình. */
-    private const val QUEUE_LENGTH = 40f
 
     /** Nửa chiều dài ô chờ; dài hơn mọi xe nên đuôi ô luôn nằm ngoài màn hình. */
     const val WAITING_SLOT_HALF = 9f
@@ -117,78 +104,6 @@ internal object Models {
     }
 
     fun particle() = MeshBuilder().paint().sphere(0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 4, 7)
-
-    /** Mặt đất vẽ theo hình [belt]; màn có Truck thì có thêm hốc cho đầu xe ở ô lớn. */
-    fun ground(belt: Belt, hasTruck: Boolean, theme: MapTheme) = MeshBuilder().apply {
-        if (theme.backdrop == null) plaza()
-        // Lối đi: viền trắng trước, mặt đường sau
-        for ((color, grow) in listOf(theme.roadRim to 0.62f, theme.roadEdge to 0.4f)) {
-            walkway(color, grow, belt)
-            if (hasTruck) truckBay(color, grow)
-        }
-        walkway(theme.road, 0f, belt)
-        island(theme.roadEdge, belt, -Belt.HALF_WIDTH)
-        island(theme.island, belt, -Belt.HALF_WIDTH - 0.4f)
-        // Đường xe chạy
-        solid(theme.roadEdge).rect(-90f, Layout.ROAD_TOP - 0.4f, 90f, Layout.ROAD_BOTTOM + 0.4f)
-        solid(theme.road).rect(-90f, Layout.ROAD_TOP, 90f, Layout.ROAD_BOTTOM)
-        rect(-EXIT_HALF_WIDTH, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH, Layout.ROAD_TOP + 0.5f)
-        if (hasTruck) truckBay(theme.road, 0f)
-        solid(theme.laneMark)
-        var x = -60f
-        while (x < 60f) { rect(x, Layout.ROAD_BOTTOM - 0.95f, x + 1.4f, Layout.ROAD_BOTTOM - 0.65f); x += 3.2f }
-    }
-
-    /** Quảng trường lát gạch và bãi đỗ. */
-    private fun MeshBuilder.plaza() {
-        // Quảng trường lát gạch
-        solid("DDE5F8").rect(-90f, -120f, 90f, Layout.ROAD_TOP)
-        solid("CFD9F2")
-        var x = -60f
-        while (x <= 60f) { rect(x - 0.06f, -100f, x + 0.06f, Layout.ROAD_TOP); x += 3f }
-        var z = -99f
-        while (z < Layout.ROAD_TOP) { rect(-60f, z - 0.06f, 60f, z + 0.06f); z += 3f }
-        // Bãi đỗ
-        solid("CDD0E8").rect(-90f, Layout.ROAD_BOTTOM, 90f, 90f)
-    }
-
-    private fun MeshBuilder.truckBay(color: String, grow: Float) {
-        solid(color).rect(EXIT_HALF_WIDTH - grow, TRUCK_BAY_TOP - grow, 90f, Layout.ROAD_TOP + 0.5f)
-    }
-
-    /** Khoảng sân ở giữa băng chuyền. */
-    private fun MeshBuilder.island(color: String, belt: Belt, offset: Float) {
-        solid(color)
-        val middle = (belt.edge(0, 0f).z + belt.edge(Belt.SAMPLES / 2, 0f).z) / 2
-        for (i in 0 until Belt.SAMPLES step BELT_STEP) {
-            val a = belt.edge(i, offset)
-            val b = belt.edge(i + BELT_STEP, offset)
-            flat(0f, 0f, middle, a.x, a.z, b.x, b.z)
-        }
-    }
-
-    /** Mặt băng chuyền, hai đường chờ và lối đi xuống đường, nới ra mỗi bên [grow]. */
-    private fun MeshBuilder.walkway(color: String, grow: Float, belt: Belt) {
-        solid(color)
-        val inner = -Belt.HALF_WIDTH - 0.1f
-        val outer = Belt.HALF_WIDTH + grow
-        for (i in 0 until Belt.SAMPLES step BELT_STEP) {
-            val next = i + BELT_STEP
-            quad(belt.edge(i, inner), belt.edge(i, outer), belt.edge(next, outer), belt.edge(next, inner))
-        }
-        rect(-EXIT_HALF_WIDTH - grow, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH + grow, Layout.ROAD_TOP)
-        for (side in 0..1) {
-            // Bắt đầu lùi vào trong băng một chút để hai phần liền nhau
-            var from = -1.4f
-            while (from < QUEUE_LENGTH) {
-                val to = from + QUEUE_STEP
-                quad(belt.queueEdge(side, from, -outer), belt.queueEdge(side, from, outer), belt.queueEdge(side, to, outer), belt.queueEdge(side, to, -outer))
-                from = to
-            }
-        }
-    }
-
-    private fun MeshBuilder.quad(a: Vec, b: Vec, c: Vec, d: Vec) = flat(0f, a.x, a.z, b.x, b.z, c.x, c.z, d.x, d.z)
 
     /** Ô bến, vẽ ở gốc tọa độ, chưa xoay. */
     fun openDock(theme: MapTheme) = MeshBuilder().apply {

@@ -25,6 +25,7 @@ import com.phamthang.base.domain.skin.MapSkin
 import com.phamthang.base.engine.control.SkillController
 import com.phamthang.base.engine.control.SlotController
 import com.phamthang.base.engine.model.ClassicModels
+import com.phamthang.base.engine.model.GroundModel
 import com.phamthang.base.engine.model.Models
 import com.phamthang.base.engine.model.busArt
 import com.phamthang.base.engine.model.busModel
@@ -206,7 +207,7 @@ class GameScene(
 
     private fun buildGround(engine: GameEngine?): Batch {
         val belt = engine?.belt ?: Belt(BeltShape.CIRCLE, EMPTY_BELT_ROWS)
-        val model = Models.ground(belt, engine?.isTruckDock(Layout.TRUCK_DOCK) == true, loadedMap.theme)
+        val model = GroundModel(belt, engine?.isTruckDock(Layout.TRUCK_DOCK) == true, loadedMap.theme).build()
         return Batch(model, 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
     }
 
