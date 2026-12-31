@@ -68,6 +68,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
         volumeControlStream = AudioManager.STREAM_MUSIC
         binding.ivRestart.tapWithSound { viewModel.restart() }
         binding.tvSpeed.tapWithSound { viewModel.toggleSpeed() }
+        binding.ivSkin.visibleOrGone(BusSkin.IS_CHANGEABLE)
         binding.ivSkin.tapWithSound { openSkins() }
         binding.ivSound.tapWithSound { viewModel.toggleSound() }
         if (BuildConfig.DEBUG) binding.llInfo.tap { pickLevel() }
@@ -143,6 +144,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
                 SkillError.GAME_ENDED -> return
                 SkillError.NOTHING_TO_REFRESH -> R.string.game_skill_nothing_to_refresh
                 SkillError.NO_DOCKED_BUS -> R.string.game_skill_no_docked_bus
+                SkillError.ONLY_TRUCK_DOCKED -> R.string.game_skill_only_truck_docked
                 SkillError.WAITING_SLOT_BUSY -> R.string.game_skill_waiting_slot_busy
             }
             toast(getString(message))

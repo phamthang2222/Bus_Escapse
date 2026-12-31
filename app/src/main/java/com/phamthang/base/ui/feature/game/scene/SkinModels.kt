@@ -1,5 +1,6 @@
 package com.phamthang.base.ui.feature.game.scene
 
+import com.phamthang.base.domain.game.BusSize
 import com.phamthang.base.domain.game.BusSkin
 import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.ui.feature.game.scene.Models.roofArrow
@@ -7,16 +8,17 @@ import com.phamthang.base.ui.feature.game.scene.Models.roofArrow
 private const val GLASS = "2B3350"
 private const val BODY_WIDTH = Layout.BUS_WIDTH - 0.3f
 
-/** Dài hơn mức này là xe dài (40 khách). */
+/** Dài hơn mức này là xe dài. */
 private const val LONG_FROM = 6f
 
 /**
  * Dáng xe của từng skin. Xe nhìn về -z, nằm gọn trong bề ngang [Layout.BUS_WIDTH] và chiều dài
- * [length]. Phần tô bằng paint đổi theo màu của xe, nên màu trong game giữ nguyên ở mọi skin.
+ * [length]. Skin CLASSIC có dáng riêng cho từng loại xe, xem [ClassicModels]. Phần tô bằng paint đổi theo màu của xe, nên màu trong game giữ nguyên ở mọi skin.
  */
-internal fun busModel(skin: BusSkin, length: Float): MeshBuilder =
-    when (skin) {
-        BusSkin.CLASSIC -> Models.bus(length)
+internal fun busModel(skin: BusSkin, size: BusSize): MeshBuilder {
+    val length = size.length
+    return when (skin) {
+        BusSkin.CLASSIC -> ClassicModels.model(size)
         BusSkin.SURF -> MeshBuilder().apply { surfVan(length) }
         BusSkin.ICE_CREAM -> MeshBuilder().apply { iceCreamTruck(length) }
         BusSkin.FIRE_TRUCK -> MeshBuilder().apply { fireTruck(length) }
@@ -29,6 +31,7 @@ internal fun busModel(skin: BusSkin, length: Float): MeshBuilder =
         BusSkin.CAT -> MeshBuilder().apply { catCar(length) }
         BusSkin.MONSTER -> MeshBuilder().apply { monsterTruck(length) }
     }
+}
 
 /** Xe lướt ván: van có hai tấm ván trên nóc. */
 private fun MeshBuilder.surfVan(length: Float) {

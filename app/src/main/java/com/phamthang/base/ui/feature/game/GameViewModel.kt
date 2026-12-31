@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phamthang.base.repository.GameRepository
 import com.phamthang.base.domain.game.GameStatus
-import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.Skill
 import com.phamthang.base.ui.feature.game.scene.SceneProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -106,7 +105,7 @@ class GameViewModel @Inject constructor(
                         levelNumber = levelNumber,
                         attempt = ++attempt,
                         livesLeft = level.lives,
-                        passengersLeft = level.passengerRows.size * Layout.ROW_SIZE,
+                        passengersLeft = level.passengerCount,
                         isFast = isFast,
                         isSoundOn = isSoundOn,
                         levelCount = levelCount,

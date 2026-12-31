@@ -108,7 +108,7 @@ class Bus(val id: Int, val spec: BusSpec) {
         parkX + forwardX(parkAngle) * forward,
         parkZ + forwardZ(parkAngle) * forward,
         parkAngle,
-        Layout.BUS_WIDTH / 2 + margin,
+        size.width / 2 + margin,
         size.length / 2 + margin
     )
 
@@ -116,7 +116,7 @@ class Bus(val id: Int, val spec: BusSpec) {
         x + forwardX(angle) * forward,
         z + forwardZ(angle) * forward,
         angle,
-        Layout.BUS_WIDTH / 2,
+        size.width / 2,
         size.length / 2
     )
 
@@ -126,14 +126,14 @@ class Bus(val id: Int, val spec: BusSpec) {
     }
 }
 
-/** Một hàng khách cùng màu trong vòng tròn. [side] là đường chờ mà hàng đi ra: -1 trái, 1 phải, 0 đứng sẵn. */
-class RingRow(val color: BusColor, val side: Int) {
-    /** 0 = còn ở đầu đường chờ, 1 = đã vào vòng tròn. */
-    var entered = if (side == 0) 1f else 0f
+/** Một cặp khách cùng màu trên băng chuyền. [side] là đường chờ mà cặp đi ra: 0 trái, 1 phải, null là đứng sẵn. */
+class RingPair(val color: BusColor, val side: Int?) {
+    /** 0 = còn ở đầu đường chờ, 1 = đã vào băng chuyền. */
+    var entered = if (side == null) 1f else 0f
         internal set
 }
 
-/** Khách đang chạy từ vòng tròn ra xe. */
+/** Khách đang chạy từ băng chuyền ra xe. */
 class Walker(val color: BusColor, val bus: Bus, val fromX: Float, val fromZ: Float, internal val delay: Float) {
     internal var time = 0f
     val progress: Float get() = ((time - delay) / DURATION).coerceIn(0f, 1f)

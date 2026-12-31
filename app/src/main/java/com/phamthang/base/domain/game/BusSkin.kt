@@ -13,5 +13,13 @@ enum class BusSkin {
     ARTILLERY,
     ARMORED,
     CAT,
-    MONSTER
+    MONSTER;
+
+    companion object {
+        /**
+         * Cho người chơi đổi skin không. Bản demo tạm tắt vì chỉ CLASSIC có đủ dáng cho bốn loại xe;
+         * skin đã mở và đã chọn vẫn được giữ trong máy.
+         */
+        const val IS_CHANGEABLE = false
+    }
 }

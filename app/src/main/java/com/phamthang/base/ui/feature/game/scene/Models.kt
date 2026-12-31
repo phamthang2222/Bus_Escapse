@@ -1,8 +1,9 @@
 package com.phamthang.base.ui.feature.game.scene
 
-import com.badlogic.gdx.math.MathUtils.PI
+import com.phamthang.base.domain.game.Belt
 import com.phamthang.base.domain.game.Layout
 import com.phamthang.base.domain.game.TowTruck
+import com.phamthang.base.domain.game.Vec
 import com.phamthang.base.domain.game.forwardX
 import com.phamthang.base.domain.game.forwardZ
 
@@ -11,6 +12,17 @@ internal object Models {
     private const val GLASS = "2B3350"
     private const val ROAD = "6C6A7E"
     private const val FENCE_STRIPES = 6
+
+    /** Nửa bề ngang lối đi từ băng chuyền xuống đường. */
+    private const val EXIT_HALF_WIDTH = 3.4f
+
+    /** Mép trên của hốc chứa đầu Truck, lõm vào quảng trường. */
+    private const val TRUCK_BAY_TOP = -23.7f
+    private const val BELT_STEP = 6
+    private const val QUEUE_STEP = 0.8f
+
+    /** Phần đường chờ đủ dài để ra khỏi mép trên màn hình. */
+    private const val QUEUE_LENGTH = 40f
 
     /** Nửa chiều dài ô chờ; dài hơn mọi xe nên đuôi ô luôn nằm ngoài màn hình. */
     const val WAITING_SLOT_HALF = 9f
@@ -85,9 +97,9 @@ internal object Models {
     }
 
     /** Lớp băng phủ quanh mái xe; giữa mái để hở cho thấy màu và mũi tên. */
-    fun ice(length: Float) = MeshBuilder().apply {
+    fun ice(length: Float, width: Float) = MeshBuilder().apply {
         val half = length / 2
-        val w = Layout.BUS_WIDTH / 2
+        val w = width / 2
         solid("D8F2FF")
         for (side in intArrayOf(-1, 1)) {
             roundedBox(side * (w - 0.2f), 2.6f, 0f, 0.75f, 1.7f, length + 0.25f, 0.3f)
@@ -106,7 +118,8 @@ internal object Models {
 
     fun particle() = MeshBuilder().paint().sphere(0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 4, 7)
 
-    fun ground() = MeshBuilder().apply {
+    /** Mặt đất vẽ theo hình [belt]; màn có Truck thì có thêm hốc cho đầu xe ở ô lớn. */
+    fun ground(belt: Belt, hasTruck: Boolean) = MeshBuilder().apply {
         // Quảng trường lát gạch
         solid("DDE5F8").rect(-90f, -120f, 90f, Layout.ROAD_TOP)
         solid("CFD9F2")
@@ -117,30 +130,60 @@ internal object Models {
         // Bãi đỗ
         solid("CDD0E8").rect(-90f, Layout.ROAD_BOTTOM, 90f, 90f)
         // Lối đi: viền trắng trước, mặt đường sau
-        walkway("B9C1DE", 0.62f)
-        walkway("FFFFFF", 0.4f)
-        walkway(ROAD, 0f)
-        solid("FFFFFF").disc(Layout.RING_X, Layout.RING_Z, Layout.RING_INNER)
-        solid("BFE6B4").disc(Layout.RING_X, Layout.RING_Z, Layout.RING_INNER - 0.4f)
+        for ((color, grow) in listOf("B9C1DE" to 0.62f, "FFFFFF" to 0.4f)) {
+            walkway(color, grow, belt)
+            if (hasTruck) truckBay(color, grow)
+        }
+        walkway(ROAD, 0f, belt)
+        island("FFFFFF", belt, -Belt.HALF_WIDTH)
+        island("BFE6B4", belt, -Belt.HALF_WIDTH - 0.4f)
         // Đường xe chạy
         solid("FFFFFF").rect(-90f, Layout.ROAD_TOP - 0.4f, 90f, Layout.ROAD_BOTTOM + 0.4f)
         solid(ROAD).rect(-90f, Layout.ROAD_TOP, 90f, Layout.ROAD_BOTTOM)
-        rect(-3.4f, Layout.ROAD_TOP - 1f, 3.4f, Layout.ROAD_TOP + 0.5f)
+        rect(-EXIT_HALF_WIDTH, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH, Layout.ROAD_TOP + 0.5f)
+        if (hasTruck) truckBay(ROAD, 0f)
         solid("A7A6B8")
         x = -60f
         while (x < 60f) { rect(x, Layout.ROAD_BOTTOM - 0.95f, x + 1.4f, Layout.ROAD_BOTTOM - 0.65f); x += 3.2f }
     }
 
-    private fun MeshBuilder.walkway(color: String, grow: Float) {
+    private fun MeshBuilder.truckBay(color: String, grow: Float) {
+        solid(color).rect(EXIT_HALF_WIDTH - grow, TRUCK_BAY_TOP - grow, 90f, Layout.ROAD_TOP + 0.5f)
+    }
+
+    /** Khoảng sân ở giữa băng chuyền. */
+    private fun MeshBuilder.island(color: String, belt: Belt, offset: Float) {
         solid(color)
-        arc(Layout.RING_X, Layout.RING_Z, Layout.RING_INNER - 0.4f, Layout.RING_OUTER + grow, 0f, 2 * PI, 72)
-        val inner = Layout.QUEUE_RADIUS - Layout.QUEUE_HALF_WIDTH - grow
-        val outer = Layout.QUEUE_RADIUS + Layout.QUEUE_HALF_WIDTH + grow
-        for (side in intArrayOf(-1, 1)) {
-            arc(0f, Layout.QUEUE_CENTER_Z, inner, outer, side * 0.5f, side * PI / 2)
-            rect(side * inner, -120f, side * outer, Layout.QUEUE_CENTER_Z)
+        val middle = (belt.edge(0, 0f).z + belt.edge(Belt.SAMPLES / 2, 0f).z) / 2
+        for (i in 0 until Belt.SAMPLES step BELT_STEP) {
+            val a = belt.edge(i, offset)
+            val b = belt.edge(i + BELT_STEP, offset)
+            flat(0f, 0f, middle, a.x, a.z, b.x, b.z)
         }
     }
+
+    /** Mặt băng chuyền, hai đường chờ và lối đi xuống đường, nới ra mỗi bên [grow]. */
+    private fun MeshBuilder.walkway(color: String, grow: Float, belt: Belt) {
+        solid(color)
+        val inner = -Belt.HALF_WIDTH - 0.1f
+        val outer = Belt.HALF_WIDTH + grow
+        for (i in 0 until Belt.SAMPLES step BELT_STEP) {
+            val next = i + BELT_STEP
+            quad(belt.edge(i, inner), belt.edge(i, outer), belt.edge(next, outer), belt.edge(next, inner))
+        }
+        rect(-EXIT_HALF_WIDTH - grow, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH + grow, Layout.ROAD_TOP)
+        for (side in 0..1) {
+            // Bắt đầu lùi vào trong băng một chút để hai phần liền nhau
+            var from = -1.4f
+            while (from < QUEUE_LENGTH) {
+                val to = from + QUEUE_STEP
+                quad(belt.queueEdge(side, from, -outer), belt.queueEdge(side, from, outer), belt.queueEdge(side, to, outer), belt.queueEdge(side, to, -outer))
+                from = to
+            }
+        }
+    }
+
+    private fun MeshBuilder.quad(a: Vec, b: Vec, c: Vec, d: Vec) = flat(0f, a.x, a.z, b.x, b.z, c.x, c.z, d.x, d.z)
 
     /** Ô bến, vẽ ở gốc tọa độ, chưa xoay. */
     fun openDock() = MeshBuilder().apply {
@@ -219,15 +262,15 @@ internal object Models {
         flat(0f, *points)
     }
 
-    private fun MeshBuilder.dashes(halfW: Float, halfL: Float) {
-        val t = 0.09f
-        for (i in 0 until 5) {
-            val z = -halfL + (i + 0.2f) * halfL * 2 / 5
-            for (s in intArrayOf(-1, 1)) rect(s * halfW - t, z, s * halfW + t, z + halfL * 2 / 5 * 0.6f)
+    /** Viền nét đứt: [acrossCount] nét ở mỗi đầu ô và [alongCount] nét dọc mỗi bên. */
+    fun MeshBuilder.dashes(halfW: Float, halfL: Float, acrossCount: Int = 3, alongCount: Int = 5, thick: Float = 0.09f) {
+        for (i in 0 until alongCount) {
+            val z = -halfL + (i + 0.2f) * halfL * 2 / alongCount
+            for (s in intArrayOf(-1, 1)) rect(s * halfW - thick, z, s * halfW + thick, z + halfL * 2 / alongCount * 0.6f)
         }
-        for (i in 0 until 3) {
-            val x = -halfW + (i + 0.2f) * halfW * 2 / 3
-            for (s in intArrayOf(-1, 1)) rect(x, s * halfL - t, x + halfW * 2 / 3 * 0.6f, s * halfL + t)
+        for (i in 0 until acrossCount) {
+            val x = -halfW + (i + 0.2f) * halfW * 2 / acrossCount
+            for (s in intArrayOf(-1, 1)) rect(x, s * halfL - thick, x + halfW * 2 / acrossCount * 0.6f, s * halfL + thick)
         }
     }
 }

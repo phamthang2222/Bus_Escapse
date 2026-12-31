@@ -25,6 +25,11 @@ internal class Effects {
         spawn(x + random(-0.9f, 0.9f), 0.5f, z + random(-0.9f, 0.9f), random(-2f, 2f), random(1f, 3f), random(-2f, 2f), 0f, random(0.7f, 1.3f), 0.5f, 1f, 1f, 1f)
     }
 
+    /** Một cụm khói từ ống xả của Truck, bay theo hướng ([vx], [vz]). */
+    fun exhaust(x: Float, y: Float, z: Float, vx: Float, vz: Float) = spawn(
+        x, y, z, vx + random(-0.4f, 0.4f), random(1f, 2f), vz + random(-0.4f, 0.4f), 0f, random(0.95f, 1.35f), 1f, 1f, 1f, 1f
+    )
+
     fun crash(x: Float, z: Float) = repeat(16) {
         val yellow = random(0.5f, 0.95f)
         spawn(x, 2.5f, z, random(-11f, 11f), random(5f, 13f), random(-11f, 11f), -26f, random(0.4f, 0.8f), 0.6f, 1f, yellow, 0.2f)
@@ -71,6 +76,6 @@ internal class Effects {
     }
 
     private companion object {
-        const val CAPACITY = 160
+        const val CAPACITY = 200
     }
 }

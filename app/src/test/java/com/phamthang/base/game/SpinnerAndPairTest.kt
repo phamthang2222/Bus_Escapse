@@ -27,7 +27,7 @@ class SpinnerAndPairTest {
 
     private fun small(color: BusColor, x: Float, z: Float, angle: Float = 0f) = BusSpec(color, BusSize.SMALL, angle, x, z)
 
-    /** Khách trong vòng không cùng màu với xe nào, nên xe vào bến thì đậu yên. */
+    /** Khách trên băng không cùng màu với xe nào, nên xe vào bến thì đậu yên. */
     private fun engine(vararg buses: BusSpec, openDocks: Int = 4, fences: List<Fence> = emptyList()) =
         GameEngine(Level(buses.toList(), List(28) { GREEN }, emptyList(), emptyList(), fences, openDocks))
 
@@ -209,7 +209,7 @@ class SpinnerAndPairTest {
 
     @Test
     fun `doc xe doi huong va xe noi xich tu file man choi`() {
-        val json = """[{"difficulty": 1, "docks": 4, "lives": 3, "buses": ["PS 90 0 15 spin", "CB 0 -6 10 =2", "YS 0 5 10 ?"],
+        val json = """[{"difficulty": 1, "docks": 4, "lives": 3, "belt": "OVAL 20", "buses": ["PS 90 0 15 spin", "CB 0 -6 10 =2", "YS 0 5 10 ?"],
             "fences": [], "ring": "P6", "left": "", "right": ""}]"""
         val (spinner, linked, hidden) = LevelJson.parse(json).single().buses
         assertTrue(spinner.isSpinner)

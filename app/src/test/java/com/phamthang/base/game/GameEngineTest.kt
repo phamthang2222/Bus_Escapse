@@ -27,7 +27,7 @@ class GameEngineTest {
     private fun engine(buses: List<BusSpec>, ring: List<BusColor>, left: List<BusColor> = emptyList()) =
         GameEngine(Level(buses, ring, left, emptyList()))
 
-    private fun rows(count: Int, color: BusColor) = List(count) { color }
+    private fun pairs(count: Int, color: BusColor) = List(count) { color }
 
     private fun GameEngine.run(seconds: Float) = repeat((seconds * 30).toInt()) { update(1f / 30f) }
 
@@ -35,40 +35,40 @@ class GameEngineTest {
 
     @Test
     fun `xe chi nhan khach cung mau`() {
-        val engine = engine(listOf(small(YELLOW, 0f, 5f), small(PINK, 8f, 5f)), rows(6, YELLOW) + rows(6, PINK))
+        val engine = engine(listOf(small(YELLOW, 0f, 5f), small(PINK, 8f, 5f)), pairs(3, YELLOW) + pairs(3, PINK))
         engine.tapBus(engine.buses[0])
         engine.run(15f)
 
         assertEquals(BusState.GONE, engine.buses[0].state)
-        assertEquals(24, engine.passengersLeft)
-        assertEquals(6, engine.ring.count { it?.color == PINK })
+        assertEquals(6, engine.passengersLeft)
+        assertEquals(3, engine.ring.count { it?.color == PINK })
         assertEquals(0, engine.ring.count { it?.color == YELLOW })
     }
 
     @Test
-    fun `xe roi ben khi du 24 hoac 40 khach`() {
+    fun `xe roi ben khi du khach`() {
         val buses = listOf(BusSpec(CYAN, BusSize.BIG, 0f, 0f, 6f), small(CYAN, 8f, 6f))
-        val engine = engine(buses, rows(16, CYAN))
+        val engine = engine(buses, pairs(8, CYAN))
         engine.tapBus(engine.buses[0])
         engine.run(15f)
 
-        assertEquals(40, engine.buses[0].boarded)
+        assertEquals(10, engine.buses[0].boarded)
         assertEquals(BusState.GONE, engine.buses[0].state)
-        assertEquals(24, engine.passengersLeft)
+        assertEquals(6, engine.passengersLeft)
     }
 
     @Test
     fun `khach cho ben ngoai vao lap cho trong`() {
-        val engine = engine(listOf(small(YELLOW, 0f, 5f), small(PINK, 8f, 5f)), rows(6, YELLOW), rows(6, PINK))
+        val engine = engine(listOf(small(YELLOW, 0f, 5f), small(PINK, 8f, 5f)), pairs(3, YELLOW), pairs(3, PINK))
         engine.run(12f)
 
-        assertTrue(engine.queue(0).isEmpty())
-        assertEquals(6, engine.ring.count { it?.color == PINK })
+        assertTrue((0..1).all { lane -> engine.queue(side = 0, lane).isEmpty() })
+        assertEquals(3, engine.ring.count { it?.color == PINK })
     }
 
     @Test
     fun `dam xe khac thi mat luot va quay ve cho cu`() {
-        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), rows(6, YELLOW) + rows(6, PINK))
+        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), pairs(3, YELLOW) + pairs(3, PINK))
         val bus = engine.buses[0]
         engine.tapBus(bus)
         engine.run(2f)
@@ -82,7 +82,7 @@ class GameEngineTest {
 
     @Test
     fun `dam du 3 lan thi thua`() {
-        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), rows(6, YELLOW) + rows(6, PINK))
+        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), pairs(3, YELLOW) + pairs(3, PINK))
         repeat(3) {
             assertEquals(GameStatus.Playing, engine.status)
             engine.tapBus(engine.buses[0])
@@ -93,7 +93,7 @@ class GameEngineTest {
 
     @Test
     fun `thang khi het xe va het khach du da dam 2 lan`() {
-        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), rows(6, YELLOW) + rows(6, PINK))
+        val engine = engine(listOf(small(YELLOW, 0f, 20f), small(PINK, 0f, 8f)), pairs(3, YELLOW) + pairs(3, PINK))
         repeat(2) {
             engine.tapBus(engine.buses[0])
             engine.run(2f)
@@ -109,8 +109,8 @@ class GameEngineTest {
 
     private fun fourPinkOneYellow() = engine(
         listOf(-12f, -6f, 0f, 6f).map { small(PINK, it, 5f) } + small(YELLOW, 12f, 5f),
-        // Vòng tròn đầy khách vàng nên khách hồng không vào được
-        rows(28, YELLOW), rows(24, PINK)
+        // Băng chuyền đầy khách vàng nên khách hồng không vào được
+        pairs(36, YELLOW), pairs(12, PINK)
     )
 
     @Test
@@ -141,14 +141,14 @@ class GameEngineTest {
         engine.tapBus(engine.buses[4])
         engine.run(10f)
 
-        assertEquals(24, engine.buses[4].boarded)
+        assertEquals(6, engine.buses[4].boarded)
         assertEquals(GameStatus.Playing, engine.status)
     }
 
     @Test
     fun `xe o moi huong deu ra duoc ben`() {
         for (angle in listOf(0f, 45f, 90f, 180f, 225f, 270f, 315f)) {
-            val engine = engine(listOf(small(PINK, 3f, 15f, angle)), rows(1, YELLOW))
+            val engine = engine(listOf(small(PINK, 3f, 15f, angle)), pairs(1, YELLOW))
             val bus: Bus = engine.buses[0]
             engine.tapBus(bus)
             engine.run(6f)
@@ -191,7 +191,7 @@ class GameEngineTest {
         fences: List<Fence> = emptyList(), openDocks: Int = 4, lives: Int = 3
     ) = GameEngine(
         Level(
-            listOf(first, second, third), rows(6, YELLOW) + rows(6, PINK) + rows(6, CYAN), emptyList(), emptyList(),
+            listOf(first, second, third), pairs(3, YELLOW) + pairs(3, PINK) + pairs(3, CYAN), emptyList(), emptyList(),
             fences, openDocks, lives
         )
     )

@@ -1,5 +1,6 @@
 package com.phamthang.base.game
 
+import com.phamthang.base.domain.game.BeltShape
 import com.phamthang.base.domain.game.Box
 import com.phamthang.base.domain.game.Bus
 import com.phamthang.base.domain.game.BusColor
@@ -21,12 +22,16 @@ import kotlin.random.Random
 /**
  * Thông số của một độ khó. Các khoảng đi từ màn đầu tới màn cuối của độ khó: màn sau nhiều xe, nhiều chướng ngại hơn
  * và tỉ lệ thắng giảm dần từ đầu trên xuống đầu dưới của [target].
- * [group] là số hàng khách cùng màu đứng liền nhau: càng nhỏ thì khách càng xen màu.
+ * [belt] hình [shape] chứa ngần ấy hàng khách; băng càng ngắn thì bến càng dễ kẹt.
+ * [mix] là tỉ lệ xe 4, 6 và 10 chỗ, chưa tính [trucks] xe Truck.
+ * [group] là số cặp khách cùng màu đứng liền nhau: càng nhỏ thì khách càng xen màu.
  * [mixed] là số xe có khách đứng xen nhau. [target] là tỉ lệ thắng mong muốn của [LevelBot.CARELESS],
  * [minFair] là tỉ lệ thắng thấp nhất của người chơi máy giỏi hơn khi không mở thêm ô bến.
  */
 data class Difficulty(
     val number: Int,
+    val shape: BeltShape,
+    val belt: Int,
     val buses: IntRange,
     val colors: Int,
     val docks: Int,
@@ -34,6 +39,8 @@ data class Difficulty(
     val group: IntRange,
     val mixed: Int,
     val target: ClosedFloatingPointRange<Float>,
+    val trucks: Int = 0,
+    val mix: List<Int> = listOf(4, 4, 2),
     val diagonal: Float = 0f,
     val keyFences: IntRange = NONE,
     val countdownFences: IntRange = NONE,
@@ -47,36 +54,42 @@ data class Difficulty(
         private val NONE = 0..0
 
         val all = listOf(
-            Difficulty(1, 5..8, 3, 4, 3, 4..8, 2, 0.95f..1f, minFair = 0.95f),
-            Difficulty(2, 7..10, 3, 4, 3, 3..7, 3, 0.90f..1f, diagonal = 0.2f, hidden = 1..2, minFair = 0.9f),
-            Difficulty(3, 9..12, 4, 4, 3, 3..6, 3, 0.80f..1f, diagonal = 0.1f, keyFences = 1..1, hidden = 1..2, minFair = 0.8f),
+            Difficulty(1, BeltShape.CIRCLE, 18, 8..8, 3, 4, 3, 2..5, 3, 0.95f..1f, mix = listOf(2, 3, 3), minFair = 0.95f),
             Difficulty(
-                4, 11..14, 4, 4, 3, 1..3, 6, 0.75f..1f, diagonal = 0.1f, keyFences = 1..1, hidden = 1..2, spinners = 1..3,
-                minFair = 0.6f
+                2, BeltShape.OVAL, 20, 10..10, 3, 4, 3, 2..4, 4, 0.90f..1f, mix = listOf(3, 3, 4), diagonal = 0.2f,
+                hidden = 1..1, minFair = 0.9f
             ),
             Difficulty(
-                5, 12..14, 4, 3, 3, 1..3, 5, 0.60f..0.85f, diagonal = 0.1f, keyFences = 1..2, hidden = 1..2, spinners = 1..2,
-                minFair = 0.5f
+                3, BeltShape.SQUARE, 22, 12..12, 4, 4, 3, 2..4, 4, 0.85f..1f, trucks = 1, diagonal = 0.1f,
+                keyFences = 1..1, minFair = 0.8f
             ),
             Difficulty(
-                6, 13..16, 5, 3, 2, 1..4, 6, 0.50f..0.75f, diagonal = 0.1f, keyFences = 1..1, hidden = 2..3,
-                pairs = 1..2, minFair = 0.4f
+                4, BeltShape.PILL, 24, 14..14, 4, 4, 3, 1..3, 5, 0.75f..0.95f, trucks = 1, diagonal = 0.1f,
+                keyFences = 1..1, hidden = 1..1, spinners = 2..2, minFair = 0.6f
             ),
             Difficulty(
-                7, 14..17, 5, 3, 2, 1..3, 6, 0.35f..0.60f, diagonal = 0.1f, keyFences = 1..1, countdownFences = 1..1,
-                hidden = 2..3, spinners = 1..2, pairs = 1..1
+                5, BeltShape.HEXAGON, 22, 16..16, 4, 3, 3, 1..3, 5, 0.60f..0.85f, trucks = 1, diagonal = 0.1f,
+                keyFences = 1..1, hidden = 2..2, spinners = 2..2, minFair = 0.5f
             ),
             Difficulty(
-                8, 15..18, 5, 3, 2, 1..3, 7, 0.20f..0.45f, keyFences = 1..1, countdownFences = 1..1, hidden = 2..3,
-                frozen = 1..3, spinners = 1..2, pairs = 1..1
+                6, BeltShape.OVAL, 18, 18..18, 6, 3, 2, 1..2, 9, 0.50f..0.80f, trucks = 1, diagonal = 0.1f,
+                keyFences = 1..1, hidden = 2..2, spinners = 1..1, pairs = 2..2, minFair = 0.4f
             ),
             Difficulty(
-                9, 15..18, 6, 2, 2, 2..5, 3, 0.10f..0.30f, keyFences = 1..1, countdownFences = 1..1, hidden = 3..4,
-                frozen = 2..3, spinners = 1..3
+                7, BeltShape.TRIANGLE, 20, 19..19, 6, 3, 2, 1..2, 9, 0.35f..0.60f, trucks = 1, diagonal = 0.1f,
+                keyFences = 1..1, countdownFences = 1..1, hidden = 2..2, spinners = 1..1, pairs = 1..1
             ),
             Difficulty(
-                10, 17..20, 6, 2, 1, 1..4, 3, 0f..0.15f, keyFences = 1..1, countdownFences = 1..2, hidden = 3..4,
-                frozen = 2..4, spinners = 2..4
+                8, BeltShape.SQUARE, 18, 21..21, 6, 2, 2, 1..2, 7, 0.20f..0.45f, trucks = 1,
+                keyFences = 1..1, countdownFences = 1..1, hidden = 2..2, frozen = 2..2, spinners = 2..2, pairs = 1..1
+            ),
+            Difficulty(
+                9, BeltShape.PILL, 18, 22..22, 6, 2, 2, 1..2, 8, 0.10f..0.30f, trucks = 2,
+                keyFences = 1..1, countdownFences = 1..1, hidden = 3..3, frozen = 2..2, spinners = 2..2
+            ),
+            Difficulty(
+                10, BeltShape.CIRCLE, 16, 24..24, 6, 2, 1, 1..2, 8, 0f..0.15f, trucks = 2,
+                keyFences = 1..1, countdownFences = 1..1, hidden = 3..3, frozen = 3..3, spinners = 3..3
             )
         )
     }
@@ -132,13 +145,12 @@ class LevelGenerator(
     /** Xếp xe sát nhau từ giữa bãi ra ngoài. */
     private fun layOut(count: Int): List<BusSpec>? {
         val placed = ArrayList<BusSpec>()
-        val big = (count * (0.3f + random.nextFloat() * 0.25f)).toInt()
-        val sizes = List(count) { if (it < big) BusSize.BIG else BusSize.SMALL }.shuffled(random)
-        for (size in sizes) {
+        // Truck to nhất nên được đặt trước, ở giữa bãi
+        for (size in List(difficulty.trucks) { BusSize.TRUCK } + smallSizes(count - difficulty.trucks)) {
             var best: BusSpec? = null
             var bestScore = Float.MAX_VALUE
             repeat(TRIES) {
-                val angle = randomAngle()
+                val angle = if (size == BusSize.TRUCK) random.nextInt(2) * 180f else randomAngle()
                 val bus = BusSpec(BusColor.YELLOW, size, angle, random.nextInt(-27, 28) / 2f, random.nextInt(-4, 67) / 2f)
                 val score = fromCenter(bus.x, bus.z) + random.nextFloat() * 4f
                 if (score < bestScore && isInLot(box(bus)) && placed.none { box(it, GAP).overlaps(box(bus, GAP)) }) {
@@ -149,6 +161,15 @@ class LevelGenerator(
             placed += best ?: return null
         }
         return placed
+    }
+
+    /** Xe 4, 6 và 10 chỗ chia theo tỉ lệ của độ khó, thứ tự ngẫu nhiên. */
+    private fun smallSizes(count: Int): List<BusSize> {
+        val (mini, small) = difficulty.mix
+        return List(count) { i ->
+            val share = i * difficulty.mix.sum() / count.toFloat()
+            if (share < mini) BusSize.MINI else if (share < mini + small) BusSize.SMALL else BusSize.BIG
+        }.shuffled(random)
     }
 
     private fun randomAngle(): Float {
@@ -198,14 +219,16 @@ class LevelGenerator(
             val openAfter = if (i < keyFences) 0 else random.nextInt(buses.size / 4, buses.size / 2 + 1)
             fences += placeFence(buses, fences, openAfter) ?: return null
         }
-        val free = buses.indices.filter { !hits(buses[it], fences.map(::box)) }.shuffled(random).toMutableList()
+        // Truck không mang chướng ngại nào
+        val normal = buses.indices.filter { buses[it].size != BusSize.TRUCK }
+        val free = normal.filter { !hits(buses[it], fences.map(::box)) }.shuffled(random).toMutableList()
         val key = if (keyFences > 0) free.removeFirstOrNull() ?: return null else -1
         val blockedAtStart = GameEngine(level(buses, fences)).let { engine -> engine.buses.map(engine::isBlocked) }
         // Xe có đường trống ngay từ đầu thì giấu màu cũng vô ích
-        val hidden = buses.indices.filter { it != key && blockedAtStart[it] }.shuffled(random).take(hiddenCount)
-        val frozen = (buses.indices - key - hidden.toSet()).shuffled(random).take(frozenCount)
+        val hidden = normal.filter { it != key && blockedAtStart[it] }.shuffled(random).take(hiddenCount)
+        val frozen = (normal - key - hidden.toSet()).shuffled(random).take(frozenCount)
         if (hidden.size < hiddenCount || frozen.size < frozenCount) return null
-        val plain = buses.indices - key - hidden.toSet() - frozen.toSet()
+        val plain = normal - key - hidden.toSet() - frozen.toSet()
         val pairs = if (pairCount > 0) pickPairs(buses, fences, plain) else emptyList()
         val spinners = if (spinnerCount > 0) pickSpinners(buses, fences, plain - pairs.flatten().toSet()) else emptyList()
         if (pairs.size < pairCount || spinners.size < spinnerCount) return null
@@ -312,29 +335,28 @@ class LevelGenerator(
 
     /** Xếp khách theo thứ tự xe ra, vài xe liền nhau thì khách đứng xen màu. */
     private fun addPassengers(level: Level, order: List<Int>): Level {
-        val rows = ArrayList<BusColor>()
+        val pairs = ArrayList<BusColor>()
         val coming = ArrayDeque(order.map { level.buses[it] })
         val open = ArrayList<Pair<BusColor, Int>>()
         while (coming.isNotEmpty() || open.isNotEmpty()) {
             while (open.size < difficulty.mixed && coming.isNotEmpty()) {
-                coming.removeFirst().let { open += it.color to it.size.seats / Layout.ROW_SIZE }
+                coming.removeFirst().let { open += it.color to it.size.seats / Layout.PAIR_SIZE }
             }
             val index = random.nextInt(open.size)
             val (color, left) = open[index]
             val count = min(left, difficulty.group.random(random))
-            repeat(count) { rows += color }
+            repeat(count) { pairs += color }
             if (count == left) open.removeAt(index) else open[index] = color to left - count
         }
-        val queues = rows.drop(Layout.RING_SLOTS).withIndex().partition { it.index % 2 == 0 }
-        return level.copy(
-            ring = rows.take(Layout.RING_SLOTS),
-            leftQueue = queues.first.map { it.value },
-            rightQueue = queues.second.map { it.value }
-        )
+        val onBelt = difficulty.belt * Layout.PAIRS_PER_ROW
+        // Chia theo hàng chứ không theo cặp, để hai đường chờ đều đủ cả hai làn
+        val (left, right) = pairs.drop(onBelt).withIndex().partition { it.index / Layout.PAIRS_PER_ROW % 2 == 0 }
+        return level.copy(ring = pairs.take(onBelt), leftQueue = left.map { it.value }, rightQueue = right.map { it.value })
     }
 
     private fun level(buses: List<BusSpec>, fences: List<Fence>) = Level(
-        buses, emptyList(), emptyList(), emptyList(), fences, difficulty.docks, difficulty.lives, difficulty.number
+        buses, emptyList(), emptyList(), emptyList(), fences, difficulty.docks, difficulty.lives, difficulty.number,
+        difficulty.shape, difficulty.belt
     )
 
     private fun hits(bus: BusSpec, obstacles: List<Box>): Boolean {

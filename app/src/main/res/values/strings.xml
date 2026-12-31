@@ -95,6 +95,7 @@
     <string name="game_skill_used">You can use each skill once per try.</string>
     <string name="game_skill_nothing_to_refresh">Every vehicle already has its passengers waiting.</string>
     <string name="game_skill_no_docked_bus">No vehicle is parked in a bay yet.</string>
+    <string name="game_skill_only_truck_docked">The Truck is too big to tow.</string>
     <string name="game_skill_waiting_slot_busy">A towed vehicle is still waiting. Tap it to bring it back.</string>
     <string name="game_skill_reward_title">Get this skill</string>
     <string name="game_skill_reward_content">Watch an ad to use this skill once.</string>

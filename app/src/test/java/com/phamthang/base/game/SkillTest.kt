@@ -26,13 +26,15 @@ class SkillTest {
 
     private fun small(color: BusColor, x: Float) = BusSpec(color, BusSize.SMALL, 0f, x, 5f)
 
+    private fun mini(color: BusColor, x: Float) = BusSpec(color, BusSize.MINI, 0f, x, 5f)
+
     private fun big(color: BusColor, x: Float) = BusSpec(color, BusSize.BIG, 0f, x, 6f)
 
-    private fun rows(count: Int, color: BusColor) = List(count) { color }
+    private fun pairs(count: Int, color: BusColor) = List(count) { color }
 
     private fun engine(
         buses: List<BusSpec>, ring: List<BusColor>, left: List<BusColor> = emptyList(), docks: Int = 4
-    ) = GameEngine(Level(buses, ring, left, emptyList(), openDocks = docks))
+    ) = GameEngine(Level(buses, ring, left, emptyList(), openDocks = docks, beltRows = 8))
 
     private fun GameEngine.run(seconds: Float) = repeat((seconds * 30).toInt()) { update(1f / 30f) }
 
@@ -43,10 +45,10 @@ class SkillTest {
 
     private fun GameEngine.events(): List<GameEvent> = buildList { drainEvents { add(it) } }
 
-    /** Vòng đầy khách vàng, hai ô bến đều bị xe khác màu chiếm: không còn nước đi. */
+    /** Băng chuyền đầy khách vàng, hai ô bến đều bị xe khác màu chiếm: không còn nước đi. */
     private fun stuckEngine() = engine(
-        buses = listOf(small(PINK, -8f), small(CYAN, 0f), big(YELLOW, 8f), big(YELLOW, 14f), big(YELLOW, -14f)),
-        ring = rows(28, YELLOW), left = rows(2, YELLOW) + rows(6, PINK) + rows(6, CYAN), docks = 2
+        buses = listOf(small(PINK, -8f), small(CYAN, 0f), big(YELLOW, 8f), big(YELLOW, 14f), big(YELLOW, -14f), mini(YELLOW, -4f)),
+        ring = pairs(16, YELLOW), left = pairs(1, YELLOW) + pairs(3, PINK) + pairs(3, CYAN), docks = 2
     ).apply {
         stuckDelay = 100f
         tapBus(buses[0])
@@ -65,7 +67,7 @@ class SkillTest {
 
     @Test
     fun `chua co xe o ben thi CLEAR va Tow Truck khong dung duoc`() {
-        val engine = engine(listOf(small(YELLOW, 0f)), rows(6, YELLOW))
+        val engine = engine(listOf(small(YELLOW, 0f)), pairs(3, YELLOW))
         assertEquals(SkillError.NO_DOCKED_BUS, engine.useSkill(Skill.CLEAR))
         assertEquals(SkillError.NO_DOCKED_BUS, engine.useSkill(Skill.TOW_TRUCK))
         assertTrue(engine.events().isEmpty())
@@ -105,8 +107,8 @@ class SkillTest {
         val engine = stuckEngine()
         fun seats() = BusColor.entries.map { color -> engine.buses.sumOf { if (it.color == color) it.freeSeats else 0 } }
         fun passengers() = BusColor.entries.map { color ->
-            (engine.ring.count { it?.color == color } + engine.queue(0).count { it == color } + engine.queue(1).count { it == color }) *
-                Layout.ROW_SIZE
+            val waiting = (0..1).sumOf { side -> (0..1).sumOf { lane -> engine.queue(side, lane).count { it == color } } }
+            (engine.ring.count { it?.color == color } + waiting) * Layout.PAIR_SIZE
         }
         val before = passengers()
         engine.useSkill(Skill.REFRESH)
@@ -116,8 +118,8 @@ class SkillTest {
 
     @Test
     fun `REFRESH hoan mau hai xe cung co theo khach trong vong`() {
-        // Xe hồng đã đậu, khách vàng đang trong vòng, xe vàng cùng cỡ còn trong bãi
-        val engine = engine(listOf(small(PINK, 0f), small(YELLOW, 8f)), rows(6, YELLOW) + rows(22, CYAN), rows(6, PINK))
+        // Xe hồng đã đậu, khách vàng đang trên băng, xe vàng cùng cỡ còn trong bãi
+        val engine = engine(listOf(small(PINK, 0f), small(YELLOW, 8f)), pairs(3, YELLOW) + pairs(13, CYAN), pairs(3, PINK))
         engine.tapBus(engine.buses[0])
         engine.runUntil { engine.buses[0].state == BusState.DOCKED }
         assertNull(engine.useSkill(Skill.REFRESH))
@@ -130,17 +132,17 @@ class SkillTest {
     @Test
     fun `REFRESH khong doi mau xe da co khach`() {
         val engine = engine(
-            listOf(small(YELLOW, 0f), small(PINK, 8f)), rows(3, YELLOW) + rows(25, CYAN), rows(3, YELLOW) + rows(6, PINK)
+            listOf(small(YELLOW, 0f), small(PINK, 8f)), pairs(1, YELLOW) + pairs(15, CYAN), pairs(2, YELLOW) + pairs(3, PINK)
         )
         engine.tapBus(engine.buses[0])
-        engine.runUntil { engine.buses[0].boarded == 12 }
+        engine.runUntil { engine.buses[0].boarded == 2 }
         engine.useSkill(Skill.REFRESH)
         assertEquals(YELLOW, engine.buses[0].color)
     }
 
     @Test
     fun `REFRESH khong con gi de doi thi bao ly do`() {
-        val engine = engine(listOf(small(YELLOW, 0f)), rows(6, YELLOW))
+        val engine = engine(listOf(small(YELLOW, 0f)), pairs(3, YELLOW))
         assertEquals(SkillError.NOTHING_TO_REFRESH, engine.useSkill(Skill.REFRESH))
     }
 
@@ -155,7 +157,7 @@ class SkillTest {
         assertNull(engine.useSkill(Skill.CLEAR))
         engine.runUntil { engine.buses.take(2).all { it.state == BusState.GONE } }
 
-        assertEquals(before - 48, engine.passengersLeft)
+        assertEquals(before - 12, engine.passengersLeft)
         assertEquals(2, engine.events().count { it is GameEvent.BusFilled })
     }
 
@@ -178,9 +180,9 @@ class SkillTest {
     }
 
     @Test
-    fun `Tow Truck chon xe co it khach cung mau trong vong nhat`() {
+    fun `Tow Truck chon xe co it khach cung mau tren bang nhat`() {
         val engine = engine(
-            listOf(big(YELLOW, -8f), small(PINK, 0f), big(YELLOW, 8f)), rows(18, YELLOW) + rows(2, PINK), rows(4, PINK) + rows(2, YELLOW)
+            listOf(big(YELLOW, -8f), small(PINK, 0f), big(YELLOW, 8f)), pairs(9, YELLOW) + pairs(1, PINK), pairs(2, PINK) + pairs(1, YELLOW)
         )
         engine.tapBus(engine.buses[0])
         engine.tapBus(engine.buses[1])
@@ -192,7 +194,7 @@ class SkillTest {
     @Test
     fun `xe o cho khong don khach va giu nguyen khach da len`() {
         val engine = engine(
-            listOf(small(YELLOW, 0f), small(PINK, 8f)), rows(3, YELLOW) + rows(6, PINK), rows(3, YELLOW)
+            listOf(small(YELLOW, 0f), small(PINK, 8f)), pairs(1, YELLOW) + pairs(3, PINK), pairs(2, YELLOW)
         )
         engine.tapBus(engine.buses[0])
         engine.runUntil { engine.buses[0].boarded > 0 }
@@ -230,7 +232,7 @@ class SkillTest {
 
     @Test
     fun `chua dua xe o cho ve thi chua thang, dua ve thi thang`() {
-        val engine = engine(listOf(small(YELLOW, 0f), small(PINK, 8f)), rows(6, PINK), rows(6, YELLOW))
+        val engine = engine(listOf(small(YELLOW, 0f), small(PINK, 8f)), pairs(3, PINK), pairs(3, YELLOW))
         engine.tapBus(engine.buses[0])
         engine.runUntil { engine.buses[0].state == BusState.DOCKED }
         val bus = engine.waitingBus()
@@ -270,11 +272,48 @@ class SkillTest {
 
     // endregion
 
+    // region Truck
+
+    private fun truckEngine(vararg others: BusSpec) = engine(
+        listOf(BusSpec(YELLOW, BusSize.TRUCK, 0f, 0f, 8f)) + others, pairs(4, YELLOW), pairs(11, YELLOW) + pairs(3, PINK)
+    )
+
+    @Test
+    fun `Tow Truck khong keo Truck va bao ly do`() {
+        val engine = truckEngine()
+        engine.tapBus(engine.buses[0])
+        engine.runUntil { engine.buses[0].state == BusState.DOCKED }
+        assertEquals(SkillError.ONLY_TRUCK_DOCKED, engine.useSkill(Skill.TOW_TRUCK))
+        assertNull(engine.towTruck.bus)
+    }
+
+    @Test
+    fun `Tow Truck bo qua Truck va keo xe thuong`() {
+        val engine = truckEngine(small(PINK, 9f))
+        engine.buses.forEach(engine::tapBus)
+        engine.runUntil { engine.buses.all { it.state == BusState.DOCKED } }
+        assertNull(engine.useSkill(Skill.TOW_TRUCK))
+        assertEquals(engine.buses[1], engine.towTruck.bus)
+    }
+
+    @Test
+    fun `CLEAR lap day ca Truck`() {
+        val engine = truckEngine()
+        val truck = engine.buses[0]
+        engine.tapBus(truck)
+        engine.runUntil { truck.state == BusState.DOCKED }
+        assertNull(engine.useSkill(Skill.CLEAR))
+        engine.runUntil { truck.state == BusState.GONE }
+        assertEquals(30, truck.boarded)
+    }
+
+    // endregion
+
     /** Chơi bừa mọi độ khó và dùng skill ở lúc bất kỳ: ván nào cũng phải kết thúc, số khách không lệch. */
     @Test
     fun `dung skill bat ky luc nao cung khong treo van`() {
         val random = kotlin.random.Random(7)
-        for (number in 0 until 300 step 12) {
+        for (number in TestLevels.all.indices) {
             val engine = GameEngine(TestLevels.all[number])
             val total = engine.passengersLeft
             var seconds = 0f
