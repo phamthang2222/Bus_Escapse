@@ -1,12 +1,14 @@
 package com.phamthang.base.core.ads
 
 import android.app.Activity
+import android.content.Context
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.phamthang.base.R
+import com.phamthang.base.core.preferences.SharePrefApp
 import com.phamthang.base.core.util.Constants
 import com.phamthang.base.presentation.default_ui.splash.SplashActivity
 import com.vifarmer.ads.lib.Utils.RemoteConfigHelper
@@ -206,6 +208,25 @@ public object AdsHelper {
     }
 
     //reward
+    private val rewardPlacements = listOf(
+        Constants.RemoteKeys.rewarded_slot,
+        Constants.RemoteKeys.rewarded_skill,
+        Constants.RemoteKeys.rewarded_skin
+    )
+
+    /** Mặc định tắt quảng cáo nhận thưởng, chỉ đặt một lần để không ghi đè giá trị lấy từ Firebase. */
+    fun setRewardDefaults(context: Context, sharePrefApp: SharePrefApp) {
+        val defaulted = sharePrefApp.defaultedRemoteKeys
+        val newKeys = rewardPlacements.filter { it !in defaulted }
+        if (newKeys.isEmpty()) return
+        newKeys.forEach { RemoteConfigHelper.getInstance().set_config(context, it, false) }
+        sharePrefApp.defaultedRemoteKeys = defaulted + newKeys
+    }
+
+    /** [placementKey] đang bật thì phải xem quảng cáo mới nhận thưởng; đang tắt thì nhận luôn. */
+    fun isRewardOn(context: Context, placementKey: String): Boolean =
+        RemoteConfigHelper.getInstance().get_config(context, placementKey)
+
     fun loadReward(
         activity: Activity,
         adsKey: String,

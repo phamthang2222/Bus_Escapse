@@ -24,9 +24,14 @@ class BusSkinsActivity : BaseActivity<SkinViewModel, ActivityBusSkinsBinding>() 
     // Không dùng @Inject: KSP của Hilt chưa thấy ActivityBusSkinsBinding khi xử lý field trong class này
     private val soundPlayer by lazy { GameSoundPlayer(applicationContext) }
 
-    private val adapter = SkinAdapter { item ->
-        soundPlayer.play(GameSound.TAP)
-        viewModel.preview(item.skin)
+    // Bật tắt từ Remote Config; đọc một lần khi vào màn để nhãn Ads và cú bấm luôn khớp nhau
+    private val isAdOn by lazy { AdsHelper.isRewardOn(this, Constants.RemoteKeys.rewarded_skin) }
+
+    private val adapter by lazy {
+        SkinAdapter(isAdOn) { item ->
+            soundPlayer.play(GameSound.TAP)
+            viewModel.preview(item.skin)
+        }
     }
 
     private val fleetViews: Map<BusSize, ItemFleetBusBinding> by lazy {
@@ -47,7 +52,7 @@ class BusSkinsActivity : BaseActivity<SkinViewModel, ActivityBusSkinsBinding>() 
     override fun initView() {
         volumeControlStream = AudioManager.STREAM_MUSIC
         soundPlayer.isEnabled = sharePrefApp.isGameSoundOn
-        AdsHelper.loadReward(this, Constants.AdsKey.rewarded_items, Constants.RemoteKeys.rewarded_items)
+        if (isAdOn) AdsHelper.loadReward(this, Constants.AdsKey.rewarded_items, Constants.RemoteKeys.rewarded_items)
         binding.rcvSkin.adapter = adapter
         // Không nháy ảnh khi một ô đổi trạng thái
         binding.rcvSkin.itemAnimator = null
@@ -79,10 +84,10 @@ class BusSkinsActivity : BaseActivity<SkinViewModel, ActivityBusSkinsBinding>() 
     }
 
     private fun renderAction(item: SkinItem) = with(binding) {
-        ivActionAds.isVisible = !item.isUnlocked
+        ivActionAds.isVisible = !item.isUnlocked && isAdOn
         tvAction.setText(
             when {
-                !item.isUnlocked -> R.string.game_watch_ad
+                !item.isUnlocked && isAdOn -> R.string.game_watch_ad
                 item.isSelected -> R.string.game_skin_in_use
                 else -> R.string.game_skin_use
             }
@@ -99,7 +104,11 @@ class BusSkinsActivity : BaseActivity<SkinViewModel, ActivityBusSkinsBinding>() 
     private fun onActionClick() {
         val item = (viewModel.uiState.value as? SkinUiState.Success)?.previewed ?: return
         soundPlayer.play(GameSound.TAP)
-        if (item.isUnlocked) viewModel.selectSkin(item.skin) else unlockWithAd(item.skin)
+        when {
+            item.isUnlocked -> viewModel.selectSkin(item.skin)
+            isAdOn -> unlockWithAd(item.skin)
+            else -> viewModel.unlockSkin(item.skin)
+        }
     }
 
     /** Xem hết quảng cáo thì mở khóa vĩnh viễn và dùng luôn skin đó. */

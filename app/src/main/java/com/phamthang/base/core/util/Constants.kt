@@ -54,6 +54,10 @@ object Constants {
         const val top_template = "top_template"
         const val top_category = "top_category"
 
+        // Bật quảng cáo nhận thưởng ở từng chỗ; false thì người chơi nhận thưởng luôn, không phải xem
+        const val rewarded_slot = "rewarded_slot"
+        const val rewarded_skill = "rewarded_skill"
+        const val rewarded_skin = "rewarded_skin"
 
     }
 

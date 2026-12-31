@@ -22,11 +22,14 @@
             android:exported="true"
             android:screenOrientation="portrait"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
+            <!-- Launcher đang trỏ vào HomeActivity để test. Trước khi phát hành, bỏ comment ở đây và comment lại ở HomeActivity:
+                 Splash là nơi khởi tạo quảng cáo và tải Remote Config.
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            -->
         </activity>
         <activity
             android:name="com.phamthang.base.presentation.home.HomeActivity"
@@ -34,11 +37,11 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.MyApp.Game"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
-            <!-- <intent-filter>
-                 <action android:name="android.intent.action.MAIN" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
 
-                 <category android:name="android.intent.category.LAUNCHER" />
-             </intent-filter>-->
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
         <activity
             android:name="com.phamthang.base.presentation.default_ui.permission.PermissionActivity"
