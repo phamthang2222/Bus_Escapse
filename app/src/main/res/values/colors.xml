@@ -286,4 +286,60 @@
     <color name="game_skin_selected_border">#E76208</color>
     <color name="game_text_outline_screen">#103C59</color>
     <color name="game_text_shadow_screen">#0C3249</color>
+
+    <!-- Khung nền của Setting, Edit Profile và Language -->
+    <color name="game_screen_panel">#FFF4DA</color>
+    <color name="game_screen_panel_border">#FFDF94</color>
+    <color name="game_text_link">#116A8C</color>
+    <color name="game_text_value">#37607A</color>
+    <color name="game_text_footer">#466172</color>
+
+    <!-- Màn Setting và công tắc -->
+    <color name="game_setting_card">#FFFEFA</color>
+    <color name="game_setting_card_border">#F4C269</color>
+    <color name="game_setting_card_shadow">#29A86720</color>
+    <color name="game_setting_divider">#ECDCC2</color>
+    <color name="game_setting_arrow">#0F668A</color>
+    <color name="game_switch_shade">#610A2941</color>
+    <color name="game_switch_thumb_shadow">#26000000</color>
+    <color name="game_switch_thumb_edge">#0F000000</color>
+
+    <!-- Màn Edit Profile -->
+    <color name="game_profile_edit">#176585</color>
+    <color name="game_avatar_start">#90E5FF</color>
+    <color name="game_avatar_end">#28A9D2</color>
+    <color name="game_name_border">#DAB464</color>
+    <color name="game_name_shadow">#3DB57526</color>
+    <color name="game_error_border">#C41C33</color>
+    <color name="game_error_icon">#BA1731</color>
+    <color name="game_error_text">#AC132A</color>
+    <color name="game_profile_tab">#F4DBA1</color>
+    <color name="game_profile_selected">#12965B</color>
+    <color name="game_profile_pending">#FF9300</color>
+    <color name="game_profile_ads">#FA7900</color>
+    <color name="game_profile_lock">#30132D48</color>
+
+    <!-- Màn Language -->
+    <color name="game_language_border">#EFC277</color>
+    <color name="game_language_arrow">#145475</color>
+    <color name="game_language_selected">#E0F5FF</color>
+    <color name="game_language_radio">#98ADBC</color>
+
+    <!-- Splash, Intro, Welcome, No Internet và hộp thoại Rate Us -->
+    <color name="game_loading_track">#143751</color>
+    <color name="game_loading_shine">#B8FFF581</color>
+    <color name="game_loading_note">#F9FAFB</color>
+    <color name="game_intro_panel">#FFF9E5</color>
+    <color name="game_text_outline_intro">#FFFFFF</color>
+    <color name="game_text_shadow_intro">#D9671621</color>
+    <color name="game_text_intro">#575757</color>
+    <color name="game_intro_dot">#9FB2BD</color>
+    <color name="game_intro_dot_selected">#FA7900</color>
+    <color name="game_notice_card">#FFF8E5</color>
+    <color name="game_notice_card_border">#123853</color>
+    <color name="game_notice_card_shadow">#590A2941</color>
+    <color name="game_notice_icon">#FFFAFF</color>
+    <color name="game_notice_icon_border">#FFBD49</color>
+    <color name="game_text_notice">#33566C</color>
+    <color name="game_rate_star">#F3A308</color>
 </resources>

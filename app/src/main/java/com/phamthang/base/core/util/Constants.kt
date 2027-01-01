@@ -59,6 +59,7 @@ object Constants {
         const val rewarded_skill = "rewarded_skill"
         const val rewarded_skin = "rewarded_skin"
         const val rewarded_map = "rewarded_map"
+        const val rewarded_profile = "rewarded_profile"
 
     }
 
@@ -104,9 +105,8 @@ object Constants {
         const val Onboarding3_start_view = "Onboarding3_start_view"
         const val onboarding3_start_click = "onboarding3_start_click"
         const val onboarding_next_click = "onboarding_next_click"
-        const val permission_open = "permission_open"
-        const val permission_allow_click = "permission_allow_click"
-        const val permission_continue_click = "permission_continue_click"
+        const val welcome_open = "welcome_open"
+        const val welcome_continue_click = "welcome_continue_click"
         const val rate_show = "rate_show"
         const val position = "position"
         const val rate_not_now = "rate_not_now"
@@ -115,6 +115,7 @@ object Constants {
         const val home_open = "home_open"
         const val home_view = "home_view"
         const val setting_view = "setting_view"
+        const val setting_profile_click = "setting_profile_click"
         const val setting_language_click = "setting_language_click"
         const val setting_policy_click = "setting_policy_click"
         const val setting_share_click = "setting_share_click"

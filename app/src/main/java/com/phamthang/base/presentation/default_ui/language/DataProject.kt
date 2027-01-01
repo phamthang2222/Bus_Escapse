@@ -11,6 +11,17 @@ object DataProject {
         val lists: MutableList<LanguageModel> = kotlin.collections.ArrayList()
         lists.add(
             LanguageModel(
+                "English", "en", false, R.drawable.ic_english_flag,
+                mutableListOf(
+                    LanguageSubModel(R.drawable.flag_el_uk, "English (UK)", "en", false),
+                    LanguageSubModel(R.drawable.flag_el_us, "English (US)", "en", false),
+                    LanguageSubModel(R.drawable.flag_el_india, "English (India)", "en", false),
+                    LanguageSubModel(R.drawable.flag_el_international, "English (International)", "en", false)
+                )
+            )
+        )
+        lists.add(
+            LanguageModel(
                 "Hindi", "hi", false, R.drawable.ic_hindi_flag,
                 mutableListOf(
                     LanguageSubModel(R.drawable.flag_hindi_india, "Hindi (Standard – India)", "hi", false),
@@ -35,17 +46,6 @@ object DataProject {
                     LanguageSubModel(R.drawable.flag_fr_fr, "French (France)", "fr", false),
                     LanguageSubModel(R.drawable.flag_fr_canada, "French (Canada)", "fr", false),
                     LanguageSubModel(R.drawable.flag_fr_afica, "French (Africa)", "fr", false)
-                )
-            )
-        )
-        lists.add(
-            LanguageModel(
-                "English", "en", false, R.drawable.ic_english_flag,
-                mutableListOf(
-                    LanguageSubModel(R.drawable.flag_el_uk, "English (UK)", "en", false),
-                    LanguageSubModel(R.drawable.flag_el_us, "English (US)", "en", false),
-                    LanguageSubModel(R.drawable.flag_el_india, "English (India)", "en", false),
-                    LanguageSubModel(R.drawable.flag_el_international, "English (International)", "en", false)
                 )
             )
         )
@@ -106,7 +106,7 @@ object DataProject {
         )
         lists.add(
             LanguageModel(
-                "Rusian", "ru", false, R.drawable.ic_russia_flag,
+                "Russian", "ru", false, R.drawable.ic_russia_flag,
                 mutableListOf()
             )
         )

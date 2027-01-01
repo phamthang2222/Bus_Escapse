@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Công tắc không tự lưu trạng thái: ba hàng dùng chung id nên hệ thống sẽ khôi phục nhầm -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="70dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="17dp">
+
+    <ImageView
+        android:id="@+id/ivIcon"
+        style="@style/Widget.Game.SettingIcon"
+        tools:src="@drawable/ic_game_music" />
+
+    <TextView
+        android:id="@+id/tvName"
+        style="@style/Text.Game.Label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="13dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        tools:text="@string/game_setting_music" />
+
+    <com.phamthang.base.core.ui.component.GameSwitch
+        android:id="@+id/swSetting"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingVertical="10dp"
+        android:paddingStart="10dp"
+        android:saveEnabled="false"
+        tools:checked="true" />
+</LinearLayout>

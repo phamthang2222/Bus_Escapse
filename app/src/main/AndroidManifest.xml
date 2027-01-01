@@ -44,7 +44,12 @@
             </intent-filter>
         </activity>
         <activity
-            android:name="com.phamthang.base.presentation.default_ui.permission.PermissionActivity"
+            android:name=".presentation.default_ui.welcome.WelcomeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+        <activity
+            android:name=".presentation.default_ui.welcome_back.WelcomeBackActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
@@ -89,6 +94,13 @@
             android:name=".presentation.default_ui.setting.SettingActivity"
             android:exported="false"
             android:screenOrientation="portrait"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <activity
+            android:name=".presentation.profile.EditProfileActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateHidden|adjustPan"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <meta-data

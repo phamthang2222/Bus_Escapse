@@ -43,7 +43,7 @@ Hệ thống Base đã tích hợp sẵn toàn bộ luồng quảng cáo khởi 
 | **Language First Open** | `LanguageStartActivity` | `native_language`, `native_language_2`, `native_click`, `inter_splash`, `native_intro` | Hiển thị native đôi (`NATIVE_LARGE_ABOVE`) kèm `setupCtaZoomAnimation()`, đổi sang `native_click` khi chọn ngôn ngữ/dropdown, preload `native_intro`, và hiển thị `inter_splash` khi bấm Done. |
 | **Language Setting** | `LanguageSettingActivity` | `banner_setting` | Load banner ở đáy màn hình qua `AdsHelper.loadBannerAds(...)`. |
 | **Intro / Onboarding** | `TutorialActivity`, `IntroAdapter` | `native_intro`, `native_intro_2`, `native_intro_full`, `native_intro_full_2`, `native_intro_full1`, `native_intro_full1_2`, `inter_intro` | Hiển thị `native_intro` (`NATIVE_SMALL_ABOVE`), chèn trang quảng cáo full màn giữa slide 1-2 (`native_intro_full`) và slide 3-4 (`native_intro_full1`), preload `inter_intro` ở slide 2 và hiển thị sau bước Rate (lần mở 2, 5, 9) khi vào màn tiếp theo. |
-| **Permission** | `PermissionActivity` | `native_per` | Hiển thị `native_per` (`NATIVE_LARGE_ABOVE`) kèm `setupCtaZoomAnimation()`. Tự động disable AppOpen khi mở hộp thoại cấp quyền hệ thống và enable lại ở `onResume()`. |
+| **Welcome** | `WelcomeActivity` | `native_per` | Thay cho màn Permission ở lần mở app đầu tiên. Hiển thị `native_per` (`NATIVE_LARGE_ABOVE`) kèm `setupCtaZoomAnimation()`. |
 | **Welcome Back / Resume** | `WelcomeBackActivity`, `BaseActivity` | `resume_wb`, `native_wb` | Tự động bật AppOpen Resume trong `BaseActivity.onResume()` nếu `resume_wb` bật; preload và hiển thị resume ad tại `WelcomeBackActivity`. |
 | **Setting** | `SettingActivity` | AppOpen Resume | Tự động bật lại AppOpen Resume sau 500ms trong `onResume()`. Không gắn `inter_all` tại màn Setting. |
 
@@ -146,7 +146,7 @@ Dựa vào mô tả trong cột **Placement** trên Google Sheet để chọn `N
       - `DialogReward.ACTION_WATCH` -> Gọi `AdsHelper.showReward(...)` với key đơn (`rewarded_items`).
       - `DialogReward.ACTION_WATCH_ALL` -> Gọi `AdsHelper.showDoubleReward(...)` với key mở toàn bộ (`rewarded_all`).
 
-- **Bật tắt từng chỗ nhận thưởng**: mỗi chỗ có một key boolean riêng (`rewarded_slot`, `rewarded_skill`, `rewarded_skin`, `rewarded_map`), mặc định `false`.
+- **Bật tắt từng chỗ nhận thưởng**: mỗi chỗ có một key boolean riêng (`rewarded_slot`, `rewarded_skill`, `rewarded_skin`, `rewarded_map`, `rewarded_profile`), mặc định `false`.
   - Đọc bằng `AdsHelper.isRewardOn(context, Constants.RemoteKeys.<key>)`. `false` thì trao thưởng luôn và ẩn nhãn Ads, `true` thì phải xem quảng cáo.
   - Thêm chỗ mới: khai báo key trong `Constants.RemoteKeys`, thêm vào `rewardPlacements` của `AdsHelper` và `addListTurnOffRemoteKeys()`.
 

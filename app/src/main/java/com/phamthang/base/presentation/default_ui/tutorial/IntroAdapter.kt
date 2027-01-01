@@ -4,13 +4,14 @@ import android.app.Activity
 import android.os.Handler
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.phamthang.base.R
+import com.phamthang.base.core.extension.clickWithBounce
 import com.phamthang.base.core.extension.loadImage
-import com.phamthang.base.core.extension.tap
 import com.phamthang.base.core.util.Constants
 import com.phamthang.base.databinding.ItemGuideBinding
 import com.phamthang.base.databinding.LayoutItemAdsIntroFullBinding
@@ -142,6 +143,13 @@ class IntroAdapter(
         fun bind(data: IntroModel) {
             data.img.let { binding.imgGuide.loadImage(it) }
             binding.tvTitle.text = data.title
+            binding.tvTitle.setGradientColors(
+                intArrayOf(
+                    ContextCompat.getColor(context, R.color.game_orange_start),
+                    ContextCompat.getColor(context, R.color.game_orange_end)
+                ),
+                isVertical = true
+            )
             binding.tvContent.text = data.content
         }
     }
@@ -187,7 +195,7 @@ class IntroAdapter(
                 }, 700)
 
             }
-            binding.imgExit.tap {
+            binding.imgExit.clickWithBounce {
                 onCLickExit()
             }
         }

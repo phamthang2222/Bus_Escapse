@@ -1,45 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:background="@color/bg_activity"
-    android:layout_height="wrap_content"
-    android:layout_marginStart="@dimen/_15sdp"
-    android:padding="@dimen/_8sdp">
-
+    android:layout_height="42dp"
+    android:layout_marginBottom="1dp"
+    android:background="@drawable/bg_language_sub"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="11dp"
+    android:paddingEnd="10dp">
 
     <ImageView
         android:id="@+id/ivFlag"
         android:layout_width="40dp"
         android:layout_height="24dp"
-        android:scaleType="fitXY"
-        android:visibility="visible"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:srcCompat="@tools:sample/avatars" />
+        android:importantForAccessibility="no"
+        tools:src="@drawable/flag_el_us" />
 
-    <com.phamthang.base.core.ui.component.EllipsizeTextView
-        android:id="@+id/tv_language"
+    <TextView
+        android:id="@+id/tvLanguage"
+        style="@style/Text.Game.Label.SubLanguage"
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:fontFamily="@font/poppins_regular"
-        android:text="@string/language"
-        android:gravity="center_vertical"
-        android:layout_marginStart="8dp"
-        android:textColor="@color/white"
-        android:textSize="13sp"
-        app:layout_constraintBottom_toBottomOf="@id/rb_language"
-        app:layout_constraintEnd_toStartOf="@+id/rb_language"
-        app:layout_constraintStart_toEndOf="@+id/ivFlag"
-        app:layout_constraintTop_toTopOf="@id/rb_language" />
-
-    <RadioButton
-        android:id="@+id/rb_language"
-        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:theme="@style/RadioButtonMain"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-</androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_marginHorizontal="10dp"
+        android:layout_weight="1"
+        tools:text="English (US)" />
+
+    <ImageView
+        android:id="@+id/imgState"
+        android:layout_width="23dp"
+        android:layout_height="23dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        tools:src="@drawable/ic_game_check" />
+</LinearLayout>

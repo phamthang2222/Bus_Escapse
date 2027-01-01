@@ -20,15 +20,14 @@ import com.phamthang.base.core.ads.AdsHelper
 import com.phamthang.base.core.ads.NativeType
 import com.phamthang.base.core.base.BaseActivity
 import com.phamthang.base.core.base.CommonVM
+import com.phamthang.base.core.extension.clickWithBounce
 import com.phamthang.base.core.extension.gone
 import com.phamthang.base.core.extension.setupCtaZoomAnimation
-import com.phamthang.base.core.extension.tap
 import com.phamthang.base.core.extension.visible
 import com.phamthang.base.core.ui.rate.showRate
 import com.phamthang.base.core.util.Constants
 import com.phamthang.base.databinding.ActivityTutorialBinding
 import com.phamthang.base.presentation.default_ui.language.LanguageStartActivity
-import com.phamthang.base.presentation.default_ui.permission.PermissionActivity
 import com.phamthang.base.presentation.default_ui.welcome.WelcomeActivity
 import com.phamthang.base.presentation.home.HomeActivity
 import com.vifarmer.ads.lib.Utils.EventTrackingHelper
@@ -163,7 +162,7 @@ class TutorialActivity : BaseActivity<CommonVM, ActivityTutorialBinding>() {
         binding.viewPager2.clipToPadding = false
         binding.viewPager2.clipChildren = false
         binding.viewPager2.getChildAt(0).overScrollMode = RecyclerView.OVER_SCROLL_ALWAYS
-        setupIndicators(binding.viewPager2.adapter?.itemCount ?: 0)
+        setupIndicators(mHelpGuid.count { it.position != 99 })
 
         binding.viewPager2.registerOnPageChangeCallback(object : OnPageChangeCallback() {
             @SuppressLint("InvalidAnalyticsName", "UseCompatLoadingForDrawables")
@@ -175,13 +174,14 @@ class TutorialActivity : BaseActivity<CommonVM, ActivityTutorialBinding>() {
                     isFirst = false
                     return
                 }
-                setCurrentIndicator(position)
+                // Trang quảng cáo không có dấu trang riêng
+                val page = mHelpGuid[position].position
+                if (page != 99) setCurrentIndicator(page - 1)
                 updateAdLayoutVisibility(position)
             }
         })
 
-        binding.tvNext.tap {
-
+        binding.tvNext.clickWithBounce {
             if (mHelpGuid[binding.viewPager2.currentItem].position <= 4) {
                 EventTrackingHelper.logEvent(
                     this,
@@ -262,15 +262,10 @@ class TutorialActivity : BaseActivity<CommonVM, ActivityTutorialBinding>() {
     }
 
     private fun startNextAct() {
-        val openHome = sharePrefApp.isFirstOpenApp
-        if (!openHome) {
-            showActivity(HomeActivity::class.java, null)
-            finishAffinity()
-        } else {
-            showActivity(PermissionActivity::class.java, null)
-            finishAffinity()
-        }
-
+        // Welcome chỉ hiện ở lần mở app đầu tiên; HomeActivity tắt cờ này
+        val next = if (sharePrefApp.isFirstOpenApp) WelcomeActivity::class.java else HomeActivity::class.java
+        showActivity(next, null)
+        finishAffinity()
     }
 
     private fun setupIndicators(count: Int) {

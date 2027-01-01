@@ -28,6 +28,12 @@ class SharePrefApp @Inject constructor(
         const val GAME_GUIDE_DONE = "GAME_GUIDE_DONE"
         const val GAME_INTROS_SEEN = "GAME_INTROS_SEEN"
         const val GAME_SKILL_COUNT = "GAME_SKILL_COUNT_"
+        const val PROFILE_NAME = "PROFILE_NAME"
+        const val PROFILE_PLAYER_ID = "PROFILE_PLAYER_ID"
+        const val PROFILE_AVATAR = "PROFILE_AVATAR"
+        const val PROFILE_AVATARS_UNLOCKED = "PROFILE_AVATARS_UNLOCKED"
+        const val PROFILE_BADGE = "PROFILE_BADGE"
+        const val PROFILE_BADGES_UNLOCKED = "PROFILE_BADGES_UNLOCKED"
 
         /** Số lượt tặng sẵn của mỗi skill. */
         const val FREE_SKILL_COUNT = 1
@@ -121,4 +127,29 @@ class SharePrefApp @Inject constructor(
     fun getGameSkillCount(name: String): Int = sharePref.getInt(GAME_SKILL_COUNT + name, FREE_SKILL_COUNT)
 
     fun setGameSkillCount(name: String, count: Int) = sharePref.edit { putInt(GAME_SKILL_COUNT + name, count) }
+
+    // Hồ sơ người chơi: ảnh đại diện và huy hiệu lưu theo tên trong Avatar, Badge; ID là 0 khi chưa tạo
+    var profileName : String
+        get() = sharePref.getString(PROFILE_NAME, null).orEmpty()
+        set(value) = sharePref.edit { putString(PROFILE_NAME, value) }
+
+    var profilePlayerId : Int
+        get() = sharePref.getInt(PROFILE_PLAYER_ID, 0)
+        set(value) = sharePref.edit { putInt(PROFILE_PLAYER_ID, value) }
+
+    var profileAvatar : String
+        get() = sharePref.getString(PROFILE_AVATAR, null).orEmpty()
+        set(value) = sharePref.edit { putString(PROFILE_AVATAR, value) }
+
+    var profileAvatarsUnlocked : Set<String>
+        get() = sharePref.getStringSet(PROFILE_AVATARS_UNLOCKED, emptySet()) ?: emptySet()
+        set(value) = sharePref.edit { putStringSet(PROFILE_AVATARS_UNLOCKED, value) }
+
+    var profileBadge : String
+        get() = sharePref.getString(PROFILE_BADGE, null).orEmpty()
+        set(value) = sharePref.edit { putString(PROFILE_BADGE, value) }
+
+    var profileBadgesUnlocked : Set<String>
+        get() = sharePref.getStringSet(PROFILE_BADGES_UNLOCKED, emptySet()) ?: emptySet()
+        set(value) = sharePref.edit { putStringSet(PROFILE_BADGES_UNLOCKED, value) }
 }

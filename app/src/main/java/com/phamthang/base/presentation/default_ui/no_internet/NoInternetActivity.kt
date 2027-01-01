@@ -4,23 +4,21 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import com.phamthang.base.core.base.BaseActivity
-import com.phamthang.base.core.extension.tap
+import com.phamthang.base.core.extension.clickWithBounce
 import com.phamthang.base.databinding.ActivityNoInternetBinding
 import com.vifarmer.ads.lib.ads.app_open_ads.AppOpenManager
-import kotlin.jvm.java
-import kotlin.jvm.javaClass
 
 class NoInternetActivity : BaseActivity<NoInternetViewModel, ActivityNoInternetBinding>() {
     override fun createViewModel(): Class<NoInternetViewModel> = NoInternetViewModel::class.java
     override fun getViewDataBinding(): ActivityNoInternetBinding = ActivityNoInternetBinding.inflate(layoutInflater)
 
     override fun initView() {
-        
+
     }
 
     override fun bindViewModel() {
 
-        binding.tvTryAgain.tap {
+        binding.tvTryAgain.clickWithBounce {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // For Android 10 and above, prompt the user to enable Wi-Fi
                 val panelIntent = Intent(Settings.Panel.ACTION_WIFI)
