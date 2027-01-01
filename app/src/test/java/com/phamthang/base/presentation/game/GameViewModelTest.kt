@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.phamthang.base.domain.game.GameRepository
 import com.phamthang.base.domain.game.GameStatus
 import com.phamthang.base.domain.game.LoseReason
+import com.phamthang.base.domain.game.intro.Intro
 import com.phamthang.base.domain.game.skill.Skill
 import com.phamthang.base.engine.scene.SceneProgress
 import com.phamthang.base.levelgen.TestLevels
@@ -45,6 +46,8 @@ class GameViewModelTest {
         coEvery { repository.unlockLevel(any()) } returns Result.success(Unit)
         coEvery { repository.isGuideDone() } returns Result.success(true)
         coEvery { repository.setGuideDone() } returns Result.success(Unit)
+        coEvery { repository.getSeenIntros() } returns Result.success(emptySet())
+        coEvery { repository.setIntroSeen(any()) } returns Result.success(Unit)
         coEvery { repository.getSkillCounts() } returns Result.success(Skill.entries.associateWith { 1 })
         coEvery { repository.saveSkillCount(any(), any()) } returns Result.success(Unit)
         coEvery { repository.getLevel(any()) } answers { Result.success(TestLevels.all[firstArg<Int>() - 1]) }
@@ -238,6 +241,27 @@ class GameViewModelTest {
         viewModel.finishGuide()
         advanceUntilIdle()
         coVerify(exactly = 0) { repository.setGuideDone() }
+    }
+
+    @Test
+    fun `chi gioi thieu nhung thu chua gap va luu lai khi xem xong`() = runTest {
+        coEvery { repository.getSeenIntros() } returns Result.success(setOf(Intro.SMALL_BUS, Intro.TRUCK))
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(Intro.entries - Intro.SMALL_BUS - Intro.TRUCK, viewModel.success.pendingIntros)
+
+        viewModel.finishIntro(Intro.KEY)
+        advanceUntilIdle()
+        assertFalse(Intro.KEY in viewModel.success.pendingIntros)
+        coVerify(exactly = 1) { repository.setIntroSeen(Intro.KEY) }
+    }
+
+    @Test
+    fun `khong doc duoc danh sach da gap thi khong gioi thieu gi`() = runTest {
+        coEvery { repository.getSeenIntros() } returns Result.failure(IllegalStateException())
+        val viewModel = GameViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(emptyList<Intro>(), viewModel.success.pendingIntros)
     }
 
     @Test

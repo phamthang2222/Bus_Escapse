@@ -1,5 +1,6 @@
 package com.phamthang.base.domain.game
 
+import com.phamthang.base.domain.game.intro.Intro
 import com.phamthang.base.domain.game.level.Level
 import com.phamthang.base.domain.game.skill.Skill
 
@@ -25,6 +26,10 @@ interface GameRepository {
     /** Người chơi đã làm theo hướng dẫn chạm ở màn đầu chưa. */
     suspend fun isGuideDone(): Result<Boolean>
     suspend fun setGuideDone(): Result<Unit>
+
+    /** Những thứ người chơi đã được giới thiệu. */
+    suspend fun getSeenIntros(): Result<Set<Intro>>
+    suspend fun setIntroSeen(intro: Intro): Result<Unit>
 
     /** Số lượt còn lại của từng skill. */
     suspend fun getSkillCounts(): Result<Map<Skill, Int>>

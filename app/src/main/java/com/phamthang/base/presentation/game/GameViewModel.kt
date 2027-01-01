@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phamthang.base.domain.game.GameRepository
 import com.phamthang.base.domain.game.GameStatus
+import com.phamthang.base.domain.game.intro.Intro
 import com.phamthang.base.domain.game.skill.Skill
 import com.phamthang.base.engine.scene.SceneProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,6 +76,12 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch { gameRepository.setGuideDone() }
     }
 
+    /** Người chơi đã xem câu giới thiệu [intro]; từ giờ không hiện lại. */
+    fun finishIntro(intro: Intro) {
+        updateSuccess { it.copy(pendingIntros = it.pendingIntros - intro) }
+        viewModelScope.launch { gameRepository.setIntroSeen(intro) }
+    }
+
     fun startTowSelection() = updateSuccess { it.copy(towSelection = TowSelection()) }
 
     /** Chọn xe [busId] để kéo; chạm lại vào xe đang chọn thì bỏ chọn. */
@@ -133,6 +140,7 @@ class GameViewModel @Inject constructor(
             val unlockedLevel = gameRepository.getUnlockedLevel().getOrDefault(levelNumber)
             val skillCounts = gameRepository.getSkillCounts().getOrDefault(emptyMap())
             val isGuiding = levelNumber == FIRST_LEVEL && !gameRepository.isGuideDone().getOrDefault(true)
+            val seenIntros = gameRepository.getSeenIntros().getOrDefault(Intro.entries.toSet())
             val levelCount = gameRepository.getLevelCount().getOrDefault(levelNumber)
             _uiState.value = gameRepository.getLevel(levelNumber).fold(
                 onSuccess = { level ->
@@ -150,7 +158,8 @@ class GameViewModel @Inject constructor(
                         unlockedLevel = unlockedLevel,
                         status = GameStatus.Playing,
                         skillCounts = skillCounts,
-                        isGuiding = isGuiding
+                        isGuiding = isGuiding,
+                        pendingIntros = Intro.entries - seenIntros
                     )
                 },
                 onFailure = { GameUiState.Error }

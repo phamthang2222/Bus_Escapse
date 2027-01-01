@@ -19,6 +19,9 @@ import com.phamthang.base.domain.game.bus.BusState
 import com.phamthang.base.domain.game.geometry.Box
 import com.phamthang.base.domain.game.geometry.Layout
 import com.phamthang.base.domain.game.geometry.Vec
+import com.phamthang.base.domain.game.geometry.forwardX
+import com.phamthang.base.domain.game.geometry.forwardZ
+import com.phamthang.base.domain.game.intro.Intro
 import com.phamthang.base.domain.game.level.Level
 import com.phamthang.base.domain.skin.BusSkin
 import com.phamthang.base.domain.skin.MapSkin
@@ -26,6 +29,7 @@ import com.phamthang.base.engine.control.SkillController
 import com.phamthang.base.engine.control.SlotController
 import com.phamthang.base.engine.model.ClassicModels
 import com.phamthang.base.engine.model.GroundModel
+import com.phamthang.base.engine.model.IceModel
 import com.phamthang.base.engine.model.Models
 import com.phamthang.base.engine.model.PropSpot
 import com.phamthang.base.engine.model.busArt
@@ -61,7 +65,7 @@ data class SceneProgress(
     val isAlmostLost: Boolean = false
 )
 
-/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast], [skin], [slots] và [skills] dùng được từ luồng giao diện. */
+/** Sân chơi 3D. Chạy trên luồng OpenGL; [load], [fast], [skin], [slots], [skills] và [intros] dùng được từ luồng giao diện. */
 class GameScene(
     private val slots: SlotController = SlotController(),
     private val sounds: MutableSharedFlow<GameSound> = MutableSharedFlow(),
@@ -104,6 +108,9 @@ class GameScene(
     val guideTarget: StateFlow<GuideTarget?> = _guideTarget.asStateFlow()
     private var guideBus: Bus? = null
 
+    /** Câu giới thiệu khi người chơi gặp loại xe hoặc vật cản mới. */
+    val intros = IntroGuide()
+
     /** Đang cho người chơi chọn xe để kéo thì [towChoices] có các xe đang đậu ở bến. */
     @Volatile
     var isChoosingTow = false
@@ -136,7 +143,7 @@ class GameScene(
     private lateinit var people: Batch
     private lateinit var busBatches: Map<BusSize, Batch>
     private lateinit var particles: Batch
-    private lateinit var iceBatches: Map<BusSize, Batch>
+    private lateinit var iceBatches: Map<BusSize, IceBatches>
     private lateinit var keyFences: Batch
     private lateinit var countdownFences: Batch
     private lateinit var labels: SceneLabels
@@ -173,7 +180,7 @@ class GameScene(
         people = Batch(Models.person(), Batch.MAX_COPIES)
         busBatches = buildBuses(skin)
         particles = Batch(Models.particle(), Batch.MAX_COPIES)
-        iceBatches = BusSize.entries.associateWith { Batch(Models.ice(it.length, it.width), 8) }
+        iceBatches = buildIce(skin)
         keyFences = Batch(Models.fence("F2473C", "FFFFFF"), 8)
         countdownFences = Batch(Models.fence("FFC414", "33364A"), 8)
         labels = SceneLabels()
@@ -192,6 +199,17 @@ class GameScene(
             val model = busModel(skin, size)
             Batch(model, model.copiesUpTo(MAX_BUS_COPIES), busArt(skin, size))
         }
+    }
+
+    /** Băng phải cao hơn nóc xe nên dựng lại theo skin. */
+    private fun buildIce(skin: BusSkin) = BusSize.entries.associateWith { size ->
+        val model = IceModel(size, roofHeight(skin, size))
+        IceBatches(Batch(model.glass(), MAX_ICE_COPIES), Batch(model.streaks(), MAX_ICE_COPIES), Batch(model.frame(), MAX_ICE_COPIES))
+    }
+
+    /** Ba phần của khối băng, xem [IceModel]. */
+    private class IceBatches(val glass: Batch, val streaks: Batch, val frame: Batch) {
+        val all = listOf(glass, streaks, frame)
     }
 
     private fun buildMap(map: MapSkin) {
@@ -302,6 +320,12 @@ class GameScene(
         })
     }
 
+    /** Giữa mép trên của [bus] trên màn hình. */
+    private fun topOf(bus: Bus): ScreenPoint {
+        val outline = outlineOf(bus, bus.parkedBox())
+        return ScreenPoint((outline.minOf { it.x } + outline.maxOf { it.x }) / 2, outline.minOf { it.y })
+    }
+
     /** Game đang dừng nên xe đứng yên; [StateFlow] tự bỏ qua khi danh sách không đổi. */
     private fun updateTowChoices(engine: GameEngine) {
         _towChoices.value = if (!isChoosingTow) emptyList()
@@ -332,6 +356,7 @@ class GameScene(
             .minByOrNull { (it.x - x) * (it.x - x) + (it.z - z) * (it.z - z) }
         if (bus != null) {
             engine.tapBus(bus)
+            intros.onBusTapped()
             return
         }
         val roadX = groundX(0f)
@@ -339,6 +364,7 @@ class GameScene(
         val towed = engine.towTruck.bus
         if (towed != null && abs(roadZ - Layout.DOCK_Z) <= DOCK_TAP_HALF_LENGTH && roadX > engine.towTruck.noseX - WAITING_TAP_MARGIN) {
             engine.tapBus(towed)
+            intros.onBusTapped()
             return
         }
         if (engine.status != GameStatus.Playing) return
@@ -370,6 +396,8 @@ class GameScene(
         if (wantedSkin != loadedSkin) {
             busBatches.values.forEach(Batch::dispose)
             busBatches = buildBuses(wantedSkin)
+            iceBatches.values.flatMap { it.all }.forEach(Batch::dispose)
+            iceBatches = buildIce(wantedSkin)
         }
         val wantedMap = mapSkin
         if (wantedMap != loadedMap) {
@@ -391,6 +419,7 @@ class GameScene(
             if (before == GameStatus.Playing) playResult(engine.status)
             updateGuide(engine)
             updateTowChoices(engine)
+            intros.update(engine, dt, isAllowed = !isGuiding && !isChoosingTow) { topOf(it) }
             _progress.value = SceneProgress(
                 attempt, engine.crashes, engine.passengersLeft, engine.status, engine.isAlmostLost
             )
@@ -435,7 +464,10 @@ class GameScene(
                 effects.smoke(event.fence.x, event.fence.z, 10)
                 effects.confetti(event.fence.x, event.fence.z, 14)
             }
-            is GameEvent.Thawed -> effects.smoke(event.bus.x, event.bus.z, 14)
+            is GameEvent.Thawed -> {
+                effects.smoke(event.bus.x, event.bus.z, 6)
+                effects.iceShards(event.bus.x, event.bus.z)
+            }
             is GameEvent.Towed, is GameEvent.DocksFull, is GameEvent.StillFrozen, is GameEvent.Boarded -> Unit
         }
     }
@@ -476,7 +508,7 @@ class GameScene(
         shader.drawShadow(countdownFences)
         shader.endShadows()
         busBatches.values.forEach { shader.drawSolid(it, 0.07f) }
-        iceBatches.values.forEach { shader.drawSolid(it, 0.05f) }
+        iceBatches.values.forEach { shader.drawSolid(it.frame) }
         shader.drawSolid(towTruck, 0.07f)
         shader.drawSolid(chainHooks, 0.05f)
         shader.drawSolid(uprightLinks, 0.06f)
@@ -486,6 +518,10 @@ class GameScene(
         shader.drawSolid(people, 0.075f)
         props.forEach { shader.drawSolid(it, 0.06f) }
         shader.drawSolid(particles)
+        for (ice in iceBatches.values) {
+            shader.drawGlass(ice.glass, ICE_ALPHA)
+            shader.drawGlass(ice.streaks, ICE_STREAK_ALPHA)
+        }
 
         badges.begin()
         for (i in 0 until engine.dockCount) {
@@ -503,12 +539,32 @@ class GameScene(
                 labels.drawSeats(camera, bus, engine.dockX(bus.dock) + 1.5f, engine.dockZ(bus.dock) + offset, pixelsPerUnit)
             }
         }
+        drawTruckCapacity(engine)
         drawMarks(engine)
         labels.end()
     }
 
+    /** Số ghế ghi ở nửa dưới của ô lớn khi ô còn trống. */
+    private fun drawTruckCapacity(engine: GameEngine) {
+        val dock = Layout.TRUCK_DOCK
+        if (!engine.isTruckDock(dock) || engine.busAt(dock) != null) return
+        labels.drawCapacity(
+            camera, engine.dockX(dock) - forwardX(Layout.DOCK_ANGLE) * CAPACITY_BACK,
+            engine.dockZ(dock) - forwardZ(Layout.DOCK_ANGLE) * CAPACITY_BACK, pixelsPerUnit, BusSize.TRUCK.seats
+        )
+    }
+
+    /** Cỡ của các dấu thuộc [intro]: phập phồng khi đang được giới thiệu. */
+    private fun pulse(intro: Intro) =
+        if (intros.target.value?.intro == intro) 1.15f + 0.15f * sin(time * PULSE_SPEED) else 1f
+
     /** Dấu hỏi, chìa khóa, dấu xoay và số đếm ngược, đặt ở đuôi xe để không che mũi tên. */
     private fun drawMarks(engine: GameEngine) {
+        val introBus = intros.target.value?.takeIf { it.intro == Intro.FROZEN }?.busId
+        val hiddenUnit = pixelsPerUnit * pulse(Intro.HIDDEN_COLOR)
+        val spinUnit = pixelsPerUnit * pulse(Intro.SPINNER)
+        val keyUnit = pixelsPerUnit * pulse(Intro.KEY)
+        val countdownUnit = pixelsPerUnit * pulse(Intro.COUNTDOWN_FENCE)
         for (bus in engine.buses) {
             if (bus.state != BusState.PARKED && bus.state != BusState.CRASHING) continue
             val back = bus.size.length / 2 - markFromTail(loadedSkin, bus.size)
@@ -517,17 +573,18 @@ class GameScene(
             val roof = roofHeight(loadedSkin, bus.size)
             val ice = engine.iceLeft(bus)
             when {
-                ice > 0 -> labels.drawCountdown(camera, x, roof, z, pixelsPerUnit, ice, isIce = true)
-                bus.spec.isSpinner -> labels.drawSpin(camera, x, roof + bus.lift, z, pixelsPerUnit)
-                bus.spec.hasKey -> labels.drawKey(camera, x, roof, z, pixelsPerUnit)
-                engine.isColorHidden(bus) -> labels.drawQuestion(camera, x, roof, z, pixelsPerUnit)
+                // Nhãn giới thiệu trên xe đã ghi con số này
+                ice > 0 -> if (introBus != bus.id) labels.drawCountdown(camera, x, roof, z, pixelsPerUnit, ice, isIce = true)
+                bus.spec.isSpinner -> labels.drawSpin(camera, x, roof + bus.lift, z, spinUnit)
+                bus.spec.hasKey -> labels.drawKey(camera, x, roof, z, keyUnit)
+                engine.isColorHidden(bus) -> labels.drawQuestion(camera, x, roof, z, hiddenUnit)
             }
         }
         for (fence in engine.fences) {
             if (engine.isOpen(fence)) continue
-            if (fence.openAfter == 0) labels.drawKey(camera, fence.x, FENCE_HEIGHT, fence.z, pixelsPerUnit)
+            if (fence.openAfter == 0) labels.drawKey(camera, fence.x, FENCE_HEIGHT, fence.z, keyUnit)
             else labels.drawCountdown(
-                camera, fence.x, FENCE_HEIGHT, fence.z, pixelsPerUnit, engine.countdown(fence), isIce = false
+                camera, fence.x, FENCE_HEIGHT, fence.z, countdownUnit, engine.countdown(fence), isIce = false
             )
         }
     }
@@ -546,13 +603,14 @@ class GameScene(
         flatLinks.clear()
         uprightLinks.clear()
         chainHooks.clear()
+        val scale = pulse(Intro.LINKED)
         for (bus in engine.buses) {
             val partner = engine.partnerOf(bus) ?: continue
             if (!bus.isInLot || partner.id < bus.id) continue
             chainHookOf(bus, a)
             chainHookOf(partner, b)
-            chainHooks.add(a.x, CHAIN_HEIGHT, a.z, 0f, 1f, 1f, 1f)
-            chainHooks.add(b.x, CHAIN_HEIGHT, b.z, 0f, 1f, 1f, 1f)
+            chainHooks.add(a.x, CHAIN_HEIGHT, a.z, 0f, 1f, 1f, 1f, scale = scale)
+            chainHooks.add(b.x, CHAIN_HEIGHT, b.z, 0f, 1f, 1f, 1f, scale = scale)
             val dx = b.x - a.x
             val dz = b.z - a.z
             // Số mắt lẻ để hai đầu dây đều là mắt nằm ngang
@@ -561,7 +619,7 @@ class GameScene(
                 val t = (i + 0.5f) / count
                 val y = CHAIN_HEIGHT + CHAIN_ABOVE_HOOK - sin(t * PI.toFloat()) * CHAIN_SAG
                 val batch = if (i % 2 == 0) flatLinks else uprightLinks
-                batch.add(a.x + dx * t, y, a.z + dz * t, atan2(dx, -dz), 1f, 1f, 1f)
+                batch.add(a.x + dx * t, y, a.z + dz * t, atan2(dx, -dz), 1f, 1f, 1f, scale = scale)
             }
         }
     }
@@ -595,7 +653,7 @@ class GameScene(
 
     private fun collectBuses(engine: GameEngine) {
         busBatches.values.forEach(Batch::clear)
-        iceBatches.values.forEach(Batch::clear)
+        iceBatches.values.flatMap { it.all }.forEach(Batch::clear)
         val puff = (time * PUFFS_PER_SECOND).toInt()
         val isPuffing = puff != lastPuff
         lastPuff = puff
@@ -615,7 +673,9 @@ class GameScene(
                 scale = if (isInviting) 1.02f + 0.03f * sin(time * 4.5f) else 1f
             )
             if (engine.iceLeft(bus) > 0) {
-                iceBatches[bus.size]?.add(bus.x, 0f, bus.z, bus.angle * Layout.DEG, 1f, 1f, 1f, roll = roll)
+                iceBatches[bus.size]?.all?.forEach {
+                    it.add(bus.x, 0f, bus.z, bus.angle * Layout.DEG, 1f, 1f, 1f, roll = roll)
+                }
             }
         }
     }
@@ -689,7 +749,7 @@ class GameScene(
             flatLinks, uprightLinks, chainHooks
         ).forEach(Batch::dispose)
         busBatches.values.forEach(Batch::dispose)
-        iceBatches.values.forEach(Batch::dispose)
+        iceBatches.values.flatMap { it.all }.forEach(Batch::dispose)
     }
 
     private companion object {
@@ -708,7 +768,7 @@ class GameScene(
         const val CHAIN_HEIGHT = 3.4f
         const val CHAIN_ABOVE_HOOK = 0.22f
         const val CHAIN_SAG = 0.25f
-        const val CHAIN_LINK_LENGTH = 0.8f
+        const val CHAIN_LINK_LENGTH = 1f
         const val WAITING_TAP_MARGIN = 1f
         const val WAITING_SLOT_GAP = 0.4f
         const val WAITING_LABEL_INSET = 1.9f
@@ -724,6 +784,11 @@ class GameScene(
         const val HIDDEN_B = 0.72f
 
         const val MAX_BUS_COPIES = 8
+        const val MAX_ICE_COPIES = 4
+        const val ICE_ALPHA = 0.38f
+        const val ICE_STREAK_ALPHA = 0.45f
+        const val CAPACITY_BACK = 3.9f
+        const val PULSE_SPEED = 6f
         const val PUFFS_PER_SECOND = 6f
         const val PERSON_SCALE = 1.17f
 

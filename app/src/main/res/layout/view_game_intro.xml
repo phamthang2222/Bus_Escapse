@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <TextView
+        android:id="@+id/tvIntroLabel"
+        style="@style/Text.Game.IntroLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_game_intro_label"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:minWidth="58dp"
+        android:minHeight="24dp"
+        android:paddingHorizontal="10dp"
+        tools:text="@string/game_intro_seats" />
+
+    <TextView
+        android:id="@+id/tvIntro"
+        style="@style/Text.Game.Message.Intro"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="22dp"
+        android:accessibilityLiveRegion="polite"
+        android:background="@drawable/bg_game_message"
+        android:gravity="center"
+        android:minHeight="32dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="5dp"
+        tools:text="@string/game_intro_small_bus" />
+</merge>

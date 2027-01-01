@@ -404,6 +404,7 @@ class GameActivity : BaseActivity<GameViewModel, ActivityGameBinding>(), Android
             if (target == null) binding.guideView.hide()
             else binding.guideView.show(target, getString(R.string.game_guide_tap_bus, getString(target.color.nameRes)))
         }
+        collectLifecycleFlow(gameFragment.introTarget) { binding.introView.render(it) }
         collectLifecycleFlow(gameFragment.towChoices) { binding.towSelectView.choices = it }
     }
 

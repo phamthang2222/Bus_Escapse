@@ -1,6 +1,7 @@
 package com.phamthang.base.presentation.game
 
 import com.phamthang.base.domain.game.GameStatus
+import com.phamthang.base.domain.game.intro.Intro
 import com.phamthang.base.domain.game.level.Level
 import com.phamthang.base.domain.game.skill.Skill
 
@@ -12,6 +13,7 @@ sealed interface GameUiState {
      * [attempt] tăng mỗi lần vào màn hoặc chơi lại, để sân chơi biết khi nào phải dựng lại.
      * [usedSkills] là các skill đã dùng trong lượt chơi này; mỗi skill dùng được một lần mỗi lượt.
      * [isGuiding]: lần đầu chơi màn 1, đang chỉ cho người chơi chạm vào một xe.
+     * [pendingIntros] là những loại xe và vật cản chưa được giới thiệu; sân chơi hiện từng thứ khi nó xuất hiện.
      * [unlockedLevel] là màn cao nhất đã mở; bằng số màn cộng 1 khi đã qua hết.
      * [towSelection] khác null khi người chơi đang chọn xe để kéo; lúc này sân chơi dừng.
      */
@@ -30,6 +32,7 @@ sealed interface GameUiState {
         val usedSkills: Set<Skill> = emptySet(),
         val isAlmostLost: Boolean = false,
         val isGuiding: Boolean = false,
+        val pendingIntros: List<Intro> = emptyList(),
         val towSelection: TowSelection? = null,
         val isMusicOn: Boolean = true,
         val isVibrationOn: Boolean = true

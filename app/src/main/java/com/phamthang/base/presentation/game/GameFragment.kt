@@ -14,6 +14,7 @@ import com.phamthang.base.engine.control.SkillController
 import com.phamthang.base.engine.control.SlotController
 import com.phamthang.base.engine.scene.GameScene
 import com.phamthang.base.engine.scene.GuideTarget
+import com.phamthang.base.engine.scene.IntroTarget
 import com.phamthang.base.engine.scene.TowChoice
 import com.phamthang.base.engine.sound.GameSound
 import com.phamthang.base.presentation.skin.MapSkinUiState
@@ -62,6 +63,11 @@ class GameFragment : AndroidFragmentApplication() {
     /** Xe đang được chỉ cho người chơi chạm, hoặc null khi không hướng dẫn. */
     val guideTarget: StateFlow<GuideTarget?> = _guideTarget.asStateFlow()
 
+    private val _introTarget = MutableStateFlow<IntroTarget?>(null)
+
+    /** Loại xe hoặc vật cản mới đang được giới thiệu, null khi không có. */
+    val introTarget: StateFlow<IntroTarget?> = _introTarget.asStateFlow()
+
     private val _towChoices = MutableStateFlow<List<TowChoice>>(emptyList())
 
     /** Các xe đang đậu ở bến lúc người chơi chọn xe để kéo, rỗng khi không chọn. */
@@ -91,6 +97,7 @@ class GameFragment : AndroidFragmentApplication() {
             if (state !is GameUiState.Success) return@collectLifecycleFlow
             scene.fast = state.isFast
             scene.isGuiding = state.isGuiding
+            scene.intros.pending = state.pendingIntros
             scene.isChoosingTow = state.towSelection != null
             scene.hasSkillLeft = state.usedSkills.size < Skill.entries.size
             if (state.attempt != loadedAttempt) {
@@ -112,6 +119,8 @@ class GameFragment : AndroidFragmentApplication() {
             _guideTarget.value = target
             if (wasGuiding && target == null) viewModel.finishGuide()
         }
+        collectLifecycleFlow(scene.intros.target) { _introTarget.value = it }
+        collectLifecycleFlow(scene.intros.finished) { viewModel.finishIntro(it) }
         collectLifecycleFlow(scene.towChoices) { _towChoices.value = it }
         collectLifecycleFlow(scene.crashes) {
             if ((viewModel.uiState.value as? GameUiState.Success)?.isVibrationOn == true) context?.vibrate()
@@ -124,6 +133,7 @@ class GameFragment : AndroidFragmentApplication() {
         super.onDestroyView()
         scene = null
         _guideTarget.value = null
+        _introTarget.value = null
         _towChoices.value = emptyList()
     }
 }

@@ -32,6 +32,7 @@ com.phamthang.base
 │   ├── game/           # GameEngine, GameStatus, GameEvent, GameRepository
 │   │   ├── belt/       # Conveyor belt and passengers: Belt, RingPair, Walker
 │   │   ├── bus/        # Bus, BusSpec, BusSize, BusColor
+│   │   ├── intro/      # Intro (things introduced once, on first sight) and what shows each of them on the board
 │   │   ├── geometry/   # Layout (board dimensions), Vec, Box, Path
 │   │   ├── level/      # Level, Fence
 │   │   └── skill/      # Skill, SkillError, RefreshPlan, TowTruck
@@ -41,9 +42,9 @@ com.phamthang.base
 │   ├── skin/           # SkinRepositoryImpl, MapSkinRepositoryImpl
 │   └── wallpaper/      # Left over from the base template: model/, local/ (Room), remote/ (Retrofit)
 ├── engine/             # The 3D board drawn with libGDX, and its sounds
-│   ├── scene/          # GameScene and what it draws on top: Backdrop, SceneLabels, DockBadges, Effects, GuideTarget, TowChoice
+│   ├── scene/          # GameScene and what it draws on top: Backdrop, SceneLabels, DockBadges, Effects, GuideTarget, IntroGuide, TowChoice
 │   ├── control/        # Callbacks between the board and the screens: SlotController, SkillController
-│   ├── model/          # 3D models: Models (board), GroundModel (roads and belt), PavingModel (road patterns), MapTheme (map skins), PropModels and PropSpot (map decorations), ClassicModels, SkinModels (buses)
+│   ├── model/          # 3D models: Models (board), GroundModel (roads and belt), IceModel, PavingModel (road patterns), MapTheme (map skins), PropModels and PropSpot (map decorations), ClassicModels, SkinModels (buses)
 │   │   └── design/     # Skins drawn in Figma: DesignSkin, shared meshes; one file per body style in skins/
 │   ├── render/         # ToonShader, MeshBuilder, RoofArt
 │   └── sound/          # GameSound, GameSoundPlayer
@@ -53,7 +54,7 @@ com.phamthang.base
     ├── game/           # GameActivity, GameFragment, GameViewModel, GameUiState
     │   ├── dialog/     # Win, Failed, Quit, Settings, SkillHelp, MoreSlot
     │   ├── level/      # Level list: LevelsDialog, LevelAdapter, LevelItem
-    │   └── view/       # Views on top of the board: GameGuideView, TowSelectView
+    │   └── view/       # Views on top of the board: GameGuideView, GameIntroView, TowSelectView
     └── skin/           # BusSkinsActivity (Buses and Maps tabs), SkinViewModel, MapSkinViewModel
 ```
 

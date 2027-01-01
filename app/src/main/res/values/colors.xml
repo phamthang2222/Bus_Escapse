@@ -210,6 +210,12 @@
     <color name="game_message_background">#103D56</color>
     <color name="game_message_border">#FFDC79</color>
 
+    <!-- Nhãn trên xe khi giới thiệu loại xe mới -->
+    <color name="game_intro_label_background">#133A53</color>
+    <color name="game_intro_label_border">#FFE1A0</color>
+    <color name="game_intro_ice_background">#04618E</color>
+    <color name="game_intro_ice_border">#E4FFFF</color>
+
     <!-- Hộp thoại: nền kem, dải tiêu đề, nút. Dùng qua các style Widget.Game.Dialog trong styles_game.xml -->
     <color name="game_scrim">#A6071E38</color>
     <color name="game_dialog_edge">#06203B</color>
