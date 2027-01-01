@@ -27,7 +27,7 @@ com.phamthang.base
 │   │   ├── component/  # Reusable custom views (GradientStrokeTextView, LoadingView, ...)
 │   │   ├── dialog/     # Shared dialogs and bottom sheets
 │   │   └── rate/       # In-app rating
-│   └── util/           # Constants (AdsKey, RemoteKeys), PermissionManager, SystemUtil, AboutApp
+│   └── util/           # Constants (AdsKey, RemoteKeys), SystemUtil, AboutApp
 ├── domain/             # Pure Kotlin: game rules, models, repository interfaces
 │   ├── game/           # GameEngine, GameStatus, GameEvent, GameRepository
 │   │   ├── belt/       # Conveyor belt and passengers: Belt, RingPair, Walker
@@ -36,9 +36,11 @@ com.phamthang.base
 │   │   ├── geometry/   # Layout (board dimensions), Vec, Box, Path
 │   │   ├── level/      # Level, Fence
 │   │   └── skill/      # Skill, SkillError, RefreshPlan, TowTruck
+│   ├── profile/        # Avatar, Badge, ProfileName (naming rule), PlayerProfile, ProfileRepository
 │   └── skin/           # BusSkin and MapSkin, each with its Collection and Repository
 ├── data/               # Repository implementations and data sources
 │   ├── game/           # GameRepositoryImpl, LevelJson (reads assets/game/levels.json)
+│   ├── profile/        # ProfileRepositoryImpl
 │   ├── skin/           # SkinRepositoryImpl, MapSkinRepositoryImpl
 │   └── wallpaper/      # Left over from the base template: model/, local/ (Room), remote/ (Retrofit)
 ├── engine/             # The 3D board drawn with libGDX, and its sounds
@@ -49,12 +51,13 @@ com.phamthang.base
 │   ├── render/         # ToonShader, MeshBuilder, RoofArt
 │   └── sound/          # GameSound, GameSoundPlayer
 └── presentation/       # Activities, Fragments, Dialogs, Adapters, UiStates, ViewModels
-    ├── default_ui/     # splash, language, tutorial, permission, no_internet, setting, welcome, welcome_back
+    ├── default_ui/     # splash, language, tutorial, no_internet, setting, welcome, welcome_back
     ├── home/           # HomeActivity
     ├── game/           # GameActivity, GameFragment, GameViewModel, GameUiState
     │   ├── dialog/     # Win, Failed, Quit, Settings, SkillHelp, MoreSlot
     │   ├── level/      # Level list: LevelsDialog, LevelAdapter, LevelItem
     │   └── view/       # Views on top of the board: GameGuideView, GameIntroView, TowSelectView
+    ├── profile/        # EditProfileActivity, EditProfileViewModel (name, avatar, badge)
     └── skin/           # BusSkinsActivity (Buses and Maps tabs), SkinViewModel, MapSkinViewModel
 ```
 

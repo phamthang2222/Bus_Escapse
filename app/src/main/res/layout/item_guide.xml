@@ -1,62 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_activity"
-    android:fillViewport="true"
-    android:overScrollMode="never">
+    android:background="@color/game_intro_panel">
 
+    <ImageView
+        android:id="@+id/imgGuide"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        app:layout_constraintBottom_toBottomOf="@+id/spOverlap"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:src="@drawable/img_intro_1" />
+
+    <!-- Ảnh kéo xuống dưới góc bo của khung chữ -->
+    <Space
+        android:id="@+id/spOverlap"
+        android:layout_width="0dp"
+        android:layout_height="43dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/llPanel" />
+
+    <!-- Chừa phần dưới cho dấu trang và nút Next của activity_tutorial -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/llPanel"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_intro_panel"
         android:gravity="center_horizontal"
+        android:minHeight="184dp"
         android:orientation="vertical"
-        android:paddingBottom="24dp">
+        android:paddingHorizontal="25dp"
+        android:paddingTop="13dp"
+        android:paddingBottom="76dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
-        <ImageView
-            android:id="@+id/img_guide"
+        <com.phamthang.base.core.ui.component.GradientStrokeTextView
+            android:id="@+id/tvTitle"
+            style="@style/Text.Game.IntroTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:adjustViewBounds="true"
-            android:maxWidth="400dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/img_intro_1" />
+            tools:text="@string/title_intro_1" />
 
         <TextView
-            android:id="@+id/tv_title"
+            android:id="@+id/tvContent"
+            style="@style/Text.Game.Body.Intro"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_10sdp"
-            android:layout_marginTop="16dp"
-            android:autoSizeMaxTextSize="20sp"
-            android:autoSizeMinTextSize="10sp"
-            android:autoSizeStepGranularity="2sp"
-            android:autoSizeTextType="uniform"
-            android:fontFamily="@font/lato_bold"
-            android:gravity="center_horizontal"
-            android:maxLines="1"
-            android:text="@string/title_intro_1"
-            android:textSize="20sp" />
-
-        <TextView
-            android:id="@+id/tv_content"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_10sdp"
-            android:layout_marginTop="8dp"
-            android:autoSizeMaxTextSize="14sp"
-            android:autoSizeMinTextSize="9sp"
-            android:autoSizeStepGranularity="1sp"
-            android:autoSizeTextType="uniform"
-            android:fontFamily="@font/lato_medium"
-            android:gravity="center_horizontal"
-            android:lineSpacingExtra="@dimen/_5sdp"
-            android:maxLines="3"
-            android:text="@string/content_intro_1"
-            android:textColor="@color/neutral_500"
-            android:textSize="14sp" />
-
+            android:layout_marginTop="5dp"
+            tools:text="@string/content_intro_1" />
     </LinearLayout>
-
-</androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -212,7 +212,8 @@ public object AdsHelper {
         Constants.RemoteKeys.rewarded_slot,
         Constants.RemoteKeys.rewarded_skill,
         Constants.RemoteKeys.rewarded_skin,
-        Constants.RemoteKeys.rewarded_map
+        Constants.RemoteKeys.rewarded_map,
+        Constants.RemoteKeys.rewarded_profile
     )
 
     /** Mặc định tắt quảng cáo nhận thưởng, chỉ đặt một lần để không ghi đè giá trị lấy từ Firebase. */

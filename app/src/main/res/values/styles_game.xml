@@ -288,4 +288,103 @@
         <item name="android:maxLines">1</item>
         <item name="android:textSize">15sp</item>
     </style>
+
+    <!-- Dòng chữ lớn trên ảnh nền: chữ Loading ở Splash, tiêu đề Welcome -->
+    <style name="Text.Game.Loading">
+        <item name="android:padding">3dp</item>
+        <item name="android:textSize">21sp</item>
+        <item name="strokeColor">@color/game_text_outline_screen</item>
+        <item name="strokeWidth">1.8dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_screen</item>
+        <item name="textShadowDy">2dp</item>
+    </style>
+
+    <style name="Text.Game.Note" parent="Text.Game.Body">
+        <item name="android:textColor">@color/game_loading_note</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Tiêu đề từng trang Intro, tô chuyển màu cam trong IntroAdapter -->
+    <style name="Text.Game.IntroTitle">
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:padding">3dp</item>
+        <item name="android:textColor">@color/game_orange_end</item>
+        <item name="android:textSize">26sp</item>
+        <item name="strokeColor">@color/game_text_outline_intro</item>
+        <item name="strokeWidth">1.4dp</item>
+        <item name="textShadowColor">@color/game_text_shadow_intro</item>
+        <item name="textShadowDy">2dp</item>
+    </style>
+
+    <style name="Text.Game.Body.Intro">
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textColor">@color/game_text_intro</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- Chữ trong Setting và Edit Profile -->
+    <style name="Text.Game.Label.Name">
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">23sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Link">
+        <item name="android:textColor">@color/game_text_link</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Value">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/game_text_value</item>
+    </style>
+
+    <style name="Text.Game.Body.Footer">
+        <item name="android:textColor">@color/game_text_footer</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Error">
+        <item name="android:textColor">@color/game_error_text</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Field">
+        <item name="android:textSize">19sp</item>
+    </style>
+
+    <style name="Text.Game.Tab.Profile">
+        <item name="android:background">@drawable/bg_profile_tab</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <!-- Câu nhắc và tên ngôn ngữ -->
+    <style name="Text.Game.Body.Hint">
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Text.Game.Label.SubLanguage">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Text.Game.Body.Notice">
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textColor">@color/game_text_notice</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- Ô icon ở đầu mỗi hàng trong Setting -->
+    <style name="Widget.Game.SettingIcon" parent="">
+        <item name="android:layout_width">35dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:background">@drawable/bg_game_blue_small</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:paddingHorizontal">7dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
 </resources>

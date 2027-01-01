@@ -10,10 +10,10 @@ import com.phamthang.base.R
 import com.phamthang.base.core.ads.AdsHelper
 import com.phamthang.base.core.ads.NativeType
 import com.phamthang.base.core.base.BaseActivity
+import com.phamthang.base.core.extension.clickWithBounce
 import com.phamthang.base.core.extension.getLocalizedString
-import com.phamthang.base.core.extension.setEnableState
 import com.phamthang.base.core.extension.setupCtaZoomAnimation
-import com.phamthang.base.core.extension.tap
+import com.phamthang.base.core.extension.visible
 import com.phamthang.base.core.util.Constants
 import com.phamthang.base.core.util.Constants.AdsKey.inter_splash
 import com.phamthang.base.core.util.Constants.AdsKey.native_intro
@@ -65,11 +65,8 @@ class LanguageStartActivity : BaseActivity<LanguageViewModel, ActivityLanguageBi
             }
         }
 
-        binding.ivDone.setEnableState(false, R.drawable.ic_tick_off, R.drawable.ic_tick_on)
-        binding.rclLanguage.adapter = adapter
-        binding.ivBack.tap {
-            onBackPressCustom()
-        }
+        // Nút xác nhận chỉ hiện sau khi đã chọn ngôn ngữ
+        binding.ivDone.clickWithBounce { showInterAndNextAct() }
         setUpListLang()
         preloadANativeClickLanguage()
 
@@ -135,7 +132,7 @@ class LanguageStartActivity : BaseActivity<LanguageViewModel, ActivityLanguageBi
                     }
                 }
                 isChooseLanguage = true
-                binding.ivDone.setEnableState(true, R.drawable.ic_tick_off, R.drawable.ic_tick_on)
+                binding.ivDone.visible()
                 model = it
                 translate((model as LanguageSubModel).isoLanguage)
                 preloadANativeMainIntro()
@@ -146,7 +143,7 @@ class LanguageStartActivity : BaseActivity<LanguageViewModel, ActivityLanguageBi
                 preloadANativeMainIntro()
             },
             onClickSingleLanguage = {
-                binding.ivDone.setEnableState(true, R.drawable.ic_tick_off, R.drawable.ic_tick_on)
+                binding.ivDone.visible()
                 model = it
                 translate((model as LanguageModel).isoLanguage)
                 nativeManager.cancelAutoReloadNative()
@@ -189,10 +186,6 @@ class LanguageStartActivity : BaseActivity<LanguageViewModel, ActivityLanguageBi
                 }
             }, Constants.RemoteKeys.native_click
         )
-    }
-
-    fun ivDone(v: View) {
-        showInterAndNextAct()
     }
 
     private fun showInterAndNextAct() {
@@ -273,11 +266,14 @@ class LanguageStartActivity : BaseActivity<LanguageViewModel, ActivityLanguageBi
 
     private fun translate(code: String) {
         val isArabic = code == "ar"
-        window.decorView.layoutDirection = if (isArabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        val direction = if (isArabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        if (window.decorView.layoutDirection != direction) {
+            window.decorView.layoutDirection = direction
+            // Mũi tên của từng hàng phải quay lại theo chiều mới
+            adapter?.notifyDataSetChanged()
+        }
 
         binding.tvHeader.text = getLocalizedString(code, R.string.please_select_language_to_continue)
         binding.tvLanguage.text = getLocalizedString(code, R.string.language)
-        binding.tvTitleApply.text = getLocalizedString(code, R.string.title_apply_lfo)
-        binding.tvContentApply.text = getLocalizedString(code, R.string.apply_lfo)
     }
 }

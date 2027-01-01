@@ -1,22 +1,16 @@
 <resources>
-    <string name="app_name" translatable="false">BasePhamThang</string>
+    <string name="app_name" translatable="false">Bus Flow Escape</string>
     <string name="empty" translatable="false" />
 
-    <string name="Go_to_setting">Go to setting</string>
-    <string name="Your_opinion_matter_to_us">Your Opinion Matter To Us!</string>
-    <string name="If_you_enjoy_our">If you enjoy our %s, would you mind rating us on the Google Play, then?</string>
-    <string name="not_now">Not now</string>
     <string name="Rate_Us">Rate Us</string>
-    <string name="Please_feedback">Please feedback</string>
     <string name="start">Start</string>
     <string name="_continue">Continue</string>
-    <string name="this_app_needs_permissions_below_to_work_properly">This app needs permissions below to work properly</string>
     <string name="language">Language</string>
     <string name="this_action_may_contain_advertising">This action may contain advertising</string>
-    <string name="no_internet">No internet</string>
-    <string name="there_is_no_internet_connection_please_check_your_internet_connection">There is no internet connection! Please check your internet connection!</string>
-    <string name="try_again">Try again</string>
-    <string name="welcome">Welcome Back</string>
+    <string name="no_internet">No Internet</string>
+    <string name="there_is_no_internet_connection_please_check_your_internet_connection">Check your internet connection and try again.</string>
+    <string name="try_again">Try Again</string>
+    <string name="welcome_back_title">Welcome Back!</string>
     <string name="thank_you_for_choosing_us">Thank you for choosing us</string>
     <string name="get_start_now">Get start now</string>
     <string name="new_update_available">🚀 New Update Available!</string>
@@ -28,27 +22,21 @@
     <string name="request_update_application_fail">Request update application fail!</string>
     <string name="can_t_update_scores_check_your_internet_connection">Can’t update scores – check your internet connection!</string>
     <string name="updated_and_ready_welcome_back">Updated and ready – welcome back!</string>
-    <string name="loading">Loading (%1$d%%)…</string>
-    <string name="please_select_language_to_continue">Please select language to continue</string>
-    <string name="title_intro_1">A Modern Take on a Classic</string>
-    <string name="title_intro_2">Puzzles for Every Player</string>
-    <string name="title_intro_3">Track Your Progress</string>
-    <string name="title_intro_4">Challenge Your Brain</string>
-    <string name="content_intro_1">Sharpen your mind with this logic puzzle, perfect for\na quick break or a deep dive.</string>
-    <string name="content_intro_2">Choose your challenge from easy, medium, and hard\nlevels, and start playing now.</string>
-    <string name="content_intro_3">See how you improve over time with detailed stats\non your performance and history.</string>
-    <string name="content_intro_4">Give your brain a workout every day with\na fun, engaging puzzle.</string>
-    <string name="permission">Permission</string>
-    <string name="grant_per">Please grant full permissions for the best app experience.</string>
+    <string name="loading">Loading…%1$d%%</string>
+    <string name="please_select_language_to_continue">Choose a language to continue</string>
+    <string name="title_intro_1">Tap, Park, and Go</string>
+    <string name="title_intro_2">Meet New Bus Types</string>
+    <string name="title_intro_3">Pick Your Bus Skin</string>
+    <string name="title_intro_4">Get Help When Stuck</string>
+    <string name="content_intro_1">Tap a bus to park it and pick up matching riders.</string>
+    <string name="content_intro_2">Find frozen, hidden, and linked buses as you play more levels.</string>
+    <string name="content_intro_3">Choose a look you like and see it on your buses.</string>
+    <string name="content_intro_4">Use Refresh, Clear, or Tow Truck when you need some help.</string>
     <string name="home">Home</string>
     <string name="statistic">Statistic</string>
     <string name="settings">Settings</string>
-    <string name="version">Version: %s</string>
+    <string name="version">Version %1$s\u00A0\u00A0•\u00A0\u00A0ID %2$d</string>
 
-    <string name="content_permission">This app needs permissions below to work properly</string>
-    <string name="label_permission">Permission</string>
-    <string name="apply_lfo">We\'re setting up your language preferences.</string>
-    <string name="title_apply_lfo">Applying your language settings</string>
     <string name="unlock_function">Unlock download items</string>
     <string name="main_reword">Watch an ad now to unlock\nexclusive wallpaper resources!</string>
     <string name="watch_video">Watch Video</string>
@@ -56,7 +44,7 @@
     <string name="content_2_reward_2">Watch 2 videos ads to unlock all item in this category</string>
     <string name="label_rate">Rate</string>
     <string name="label_share">Share</string>
-    <string name="label_private_policy">Private policy</string>
+    <string name="label_private_policy">Privacy Policy</string>
     <string name="setting">Setting</string>
 
     <!-- Game -->
@@ -186,4 +174,22 @@
     <string name="game_map_not_unlocked">The map is still locked. Watch the full ad to unlock it.</string>
     <string name="game_skin_use">Use</string>
     <string name="game_skin_in_use">In use</string>
+
+    <!-- Setting, Edit Profile, Welcome, Intro và Rate Us -->
+    <string name="_next">Next</string>
+    <string name="yes">Yes</string>
+    <string name="welcome_title">Welcome!</string>
+    <string name="language_default">English</string>
+    <string name="share_app_title">Share Bus Flow Escape</string>
+    <string name="profile_title">Edit Profile</string>
+    <string name="profile_name_hint">Your name</string>
+    <string name="profile_name_error">Use only A–Z, a–z and 0–9.</string>
+    <string name="profile_tab_avatar">Avatar</string>
+    <string name="profile_tab_badge">Badge</string>
+    <string name="profile_confirm">Confirm</string>
+    <string name="profile_avatar_name">Avatar %1$d</string>
+    <string name="profile_badge_name">Badge %1$d</string>
+    <string name="profile_not_unlocked">This item is still locked. Watch the full ad to unlock it.</string>
+    <string name="rate_enjoying">Enjoying Bus Flow Escape?</string>
+    <string name="rate_question">Would you rate us on Google Play?</string>
 </resources>

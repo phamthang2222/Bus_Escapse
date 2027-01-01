@@ -1,49 +1,35 @@
 package com.phamthang.base.core.ui.rate
 
 import android.app.Activity
-import com.google.android.gms.tasks.OnSuccessListener
 import com.google.android.play.core.review.ReviewManagerFactory
-import com.phamthang.base.core.extension.logDebug
+import com.phamthang.base.R
+import com.phamthang.base.core.extension.toast
 import com.phamthang.base.core.preferences.SharePrefApp
 
+/**
+ * Hiện hộp thoại Rate Us. Bấm Yes thì mở phần đánh giá của Google Play rồi gọi [onSuccess].
+ * Bấm No, hoặc máy không mở được phần đánh giá, thì gọi [onDismiss]; lần sau vẫn hỏi lại được.
+ */
 fun Activity.showRate(
     sharePrefApp: SharePrefApp,
     onSuccess: () -> Unit,
     onDismiss: () -> Unit,
-){
-    val ratingDialog = RatingDialog(this)
-    ratingDialog.init(this, object : RatingDialog.OnPress {
-        override fun send(rate: Float) {
-            val manager = ReviewManagerFactory.create(this@showRate)
-            manager.requestReviewFlow().addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val reviewInfo = task.result
-                    val flow = manager.launchReviewFlow(this@showRate, reviewInfo)
-                    flow.addOnSuccessListener(OnSuccessListener { result: Void? ->
+) {
+    RatingDialog(this, onYes = { openReview(sharePrefApp, onSuccess, onDismiss) }, onNo = onDismiss).show()
+}
 
-                    })
-                    sharePrefApp.isRated = true
-                    logDebug(tagSpecial = "showRatingDialog", message = "send")
-                    onSuccess()
-                }
+private fun Activity.openReview(sharePrefApp: SharePrefApp, onSuccess: () -> Unit, onDismiss: () -> Unit) {
+    val manager = ReviewManagerFactory.create(this)
+    manager.requestReviewFlow().addOnCompleteListener { request ->
+        when {
+            isFinishing || isDestroyed -> Unit
+            !request.isSuccessful -> onDismiss()
+            // Google không cho biết người chơi có gửi đánh giá hay không, nên mở được là tính xong
+            else -> manager.launchReviewFlow(this, request.result).addOnCompleteListener {
+                sharePrefApp.isRated = true
+                toast(getString(R.string.thank_you_for_choosing_us))
+                onSuccess()
             }
         }
-
-        override fun rating(rate: Float) {
-            sharePrefApp.isRated = true
-            onSuccess()
-            logDebug(tagSpecial = "showRatingDialog", message = "rating")
-        }
-
-        override fun cancel() {
-            onDismiss()
-            logDebug(tagSpecial = "showRatingDialog", message = "cancel")
-        }
-
-        override fun later() {
-            onDismiss()
-            logDebug(tagSpecial = "showRatingDialog", message = "later")
-        }
-    })
-    ratingDialog.show()
+    }
 }

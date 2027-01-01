@@ -3,239 +3,229 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
-    android:background="@color/bg_activity"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/ct_toolbar"
-        android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/game_screen_panel"
+    tools:context="com.phamthang.base.presentation.default_ui.setting.SettingActivity">
+
+    <!-- Ảnh giữ đúng tỉ lệ gốc; khung nền bên dưới che phần thừa -->
+    <ImageView
+        android:id="@+id/ivHeader"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_home"
+        app:layout_constraintDimensionRatio="360:800"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/vPanel"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="134dp"
+        android:background="@drawable/bg_screen_panel"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/icBack"
+        style="@style/Widget.Game.IconButton"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="37dp"
+        android:contentDescription="@string/game_back"
+        android:src="@drawable/ic_game_back"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.phamthang.base.core.ui.component.GradientStrokeTextView
+        android:id="@+id/tvTitle"
+        style="@style/Text.Game.ScreenTitle"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/_16sdp"
-        android:padding="@dimen/_10sdp"
+        android:layout_marginTop="36dp"
+        android:text="@string/settings"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/nsvContent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="92dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingTop="7dp"
+        android:paddingBottom="24dp"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageView
-            android:id="@+id/icBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_arrow_left" />
-
-        <com.phamthang.base.core.ui.component.MovableText
-            android:id="@+id/tv_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:paddingEnd="16dp"
-            android:layout_marginStart="16dp"
-            android:text="@string/setting"
-            android:fontFamily="@font/poppins_semi_bold"
-            android:textSize="22sp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/icBack"
-            app:layout_constraintTop_toTopOf="parent" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-
-    <LinearLayout
-        android:id="@+id/ll_settings"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:background="@drawable/bg_btn_ads_native"
-        android:orientation="vertical"
-        app:layout_constraintTop_toBottomOf="@+id/ct_toolbar"
-        tools:layout_editor_absoluteX="16dp">
-
         <LinearLayout
-            android:id="@+id/llLanguage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="horizontal"
-            android:padding="16dp">
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp">
 
-            <ImageView
-                android:id="@+id/image_language"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/llProfile"
+                android:layout_width="match_parent"
+                android:layout_height="97dp"
+                android:background="@drawable/bg_setting_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="3dp">
+
+                <ImageView
+                    android:id="@+id/ivAvatar"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_profile_avatar_normal"
+                    android:importantForAccessibility="no"
+                    android:paddingHorizontal="2dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="1dp"
+                    tools:src="@drawable/img_avatar_1" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvName"
+                        style="@style/Text.Game.Label.Name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        tools:text="Mia21" />
+
+                    <TextView
+                        style="@style/Text.Game.Body.Link"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/profile_title" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_profile_edit" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llGame"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_setting_lang" />
+                android:layout_marginTop="21dp"
+                android:background="@drawable/bg_setting_card"
+                android:orientation="vertical"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp">
+
+                <include
+                    android:id="@+id/settingMusic"
+                    layout="@layout/item_setting_toggle" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="65dp"
+                    android:layout_marginEnd="18dp"
+                    android:background="@color/game_setting_divider" />
+
+                <include
+                    android:id="@+id/settingSound"
+                    layout="@layout/item_setting_toggle" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="65dp"
+                    android:layout_marginEnd="18dp"
+                    android:background="@color/game_setting_divider" />
+
+                <include
+                    android:id="@+id/settingVibration"
+                    layout="@layout/item_setting_toggle" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llApp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="21dp"
+                android:background="@drawable/bg_setting_card"
+                android:orientation="vertical"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp">
+
+                <include
+                    android:id="@+id/linkLanguage"
+                    layout="@layout/item_setting_link" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="65dp"
+                    android:layout_marginEnd="18dp"
+                    android:background="@color/game_setting_divider" />
+
+                <include
+                    android:id="@+id/linkRate"
+                    layout="@layout/item_setting_link" />
+
+                <View
+                    android:id="@+id/vRateDivider"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="65dp"
+                    android:layout_marginEnd="18dp"
+                    android:background="@color/game_setting_divider" />
+
+                <include
+                    android:id="@+id/linkShare"
+                    layout="@layout/item_setting_link" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="65dp"
+                    android:layout_marginEnd="18dp"
+                    android:background="@color/game_setting_divider" />
+
+                <include
+                    android:id="@+id/linkPolicy"
+                    layout="@layout/item_setting_link" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/txt_language"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:paddingTop="2dp"
-                android:text="@string/language"
-                android:textSize="14sp" />
+                style="@style/Text.Game.PanelTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:text="@string/app_name" />
 
             <TextView
-                android:id="@+id/tvCurrentLanguage"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:fontFamily="@font/inter_24pt_regular"
-                android:gravity="center_vertical"
-                android:text="Testttttttttt"
-                android:textSize="14sp" />
-
-
-            <ImageView
-                android:id="@+id/action_next_language"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvVersion"
+                style="@style/Text.Game.Body.Footer"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                app:srcCompat="@drawable/ic_arrow_right" />
-
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                tools:text="@string/version" />
 
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/llRate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <ImageView
-                android:id="@+id/icon_star"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_setting_rate" />
-
-            <TextView
-                android:id="@+id/txt_rate"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginStart="12dp"
-                android:layout_weight="9"
-                android:gravity="center_vertical"
-                android:paddingTop="2dp"
-                android:text="@string/label_rate"
-                android:textSize="14sp" />
-
-
-            <ImageView
-                android:id="@+id/action_rate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                app:srcCompat="@drawable/ic_arrow_right" />
-
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/llShare"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <ImageView
-                android:id="@+id/icon_share"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_setting_share" />
-
-            <TextView
-                android:id="@+id/txt_share"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginStart="12dp"
-                android:layout_weight="9"
-                android:gravity="center_vertical"
-                android:paddingTop="2dp"
-                android:text="@string/label_share"
-                android:textSize="14sp" />
-
-
-            <ImageView
-                android:id="@+id/action_share"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                app:srcCompat="@drawable/ic_arrow_right" />
-
-
-        </LinearLayout>
-
-
-        <LinearLayout
-            android:id="@+id/llPolicy"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <ImageView
-                android:id="@+id/icon_private_policy"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_setting_policy" />
-
-            <TextView
-                android:id="@+id/txt_private_policy"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginStart="12dp"
-                android:layout_weight="9"
-                android:gravity="center_vertical"
-                android:paddingTop="2dp"
-                android:text="@string/label_private_policy"
-                android:textSize="14sp" />
-
-
-            <ImageView
-                android:id="@+id/action_privacy_policy"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                app:srcCompat="@drawable/ic_arrow_right" />
-
-
-        </LinearLayout>
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintTop_toBottomOf="@+id/ll_settings">
-
-        <TextView
-            android:id="@+id/label_appName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:gravity="center"
-            android:text="@string/app_name"
-            android:textColor="@color/black1_in_app"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/tvAppVersion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/poppins_regular"
-            android:gravity="center"
-            android:text="@string/version"
-            android:textColor="@color/neutral_500"
-            android:textSize="12sp" />
-
-    </LinearLayout>
-
-
+    </androidx.core.widget.NestedScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

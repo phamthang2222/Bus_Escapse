@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -22,7 +21,6 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.phamthang.base.R
-import com.phamthang.base.core.util.PermissionManager
 import java.util.Locale
 
 fun Context.copyToClipboard(text: String, view: View) {
@@ -50,20 +48,7 @@ fun Context.vibrate(duration: Long = 50) {
     }
 }
 
-fun Context.openAppPermissionSettings() {
-    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-       data = Uri.fromParts("package", packageName, null)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    startActivity(intent)
-}
-
 fun Context.hasPermission(perm: String): Boolean = ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
-
-
-fun Context.checkPermissionGrant(): Boolean{
-   return PermissionManager.hasListPermission(PermissionManager.PERMISSION_IN_APP.toList(),this)
-}
 
 fun Context.getAppVersionName(): String {
     return packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"

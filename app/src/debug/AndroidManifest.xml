@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chỉ có ở bản debug: thêm biểu tượng thứ hai để thử luồng mở đầu, trong lúc launcher chính trỏ vào HomeActivity -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Task riêng, vì SplashActivity tự đóng khi không phải màn đầu tiên của task -->
+        <activity
+            android:name="com.phamthang.base.presentation.default_ui.splash.SplashActivity"
+            android:taskAffinity="com.phamthang.base.opening" />
+
+        <activity-alias
+            android:name="com.phamthang.base.OpeningLauncher"
+            android:exported="true"
+            android:label="@string/debug_opening_launcher"
+            android:targetActivity="com.phamthang.base.presentation.default_ui.splash.SplashActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+
+</manifest>

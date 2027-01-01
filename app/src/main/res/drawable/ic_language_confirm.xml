@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="41.739136"
+    android:viewportHeight="41.739136">
+    <path
+        android:fillColor="@color/white"
+        android:pathData="M0.869568000000001,20.869568a20,20 0,1 1,40,0a20,20 0,1 1,-40,0Z" />
+    <path android:pathData="M20.8696 3.47803C11.287 3.47803 3.47826 11.2867 3.47826 20.8693C3.47826 30.4519 11.287 38.2606 20.8696 38.2606C30.4522 38.2606 38.2609 30.4519 38.2609 20.8693C38.2609 11.2867 30.4522 3.47803 20.8696 3.47803ZM29.1826 16.8693L19.3217 26.7302C19.0783 26.9737 18.7478 27.1128 18.4 27.1128C18.0522 27.1128 17.7217 26.9737 17.4783 26.7302L12.5565 21.8085C12.0522 21.3041 12.0522 20.4693 12.5565 19.965C13.0609 19.4606 13.8956 19.4606 14.4 19.965L18.4 23.965L27.3391 15.0259C27.8435 14.5215 28.6783 14.5215 29.1826 15.0259C29.687 15.5302 29.687 16.3476 29.1826 16.8693Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="@color/game_orange_end"
+                android:endX="20.8696"
+                android:endY="38.2606"
+                android:startColor="@color/game_orange_start"
+                android:startX="20.8696"
+                android:startY="3.47803"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+</vector>

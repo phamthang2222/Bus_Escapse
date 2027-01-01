@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="17dp">
+
+    <ImageView
+        android:id="@+id/ivIcon"
+        style="@style/Widget.Game.SettingIcon"
+        android:paddingHorizontal="5.5dp"
+        android:paddingTop="5.5dp"
+        android:paddingBottom="8.5dp"
+        tools:src="@drawable/ic_setting_lang" />
+
+    <TextView
+        android:id="@+id/tvName"
+        style="@style/Text.Game.Label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="13dp"
+        android:maxLines="1"
+        tools:text="@string/language" />
+
+    <TextView
+        android:id="@+id/tvValue"
+        style="@style/Text.Game.Body.Value"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_weight="1"
+        android:gravity="end"
+        tools:text="English (US)" />
+
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_setting_next" />
+</LinearLayout>
