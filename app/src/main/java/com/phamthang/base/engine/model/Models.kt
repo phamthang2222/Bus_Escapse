@@ -10,6 +10,7 @@ import com.phamthang.base.engine.render.MeshBuilder
 internal object Models {
     private const val GLASS = "2B3350"
     private const val FENCE_STRIPES = 6
+    private const val CHAIN_EDGE = "142749"
 
     /** Nửa chiều dài ô chờ; dài hơn mọi xe nên đuôi ô luôn nằm ngoài màn hình. */
     const val WAITING_SLOT_HALF = 9f
@@ -83,26 +84,6 @@ internal object Models {
         }
     }
 
-    /** Lớp băng phủ quanh mái xe; giữa mái để hở cho thấy màu và mũi tên. */
-    fun ice(length: Float, width: Float) = MeshBuilder().apply {
-        val half = length / 2
-        val w = width / 2
-        solid("D8F2FF")
-        for (side in intArrayOf(-1, 1)) {
-            roundedBox(side * (w - 0.2f), 2.6f, 0f, 0.75f, 1.7f, length + 0.25f, 0.3f)
-            roundedBox(0f, 2.6f, side * (half - 0.1f), w * 2 - 0.3f, 1.7f, 0.75f, 0.3f)
-        }
-        solid("FFFFFF")
-        for (side in intArrayOf(-1, 1)) for (end in intArrayOf(-1, 1)) {
-            sphere(side * (w - 0.25f), 3.35f, end * (half - 0.3f), 0.62f, 0.45f, 0.62f, 4, 8)
-        }
-        // Trụ băng rủ xuống hông xe
-        solid("B5E3FA")
-        for (side in intArrayOf(-1, 1)) for (i in -1..1) {
-            sphere(side * (w + 0.05f), 1.6f, i * half * 0.62f, 0.2f, 0.75f, 0.24f, 4, 6)
-        }
-    }
-
     fun particle() = MeshBuilder().paint().sphere(0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 4, 7)
 
     /** Ô bến, vẽ ở gốc tọa độ, chưa xoay. */
@@ -140,23 +121,27 @@ internal object Models {
         }
     }
 
-    /** Một mắt xích dài theo trục z. Mắt nằm ngang và mắt dựng đứng xếp xen nhau thành dây xích. */
+    /** Một mắt xích thép, dài theo trục z. Mắt dựng đứng nhìn từ trên xuống chỉ là một thanh mảnh. */
     fun chainLink(isFlat: Boolean) = MeshBuilder().apply {
-        solid("F1F3FA")
         if (!isFlat) {
-            roundedBox(0f, 0.06f, 0f, 0.28f, 0.65f, 1.04f, 0.13f, 1)
+            solid(CHAIN_EDGE).roundedBox(0f, 0f, 0f, 0.6f, 0.6f, 1.34f, 0.24f, 1)
+            solid("E4F1FF").roundedBox(0f, 0.12f, 0f, 0.36f, 0.64f, 1.1f, 0.16f, 1)
             return@apply
         }
         for (side in intArrayOf(-1, 1)) {
-            roundedBox(side * 0.4f, 0f, 0f, 0.26f, 0.26f, 1.24f, 0.1f, 1)
-            roundedBox(0f, 0f, side * 0.55f, 0.9f, 0.26f, 0.26f, 0.1f, 1)
+            solid(CHAIN_EDGE).roundedBox(side * 0.42f, -0.06f, 0f, 0.5f, 0.3f, 1.6f, 0.12f, 1)
+            roundedBox(0f, -0.06f, side * 0.6f, 1.2f, 0.3f, 0.48f, 0.12f, 1)
+        }
+        for (side in intArrayOf(-1, 1)) {
+            solid("A9D1FF").roundedBox(side * 0.42f, 0.06f, 0f, 0.28f, 0.3f, 1.4f, 0.1f, 1)
+            solid("C6E1FF").roundedBox(0f, 0.06f, side * 0.6f, 1f, 0.3f, 0.26f, 0.1f, 1)
         }
     }
 
-    /** Khoen vàng giữ đầu dây xích trên mái xe. */
+    /** Khoen thép giữ đầu dây xích trên mái xe. */
     fun chainHook() = MeshBuilder().apply {
-        solid("33364A").sphere(0f, 0f, 0f, 0.8f, 0.22f, 0.8f, 4, 16)
-        solid("FFC83D").sphere(0f, 0.14f, 0f, 0.55f, 0.22f, 0.55f, 4, 16)
+        solid(CHAIN_EDGE).sphere(0f, 0f, 0f, 0.8f, 0.22f, 0.8f, 4, 16)
+        solid("A9D1FF").sphere(0f, 0.14f, 0f, 0.55f, 0.22f, 0.55f, 4, 16)
     }
 
     fun lockedDock(theme: MapTheme) = MeshBuilder().apply {

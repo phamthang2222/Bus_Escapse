@@ -36,6 +36,12 @@ internal class Effects {
         spawn(x, 2.5f, z, random(-11f, 11f), random(5f, 13f), random(-11f, 11f), -26f, random(0.4f, 0.8f), 0.6f, 1f, yellow, 0.2f)
     }
 
+    /** Mảnh băng văng ra khi xe tan băng. */
+    fun iceShards(x: Float, z: Float) = repeat(18) {
+        val shade = random(0.55f, 0.95f)
+        spawn(x + random(-1.2f, 1.2f), 2.5f, z + random(-1.2f, 1.2f), random(-8f, 8f), random(5f, 12f), random(-8f, 8f), -26f, random(0.35f, 0.7f), 0.8f, shade, 0.95f, 1f)
+    }
+
     fun confetti(x: Float, z: Float, count: Int) = repeat(count) {
         val c = BusColor.entries.random()
         spawn(x, 4f, z, random(-8f, 8f), random(8f, 18f), random(-8f, 8f), -24f, random(0.35f, 0.6f), 1.1f, c.r, c.g, c.b)

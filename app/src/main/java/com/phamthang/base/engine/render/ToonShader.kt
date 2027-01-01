@@ -115,10 +115,26 @@ internal class ToonShader : Disposable {
         gl.glDisable(GL20.GL_CULL_FACE)
     }
 
-    private fun mode(unlit: Float = 0f, shadow: Float = 0f, outline: Float = 0f) {
+    /** Vật trong suốt, vẽ sau mọi vật đặc. Không ghi độ sâu để các lớp trong suốt không che nhau. */
+    fun drawGlass(batch: Batch, alpha: Float) {
+        val gl = Gdx.gl
+        gl.glEnable(GL20.GL_BLEND)
+        gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        gl.glEnable(GL20.GL_CULL_FACE)
+        gl.glCullFace(GL20.GL_BACK)
+        gl.glDepthMask(false)
+        mode(unlit = 1f, alpha = alpha)
+        batch.draw(program)
+        gl.glDepthMask(true)
+        gl.glDisable(GL20.GL_CULL_FACE)
+        gl.glDisable(GL20.GL_BLEND)
+    }
+
+    private fun mode(unlit: Float = 0f, shadow: Float = 0f, outline: Float = 0f, alpha: Float = 1f) {
         program.setUniformf("u_unlit", unlit)
         program.setUniformf("u_shadow", shadow)
         program.setUniformf("u_outline", outline)
+        program.setUniformf("u_alpha", alpha)
     }
 
     override fun dispose() = program.dispose()
@@ -135,6 +151,7 @@ internal class ToonShader : Disposable {
             uniform float u_unlit;
             uniform float u_shadow;
             uniform float u_outline;
+            uniform float u_alpha;
             varying vec4 v_color;
             varying float v_shine;
             uniform vec4 u_artPlace;
@@ -169,7 +186,7 @@ internal class ToonShader : Disposable {
                 vec3 lit = base * (0.60 + 0.16 * n.y + 0.40 * sun);
                 vec3 color = mix(lit, base, u_unlit);
                 color = mix(color, base * 0.42, step(0.0001, u_outline));
-                v_color = vec4(color, 1.0);
+                v_color = vec4(color, u_alpha);
                 float glint = max(0.0, dot(n, vec3(-0.30, 0.88, 0.37)));
                 v_shine = pow(glint, 24.0) * 0.28 * (1.0 - u_unlit) * (1.0 - step(0.0001, u_outline));
 

@@ -26,6 +26,7 @@ class SharePrefApp @Inject constructor(
         const val GAME_MAPS_UNLOCKED = "GAME_MAPS_UNLOCKED"
         const val GAME_SOUND_ON = "GAME_SOUND_ON"
         const val GAME_GUIDE_DONE = "GAME_GUIDE_DONE"
+        const val GAME_INTROS_SEEN = "GAME_INTROS_SEEN"
         const val GAME_SKILL_COUNT = "GAME_SKILL_COUNT_"
 
         /** Số lượt tặng sẵn của mỗi skill. */
@@ -110,6 +111,11 @@ class SharePrefApp @Inject constructor(
     var isGameGuideDone : Boolean
         get() = sharePref.getBoolean(GAME_GUIDE_DONE, false)
         set(value) = sharePref.edit { putBoolean(GAME_GUIDE_DONE, value) }
+
+    // Các loại xe và vật cản đã được giới thiệu, lưu theo tên trong Intro
+    var gameIntrosSeen : Set<String>
+        get() = sharePref.getStringSet(GAME_INTROS_SEEN, emptySet()) ?: emptySet()
+        set(value) = sharePref.edit { putStringSet(GAME_INTROS_SEEN, value) }
 
     // Số lượt còn lại của một skill, lưu theo tên trong Skill
     fun getGameSkillCount(name: String): Int = sharePref.getInt(GAME_SKILL_COUNT + name, FREE_SKILL_COUNT)

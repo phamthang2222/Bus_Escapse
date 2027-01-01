@@ -97,6 +97,16 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+    <!-- Câu giới thiệu loại xe, vật cản mới và nhãn trên xe -->
+    <style name="Text.Game.Message.Intro">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Text.Game.IntroLabel">
+        <item name="android:textColor">@color/game_text_light</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <!-- Tiêu đề thanh chọn xe -->
     <style name="Text.Game.PanelTitle">
         <item name="android:textColor">@color/game_text</item>

@@ -3,6 +3,7 @@ package com.phamthang.base.data.game
 import android.content.Context
 import com.phamthang.base.core.preferences.SharePrefApp
 import com.phamthang.base.domain.game.GameRepository
+import com.phamthang.base.domain.game.intro.Intro
 import com.phamthang.base.domain.game.level.Level
 import com.phamthang.base.domain.game.skill.Skill
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,6 +49,13 @@ class GameRepositoryImpl @Inject constructor(
     override suspend fun isGuideDone(): Result<Boolean> = onIo { sharePrefApp.isGameGuideDone }
 
     override suspend fun setGuideDone(): Result<Unit> = onIo { sharePrefApp.isGameGuideDone = true }
+
+    override suspend fun getSeenIntros(): Result<Set<Intro>> = onIo {
+        val names = sharePrefApp.gameIntrosSeen
+        Intro.entries.filter { it.name in names }.toSet()
+    }
+
+    override suspend fun setIntroSeen(intro: Intro): Result<Unit> = onIo { sharePrefApp.gameIntrosSeen += intro.name }
 
     override suspend fun getSkillCounts(): Result<Map<Skill, Int>> = onIo {
         Skill.entries.associateWith { sharePrefApp.getGameSkillCount(it.name) }

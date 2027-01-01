@@ -69,6 +69,25 @@
     <string name="game_back">Back</string>
     <string name="game_restart">Restart level</string>
     <string name="game_guide_tap_bus">Tap the %1$s bus to park it.</string>
+    <string name="game_intro_small_bus">The small bus carries %1$d passengers.</string>
+    <string name="game_intro_truck">The %1$d-seat bus needs the large spot.</string>
+    <string name="game_intro_hidden_color">Clear its path to reveal its color.</string>
+    <string name="game_intro_key">Send the key bus out to open the gate.</string>
+    <string name="game_intro_spinner">It turns around each time a bus leaves.</string>
+    <string name="game_intro_linked">Tap either bus to send both out.</string>
+    <string name="game_intro_seats">%1$d seats</string>
+    <plurals name="game_intro_countdown_fence">
+        <item quantity="one">The gate opens after %1$d bus leaves.</item>
+        <item quantity="other">The gate opens after %1$d buses leave.</item>
+    </plurals>
+    <plurals name="game_intro_frozen">
+        <item quantity="one">Fill %1$d bus to melt the ice.</item>
+        <item quantity="other">Fill %1$d buses to melt the ice.</item>
+    </plurals>
+    <plurals name="game_intro_buses">
+        <item quantity="one">%1$d bus</item>
+        <item quantity="other">%1$d buses</item>
+    </plurals>
     <string name="game_color_yellow">yellow</string>
     <string name="game_color_pink">pink</string>
     <string name="game_color_cyan">cyan</string>
