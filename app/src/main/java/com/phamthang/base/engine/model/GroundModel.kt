@@ -29,11 +29,12 @@ internal class GroundModel(private val belt: Belt, private val hasTruck: Boolean
     fun build() = MeshBuilder().apply {
         if (theme.backdrop == null) plaza()
         // Viền ngoài, viền trong rồi tới mặt đường, lớp sau đè lên lớp trước
-        roads(theme.roadRim, 0.62f)
-        roads(theme.roadEdge, EDGE)
+        roads(theme.roadRim, theme.rimWidth)
+        roads(theme.roadEdge, theme.edgeWidth)
         roads(theme.road, 0f)
+        PavingModel(belt, hasTruck, theme).addTo(this)
         island(theme.roadEdge, -Belt.HALF_WIDTH)
-        island(theme.island, -Belt.HALF_WIDTH - EDGE)
+        island(theme.island, -Belt.HALF_WIDTH - theme.edgeWidth)
         solid(theme.laneMark)
         var x = -60f
         while (x < 60f) { rect(x, Layout.ROAD_BOTTOM - 0.95f, x + 1.4f, Layout.ROAD_BOTTOM - 0.65f); x += 3.2f }
@@ -67,7 +68,7 @@ internal class GroundModel(private val belt: Belt, private val hasTruck: Boolean
                 from = to
             }
         }
-        rect(-90f, Layout.ROAD_TOP - grow, 90f, Layout.ROAD_BOTTOM + minOf(grow, EDGE))
+        rect(-90f, Layout.ROAD_TOP - grow, 90f, Layout.ROAD_BOTTOM + minOf(grow, theme.edgeWidth))
         if (hasTruck) rect(EXIT_HALF_WIDTH, TRUCK_BAY_TOP - grow, 90f, Layout.ROAD_TOP)
         rect(-EXIT_HALF_WIDTH, Belt.BOTTOM - 1f, EXIT_HALF_WIDTH, Layout.ROAD_TOP)
         for (fillet in fillets) fill(fillet, grow)
@@ -143,32 +144,29 @@ internal class GroundModel(private val belt: Belt, private val hasTruck: Boolean
 
     private fun MeshBuilder.quad(a: Vec, b: Vec, c: Vec, d: Vec) = flat(0f, a.x, a.z, b.x, b.z, c.x, c.z, d.x, d.z)
 
-    private companion object {
-        /** Bề rộng viền trong của đường. */
-        const val EDGE = 0.4f
-
+    companion object {
         /** Nửa bề ngang lối đi từ băng chuyền xuống đường. */
         const val EXIT_HALF_WIDTH = 3.4f
 
         /** Mép trên của hốc chứa đầu Truck, lõm vào quảng trường. */
         const val TRUCK_BAY_TOP = -23.7f
-        const val BELT_STEP = 6
-        const val QUEUE_STEP = 0.8f
+        private const val BELT_STEP = 6
+        private const val QUEUE_STEP = 0.8f
 
         // Các điểm trên tim đường chờ, đủ dài để qua hết khúc cua
-        const val QUEUE_SAMPLES = 240
-        const val QUEUE_SAMPLE_STEP = 0.1f
+        private const val QUEUE_SAMPLES = 240
+        private const val QUEUE_SAMPLE_STEP = 0.1f
 
         /** Phần đường chờ đủ dài để ra khỏi mép trên màn hình. */
         const val QUEUE_LENGTH = 40f
 
         /** Đường chờ bắt đầu ở ngoài băng; lùi lại chừng này thì tới tim băng. */
-        const val ON_BELT = -4f
+        private const val ON_BELT = -4f
 
         // Bán kính bo; mép trên của đường chờ nằm phía trong khúc cua nên bo nhỏ hơn
-        const val ROAD_FILLET = 3f
-        const val LOWER_QUEUE_FILLET = 5f
-        const val UPPER_QUEUE_FILLET = 2.5f
-        const val FILLET_STEPS = 16
+        private const val ROAD_FILLET = 3f
+        private const val LOWER_QUEUE_FILLET = 5f
+        private const val UPPER_QUEUE_FILLET = 2.5f
+        private const val FILLET_STEPS = 16
     }
 }

@@ -27,6 +27,7 @@ import com.phamthang.base.engine.control.SlotController
 import com.phamthang.base.engine.model.ClassicModels
 import com.phamthang.base.engine.model.GroundModel
 import com.phamthang.base.engine.model.Models
+import com.phamthang.base.engine.model.PropSpot
 import com.phamthang.base.engine.model.busArt
 import com.phamthang.base.engine.model.busModel
 import com.phamthang.base.engine.model.exhaust
@@ -121,6 +122,9 @@ class GameScene(
     private lateinit var shader: ToonShader
     private var backdrop: Backdrop? = null
     private lateinit var ground: Batch
+
+    /** Vật trang trí của map hiện tại; map Classic không có. */
+    private var props: List<Batch> = emptyList()
     private lateinit var openDocks: Batch
     private lateinit var lockedDocks: Batch
     private lateinit var truckDock: Batch
@@ -194,7 +198,7 @@ class GameScene(
         loadedMap = map
         val theme = map.theme
         backdrop = theme.backdrop?.let { Backdrop(it, theme.split) }
-        ground = buildGround(engine)
+        buildGround(engine)
         openDocks = Batch(Models.openDock(theme), Layout.DOCK_COUNT)
         lockedDocks = Batch(Models.lockedDock(theme), Layout.DOCK_COUNT)
         truckDock = Batch(ClassicModels.truckDock(theme), 1)
@@ -202,13 +206,26 @@ class GameScene(
 
     private fun disposeMap() {
         backdrop?.dispose()
-        listOf(ground, openDocks, lockedDocks, truckDock).forEach(Batch::dispose)
+        disposeGround()
+        listOf(openDocks, lockedDocks, truckDock).forEach(Batch::dispose)
     }
 
-    private fun buildGround(engine: GameEngine?): Batch {
+    /** Dựng mặt đất và vật trang trí, hai thứ đổi theo cả map lẫn hình băng chuyền của màn chơi. */
+    private fun buildGround(engine: GameEngine?) {
         val belt = engine?.belt ?: Belt(BeltShape.CIRCLE, EMPTY_BELT_ROWS)
-        val model = GroundModel(belt, engine?.isTruckDock(Layout.TRUCK_DOCK) == true, loadedMap.theme).build()
-        return Batch(model, 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
+        val hasTruck = engine?.isTruckDock(Layout.TRUCK_DOCK) == true
+        val theme = loadedMap.theme
+        ground = Batch(GroundModel(belt, hasTruck, theme).build(), 1).apply { add(0f, 0f, 0f, 0f, 1f, 1f, 1f) }
+        props = listOf(theme.leftProp, theme.rightProp).mapIndexedNotNull { side, model ->
+            if (model == null) return@mapIndexedNotNull null
+            val spot = PropSpot.find(belt, hasTruck, side)
+            Batch(model(), 1).apply { add(spot.x, 0f, spot.z, 0f, 1f, 1f, 1f, scale = spot.scale) }
+        }
+    }
+
+    private fun disposeGround() {
+        ground.dispose()
+        props.forEach(Batch::dispose)
     }
 
     /** Lùi camera vừa đủ để thấy trọn đường chờ, bến và bãi xe ở mọi tỉ lệ màn hình. */
@@ -340,8 +357,8 @@ class GameScene(
             request = null
             val loaded = GameEngine(it.level).also(slots::onLevelLoaded)
             engine = loaded
-            ground.dispose()
-            ground = buildGround(loaded)
+            disposeGround()
+            buildGround(loaded)
             skills.onLevelLoaded()
             attempt = it.attempt
             effects.clear()
@@ -452,6 +469,7 @@ class GameScene(
 
         shader.beginShadows()
         shader.drawShadow(people)
+        props.forEach(shader::drawShadow)
         busBatches.values.forEach(shader::drawShadow)
         shader.drawShadow(towTruck)
         shader.drawShadow(keyFences)
@@ -466,6 +484,7 @@ class GameScene(
         shader.drawSolid(keyFences, 0.07f)
         shader.drawSolid(countdownFences, 0.07f)
         shader.drawSolid(people, 0.075f)
+        props.forEach { shader.drawSolid(it, 0.06f) }
         shader.drawSolid(particles)
 
         badges.begin()
